@@ -44,6 +44,15 @@ describe("Button", () => {
     },
   );
 
+  it("animates the property the press moves (translate), so the key travels in 60ms", () => {
+    render(<Button>Go</Button>);
+    const cls = screen.getByRole("button").className;
+    const [, props = "", times = ""] =
+      cls.match(/transition-\[([^\]]+)\] duration-\[([^\]]+)\]/) ?? [];
+    const timing = Object.fromEntries(props.split(",").map((p, i) => [p, times.split(",")[i]]));
+    expect(timing).toMatchObject({ translate: "60ms", "box-shadow": "60ms" });
+  });
+
   it("quiet has no edge and does not move (reference: .btn--quiet)", () => {
     render(<Button variant="quiet">Go</Button>);
     const cls = screen.getByRole("button").className;

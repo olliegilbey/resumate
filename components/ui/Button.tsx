@@ -22,7 +22,7 @@ const buttonVariants = cva(
   cn(
     "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-key border",
     "font-sans text-sm font-medium leading-none tracking-[-0.005em] no-underline cursor-pointer",
-    "transition-[transform,box-shadow,background-color] duration-[60ms,60ms,150ms] ease-out",
+    "transition-[translate,box-shadow,background-color] duration-[60ms,60ms,150ms] ease-out",
     "active:[translate:0_2px] motion-reduce:active:[translate:none]",
     "disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed",
     "[&_svg]:size-[15px] [&_svg]:shrink-0",
