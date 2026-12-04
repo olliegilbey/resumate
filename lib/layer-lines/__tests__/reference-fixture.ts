@@ -12,6 +12,9 @@
  * - The wave expression inside `draw()` has no function of its own. It is
  *   extracted here as `referenceRise` without changing it: it returns the
  *   quantity `l.amp * env * (l.s0 + l.tr * sea)` that `draw()` subtracts from `base`.
+ * - The ink pressure's wave part, `(0.7 + 0.9 * c * Math.min(1, env))` from line 513 of
+ *   the reference (`V[b]`), is copied verbatim as `referencePressure`. The other factors of
+ *   `V[b]` (`l.wk * (0.55 + 0.75 * (1 - u))`) belong to the runtime and are not compared.
  * - `window.__K` and `window.__H` are replaced by their defaults, 0.3 and 0.5.
  *
  * The reference uses no `Math.random` in these paths.
@@ -180,4 +183,12 @@ export function referenceRise(l, u, t, m) {
     0.28 * (2 * c2 - 1) +
     0.17 * (1 + 0.6 * Math.exp(-Math.pow(u / 0.3, 2))) * (2 * c3 - 1);
   return l.amp * env * (l.s0 + l.tr * sea);
+}
+
+/** The wave part of the reference's `V[b]` pressure, for one line `l` at `u`, time `t` and motion scale `m`. */
+export function referencePressure(l, u, t, m) {
+  const env = envAt(u);
+  const th = 6.2832 * (u * 1.2 - t * 0.02 * m - l.y * 0.0021) + l.ph;
+  const c = Math.pow(0.5 + 0.5 * Math.sin(th - l.sk * Math.sin(th)), 2);
+  return 0.7 + 0.9 * c * Math.min(1, env);
 }

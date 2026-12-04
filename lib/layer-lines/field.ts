@@ -8,13 +8,19 @@
  * `envAt`, `layout()` and `draw()`). Every constant and the order of operations
  * are the reference's.
  */
+/* eslint-disable functional/no-let, functional/immutable-data -- verbatim port of the approved reference; the loops mutate by design */
 import { FS, POOL, SPARE, hash } from "./brush";
 
-/** Where the first line sits under a title that gives no `rest`, in px. */
+/**
+ * Where the first line sits under a title that gives no `rest`, in px. The
+ * runtime applies the fallback as the reference does (`Number(ds.rest) || REST`),
+ * so the pure functions take `Box.rest` as given.
+ */
 export const REST = 8;
 /**
  * The most a crest may cover of the lowest thing on a card, in px: the default
- * for `Box.over`, used by the runtime when a card sets none.
+ * for `Box.over`. The runtime applies it as the reference does
+ * (`Number(ds.over) || OVER`), so the pure functions take `Box.over` as given.
  *
  * @public
  */
@@ -26,11 +32,20 @@ export const DEPTH = 0.3;
 /** The same dial for the title: how far its first lines are held back. */
 export const HERO = 0.5;
 
-/** A card, or the title: where its ink ends and how much of it a crest may cover. */
+/**
+ * A card, or the title: where its ink ends and how much of it a crest may cover.
+ *
+ * @example
+ * const card: Box = { left: 120, inkBottom: 860, over: 10 };
+ * const title: Box = { left: 24, inkBottom: 180, over: 34, rest: 22 };
+ */
 export interface Box {
   /** Left edge, in page px. */
   left: number;
-  /** Page y of the bottom edge plus the card's `data-ink`, in px. */
+  /**
+   * Page y where the ink of the card's lowest element ends: the border-box
+   * bottom, minus the bottom padding and border, minus `data-ink`.
+   */
   inkBottom: number;
   /** The most a crest may cover of the box's lowest thing, in px. */
   over: number;
@@ -38,13 +53,20 @@ export interface Box {
   rest?: number;
 }
 
-/** One line of the field. `y` is its rest; the rest of the fields shape its wave and its ink. */
+/**
+ * One line of the field. `y` is its rest; the other fields shape its wave and its ink.
+ *
+ * @example
+ * const [first] = buildLines({ width: 1280, title, yEnd: 2400, still: false });
+ * first.y; // title.inkBottom + 22
+ */
 export interface Line {
   y: number;
   /** Full height of its crests, in px. */
   amp: number;
   /** Ink opacity. */
   alpha: number;
+  /** Small shift of the longest swell, so lines do not crest together. */
   phase: number;
   /** Ink pressure. */
   weight: number;
@@ -94,9 +116,9 @@ export function buildLines(o: { width: number; title: Box; yEnd: number; still: 
   for (let y = y0, j = 0; y < yEnd; j++) {
     const e = Math.exp(-Math.max(0, y - y0) / 95 / 2.2);
     // The sea rises from the foot of the title: its first lines cover no more than `over` of it.
-    const rise =
+    const hold =
       (y - title.inkBottom + title.over - LIFT) / ((still ? 1 : HERO) * 1.3 * envAt(uTitle));
-    const amp = Math.min((22 + 42 * e) * (0.95 + 0.1 * hash(j * 7.7)) * narrow, rise);
+    const amp = Math.min((22 + 42 * e) * (0.95 + 0.1 * hash(j * 7.7)) * narrow, hold);
     lines.push({
       y,
       amp,
@@ -115,16 +137,25 @@ export function buildLines(o: { width: number; title: Box; yEnd: number; still: 
   return lines;
 }
 
+/** Scratch for `rise`, so the wrapper allocates nothing. */
+const scratch = new Float64Array(2);
+
 /**
- * Height of the line above its rest at `u` (0 left, 1 right) and time `t`, in
- * px. Three trains of swell, each with sharp crests and round troughs. Never
- * more than 1.3 * amp * envAt(u). `t` is seconds already scaled by the motion
- * dial, so pass 0 for reduced motion.
+ * Work out the wave of `line` at `u` (0 left, 1 right) and time `t`, for the
+ * draw loop, in one pass with no allocation. Writes `out[0]`, the height of
+ * the line above its rest in px (what `rise` returns; never more than
+ * 1.3 * amp * envAt(u)), and `out[1]`, the wave's part of the ink pressure,
+ * `0.7 + 0.9 * c * min(1, env)` (the runtime multiplies in the rest of it).
+ * Three trains of swell, each with sharp crests and round troughs.
+ *
+ * `t` is seconds already multiplied by the motion scale m (0 still, 1 moving).
  *
  * @example
- * const y = line.y - rise(line, 0.5, 12.3);
+ * const out = new Float64Array(2);
+ * sample(line, 0.5, 12.3, out);
+ * const y = line.y - out[0], pressure = line.weight * out[1];
  */
-export function rise(line: Line, u: number, t: number): number {
+export function sample(line: Line, u: number, t: number, out: Float64Array): void {
   const th = 6.2832 * (u * 1.2 - t * 0.02 - line.y * 0.0021) + line.phase;
   const c = Math.pow(0.5 + 0.5 * Math.sin(th - line.skew * Math.sin(th)), 2);
   const c2 = Math.pow(
@@ -139,7 +170,22 @@ export function rise(line: Line, u: number, t: number): number {
     0.6 * (2 * c - 1) +
     0.28 * (2 * c2 - 1) +
     0.17 * (1 + 0.6 * Math.exp(-Math.pow(u / 0.3, 2))) * (2 * c3 - 1);
-  return line.amp * envAt(u) * (line.s0 + line.tr * sea);
+  const env = envAt(u);
+  out[0] = line.amp * env * (line.s0 + line.tr * sea);
+  out[1] = 0.7 + 0.9 * c * Math.min(1, env);
+}
+
+/**
+ * Height of the line above its rest at `u` (0 left, 1 right) and time `t`, in
+ * px. Never more than 1.3 * amp * envAt(u). `t` is seconds already multiplied
+ * by the motion scale m (0 still, 1 moving). See `sample` for the draw loop.
+ *
+ * @example
+ * const y = line.y - rise(line, 0.5, 12.3);
+ */
+export function rise(line: Line, u: number, t: number): number {
+  sample(line, u, t, scratch);
+  return scratch[0] as number;
 }
 
 /**
@@ -147,7 +193,9 @@ export function rise(line: Line, u: number, t: number): number {
  * of cards it passes in front of. Ply 0 is the title; ply `k` is `cards[k - 1]`.
  * A line passes in front of a card if a crest of DEPTH (1 when still) times its
  * full height, at the card's left edge, covers no more than the card's limit.
- * The last card is never passed. Lines are in order down the page.
+ * The last card is never passed, so the caller passes the page's tail ply as
+ * the last card (that is why lines still pass in front of the footer). With no
+ * cards every line gets ply 1. Lines are in order down the page.
  *
  * @example
  * const plies = assignPlies(lines, cards, 1280, false); // e.g. [1, 1, 2, 2, 3]

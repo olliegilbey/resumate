@@ -5,6 +5,7 @@
  * (`docs/superpowers/specs/2026-12-04-design-system-overhaul-reference.html`,
  * `makePool`). Every constant and the order of operations are the reference's.
  */
+/* eslint-disable functional/no-let, functional/immutable-data -- verbatim port of the approved reference; the loops mutate by design */
 
 /** Sample spacing of a stroke outline, in px. */
 export const FS = 2.5;
@@ -16,6 +17,10 @@ export const SPARE = 600;
 /**
  * One stroke outline, sampled every `FS` px from sample `q0` to `q1`.
  * `top` and `bot` are the two rough edges, as offsets from the line's course.
+ *
+ * @example
+ * const s = makePool(1280)[0][0];
+ * s.top.length === s.q1 - s.q0 + 1; // true
  */
 export interface Stroke {
   q0: number;
@@ -37,11 +42,8 @@ export const hash = (n: number): number => {
 
 /**
  * Smooth value noise in [0, 1): `hash` at whole numbers, eased in between.
- *
- * @example
- * noise(2) === hash(2); // true
  */
-export const noise = (x: number): number => {
+const noise = (x: number): number => {
   const i = Math.floor(x),
     f = x - i,
     u = f * f * (3 - 2 * f);

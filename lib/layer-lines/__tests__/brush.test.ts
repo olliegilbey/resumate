@@ -1,3 +1,4 @@
+/* eslint-disable functional/no-let -- seeded test loops mutate by design */
 import { describe, expect, it } from "vitest";
 import { POOL, makePool } from "../brush";
 

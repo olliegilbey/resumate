@@ -1,3 +1,4 @@
+/* eslint-disable functional/no-let -- seeded test loops mutate by design */
 import { describe, expect, it } from "vitest";
 import { DEPTH, HERO, LIFT, REST, assignPlies, buildLines, envAt, rise } from "../field";
 import { mulberry32, randomLayout, type Layout } from "./layouts";
@@ -31,12 +32,15 @@ describe("layer-line field", () => {
     forLayouts((l, still) => {
       // worst excess over the ceiling across every line, 50 values of u and 50 of t
       let worst = -Infinity;
-      for (const line of build(l, still))
+      for (const line of build(l, still)) {
+        // the exact ceiling: the most the wave can reach is s0 + tr * 1.152 of amp * env
+        expect(line.s0 + line.tr * 1.152).toBeLessThanOrEqual(1.3 + 1e-12);
         for (let a = 0; a < 50; a++)
           for (let b = 0; b < 50; b++) {
             const u = a / 49;
             worst = Math.max(worst, rise(line, u, b * 37.3) - 1.3 * line.amp * envAt(u));
           }
+      }
       expect(worst).toBeLessThanOrEqual(1e-6);
     }, 10); // 20 of the 200 layouts: 2,500 samples per line is heavy
   });

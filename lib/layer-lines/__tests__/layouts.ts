@@ -1,3 +1,4 @@
+/* eslint-disable functional/no-let, functional/immutable-data -- seeded test loops mutate by design */
 /** Test helper: a small seeded generator and random page layouts. No `Math.random`. */
 import type { Box } from "../field";
 
