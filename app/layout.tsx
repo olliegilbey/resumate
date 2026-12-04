@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { geist, jetbrainsMono, ledger } from "./fonts";
 import "./globals.css";
 import { Navbar } from "@/components/ui/Navbar";
-import { Footer } from "@/components/ui/Footer";
 import { LayerLines } from "@/components/ui/LayerLines";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { PostHogProvider } from "@/lib/posthog-client";
@@ -54,11 +53,6 @@ export default function RootLayout({
             <Navbar />
             {children}
             <LayerLines />
-            {/* TODO(Task 14): remove once every page renders through <Page>, which
-                carries the footer in its last card. Until then unconverted pages need it. */}
-            <div className="px-6 py-6 text-center">
-              <Footer />
-            </div>
           </ThemeProvider>
           <SpeedInsights />
         </PostHogProvider>

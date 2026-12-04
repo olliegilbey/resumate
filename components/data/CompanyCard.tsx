@@ -65,7 +65,7 @@ export function CompanyCard({ company, onTagClick, at = 0, selected }: CompanyCa
         <h2 className="t-h2 [overflow-wrap:anywhere]">{company.name}</h2>
         <span
           aria-hidden="true"
-          className="hidden min-w-4 flex-1 -translate-y-[3px] border-b border-dotted border-rule-2 sm:block"
+          className="hidden min-w-4 flex-1 [translate:0_-3px] border-b border-dotted border-rule-2 sm:block"
         />
         <span className="t-label text-ink-3 tabular-nums">
           {company.location ? `${span} · ${company.location}` : span}

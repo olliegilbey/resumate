@@ -78,7 +78,9 @@ export function YouTubeEmbed({ videoId, title, className }: YouTubeEmbedProps) {
               size="lg"
               aria-label={`Play: ${title}`}
               onClick={() => setPlaying(true)}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 active:translate-y-[calc(-50%+2px)]"
+              // Centred with `translate`, so the press travel (and its stop under
+              // reduced motion) restates the centring instead of replacing it.
+              className="absolute left-1/2 top-1/2 [translate:-50%_-50%] active:[translate:-50%_calc(-50%+2px)] motion-reduce:active:[translate:-50%_-50%]"
             >
               <Play aria-hidden="true" />
               Play

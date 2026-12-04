@@ -38,8 +38,8 @@ describe("Button", () => {
     (variant) => {
       render(<Button variant={variant}>Go</Button>);
       const cls = screen.getByRole("button").className;
-      expect(cls).toContain("active:translate-y-[2px]");
-      expect(cls).toContain("motion-reduce:active:translate-y-0");
+      expect(cls).toContain("active:[translate:0_2px]");
+      expect(cls).toContain("motion-reduce:active:[translate:none]");
       expect(cls).toMatch(/shadow-\[0_2px_0_0_/);
     },
   );
@@ -48,16 +48,19 @@ describe("Button", () => {
     render(<Button variant="quiet">Go</Button>);
     const cls = screen.getByRole("button").className;
     expect(cls).toContain("shadow-none");
-    expect(cls).toContain("active:translate-y-0");
-    expect(cls).not.toContain("active:translate-y-[2px]");
+    expect(cls).toContain("active:[translate:none]");
+    expect(cls).not.toContain("active:[translate:0_2px]");
   });
 
-  it.each(["primary", "secondary", "quiet"] as const)("%s has no glass classes", (variant) => {
-    render(<Button variant={variant}>Go</Button>);
-    const cls = screen.getByRole("button").className;
-    expect(cls).not.toContain("backdrop");
-    expect(cls).not.toContain("gradient");
-  });
+  it.each(["primary", "secondary", "quiet"] as const)(
+    "%s has no backdrop or gradient classes",
+    (variant) => {
+      render(<Button variant={variant}>Go</Button>);
+      const cls = screen.getByRole("button").className;
+      expect(cls).not.toContain("backdrop");
+      expect(cls).not.toContain("gradient");
+    },
+  );
 
   it("sizes are 40px and 48px", () => {
     const { rerender } = render(<Button>Go</Button>);

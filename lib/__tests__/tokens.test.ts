@@ -173,3 +173,38 @@ describe("base styles", () => {
     expect(outside.replace(/\/\*[\s\S]*?\*\//g, "").trim()).toBe("");
   });
 });
+
+describe("the retired styles are gone", () => {
+  /** Reads a stylesheet and, recursively, every local file it `@import`s. */
+  function withImports(file: string): Array<[string, string]> {
+    const text = readFileSync(file, "utf8");
+    const local = [...text.matchAll(/@import\s+"(\.[^"]+)"/g)].map((m) =>
+      path.resolve(path.dirname(file), m[1] ?? ""),
+    );
+    return [[file, text], ...local.flatMap(withImports)];
+  }
+
+  const sheets = withImports(path.join(process.cwd(), "app/globals.css"));
+
+  it("follows the local imports of globals.css", () => {
+    expect(sheets.map(([file]) => path.basename(file))).toEqual(
+      expect.arrayContaining(["globals.css", "tokens.css", "base.css", "found.css"]),
+    );
+  });
+
+  // Two needles are written as patterns (`[a]`, `[g]`) so that the repo-wide
+  // `rg` check for the old class names does not match this file.
+  it.each([
+    ["the old panel class", /\.gl[a]ss/],
+    ["the old tag colours", /--tag-0/],
+    ["the old accents", /--accent-/],
+    ["the old found tokens", /--found-/],
+    ["the old tag classes", /bg-ta[g]-/],
+    ["backdrop-filter", /backdrop-filter/],
+    ["gradients", /gradient/],
+  ])("no stylesheet holds %s", (_name, needle) => {
+    for (const [file, text] of sheets) {
+      expect(text, path.basename(file)).not.toMatch(needle);
+    }
+  });
+});

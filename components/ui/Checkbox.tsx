@@ -38,15 +38,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
       ref={ref}
       type="checkbox"
       className={cn(
-        // Every utility is `!important` because globals.css still has a legacy
-        // `input[type="checkbox"]` block (aqua fill, 4px radius, white tick) that
-        // outranks plain classes. Task 14 removes that block; drop the `!`s then.
-        "relative size-4 shrink-0 cursor-pointer appearance-none rounded-key! border! border-rule-2! bg-sheet!",
-        "transition-none!",
-        "checked:border-blue! checked:bg-blue!",
+        "relative size-4 shrink-0 cursor-pointer appearance-none rounded-key border border-rule-2 bg-sheet",
+        "transition-none",
+        "checked:border-blue checked:bg-blue",
         // The tick: an 8x4 box with left and bottom borders, rotated.
-        "after:absolute after:left-[2.5px]! after:top-[3px]! after:hidden after:h-1! after:w-2! after:transform-none! after:-rotate-45!",
-        "after:border-0! after:border-b-[1.5px]! after:border-l-[1.5px]! after:border-on-blue! after:content-['']!",
+        "after:absolute after:left-[2.5px] after:top-[3px] after:hidden after:h-1 after:w-2 after:-rotate-45",
+        "after:border-0 after:border-b-[1.5px] after:border-l-[1.5px] after:border-on-blue after:content-['']",
         "checked:after:block",
         "disabled:cursor-not-allowed disabled:opacity-60",
         className,

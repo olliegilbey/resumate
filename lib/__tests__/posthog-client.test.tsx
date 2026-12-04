@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, renderHook } from "@testing-library/react";
 import { useTrackEvent, usePostHogResume } from "../posthog-client";
 
 // Mock posthog-js/react
@@ -576,5 +576,106 @@ describe("useTrackEvent with missing PostHog", () => {
         result_count: 10,
       });
     }).not.toThrow();
+  });
+});
+
+/**
+ * PostHog starts once the page is idle, not on mount, so it stays off the
+ * first paint. Events tracked before then wait in a queue and go out after it.
+ */
+describe("PostHogProvider defers init until the page is idle", () => {
+  const init = vi.fn();
+  const capture = vi.fn();
+  const requestIdle = vi.fn((_callback: () => void) => 1);
+
+  beforeEach(() => {
+    vi.resetModules();
+    init.mockClear();
+    capture.mockClear();
+    requestIdle.mockClear();
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
+    vi.stubGlobal("requestIdleCallback", requestIdle);
+    vi.stubGlobal("cancelIdleCallback", vi.fn());
+    vi.doMock("posthog-js", () => ({ default: { init } }));
+    vi.doMock("posthog-js/react", () => ({
+      usePostHog: () => ({ capture }),
+      PostHogProvider: ({ children }: { children: React.ReactNode }) => children,
+    }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  /** Runs every idle callback the provider has scheduled. */
+  const fireIdle = () => act(() => requestIdle.mock.calls.forEach(([callback]) => callback()));
+
+  it("does not call posthog.init on mount, and calls it once when idle", async () => {
+    const { PostHogProvider } = await import("../posthog-client");
+    renderHook(() => null, { wrapper: PostHogProvider });
+
+    expect(init).not.toHaveBeenCalled();
+    expect(requestIdle).toHaveBeenCalledTimes(1);
+    fireIdle();
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledWith(
+      "phc_test",
+      expect.objectContaining({ api_host: "/api/_lib" }),
+    );
+  });
+
+  it("falls back to a 2 second timer when requestIdleCallback is missing", async () => {
+    vi.stubGlobal("requestIdleCallback", undefined);
+    vi.useFakeTimers();
+    const { PostHogProvider } = await import("../posthog-client");
+    renderHook(() => null, { wrapper: PostHogProvider });
+
+    act(() => vi.advanceTimersByTime(1999));
+    expect(init).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(init).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends events tracked before init once init has run", async () => {
+    const { PostHogProvider, useTrackEvent, usePostHogResume } = await import("../posthog-client");
+    const { result } = renderHook(() => ({ track: useTrackEvent(), resume: usePostHogResume() }), {
+      wrapper: PostHogProvider,
+    });
+
+    result.current.track("search_performed", { query: "rust", result_count: 3 });
+    result.current.resume.initiated({
+      generation_method: "heuristic",
+      download_type: "resume_heuristic",
+      role_profile_id: "developer-relations-lead",
+      role_profile_name: "Developer Relations Lead",
+    });
+    expect(capture).not.toHaveBeenCalled();
+
+    fireIdle();
+    expect(capture).toHaveBeenCalledTimes(2);
+    expect(capture).toHaveBeenNthCalledWith(
+      1,
+      "search_performed",
+      expect.objectContaining({ query: "rust", result_count: 3 }),
+    );
+    expect(capture).toHaveBeenNthCalledWith(2, "resume_initiated", expect.anything());
+    expect(init.mock.invocationCallOrder[0]).toBeLessThan(capture.mock.invocationCallOrder[0]!);
+
+    result.current.track("search_performed", { query: "go", result_count: 1 });
+    expect(capture).toHaveBeenCalledTimes(3);
+  });
+
+  it("sends events straight through when the key is missing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { PostHogProvider, useTrackEvent } = await import("../posthog-client");
+    const { result } = renderHook(() => useTrackEvent(), { wrapper: PostHogProvider });
+
+    result.current("search_performed", { query: "rust", result_count: 3 });
+    expect(capture).toHaveBeenCalledTimes(1);
+    fireIdle();
+    expect(init).not.toHaveBeenCalled();
   });
 });

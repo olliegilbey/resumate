@@ -15,6 +15,7 @@ import { usePostHog } from "posthog-js/react";
 import { useCallback, useMemo } from "react";
 
 import { ANALYTICS_EVENTS, getClientEnvironmentContext } from "@/lib/analytics/events";
+import { sendWhenPostHogReady } from "@/lib/posthog-ready";
 import type {
   ClientAnalyticsEvent,
   ContactCardCancelledProperties,
@@ -50,7 +51,7 @@ export function usePostHogResume() {
       event: E,
       properties: EventProperties[E],
     ) => {
-      posthogClient?.capture(event, { ...envContext, ...properties });
+      sendWhenPostHogReady(() => posthogClient?.capture(event, { ...envContext, ...properties }));
     },
     [posthogClient, envContext],
   );
@@ -108,7 +109,7 @@ export function usePostHogContactCard() {
       event: E,
       properties: EventProperties[E],
     ) => {
-      posthogClient?.capture(event, { ...envContext, ...properties });
+      sendWhenPostHogReady(() => posthogClient?.capture(event, { ...envContext, ...properties }));
     },
     [posthogClient, envContext],
   );

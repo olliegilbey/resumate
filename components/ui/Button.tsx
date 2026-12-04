@@ -16,12 +16,14 @@ import { AnchorHTMLAttributes, ButtonHTMLAttributes, ElementType, forwardRef } f
 
 // The key edge is the `--key-edge` token, which changes under `:root.dark`, so
 // no `dark:` variant is needed (one would out-rank `disabled:shadow-none`).
+// The press travel sets the CSS `translate` property directly, so a caller that
+// positions the key with `translate` (the video play key) can restate it.
 const buttonVariants = cva(
   cn(
     "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-key border",
     "font-sans text-sm font-medium leading-none tracking-[-0.005em] no-underline cursor-pointer",
     "transition-[transform,box-shadow,background-color] duration-[60ms,60ms,150ms] ease-out",
-    "active:translate-y-[2px] motion-reduce:active:translate-y-0",
+    "active:[translate:0_2px] motion-reduce:active:[translate:none]",
     "disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed",
     "[&_svg]:size-[15px] [&_svg]:shrink-0",
   ),
@@ -44,7 +46,7 @@ const buttonVariants = cva(
         ),
         quiet: cn(
           "bg-transparent text-ink border-transparent shadow-none",
-          "hover:bg-well active:translate-y-0",
+          "hover:bg-well active:[translate:none]",
         ),
       },
       size: {

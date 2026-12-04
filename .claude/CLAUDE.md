@@ -75,6 +75,13 @@ WASM binaries committed to git. Pre-commit validates freshness via hash. Vercel 
 
 **Principle:** WASM does no scoring or selection. It only compiles PDFs.
 
+### UI: the Proof design system
+
+Flat paper and ink, hand-drawn marks, and layer lines drawn behind the cards.
+Every route renders through `<Page>` and `<Card>`. Tokens live in
+`app/styles/tokens.css`. Spec: `docs/superpowers/specs/2026-12-04-design-system-overhaul-design.md`.
+Rules and file map: `app/CLAUDE.md`.
+
 ---
 
 ## Rust Workspace (crates/)
@@ -118,7 +125,7 @@ TDD. High coverage.
 ## Documentation Hierarchy
 
 - `.claude/CLAUDE.md` - This file (entry point)
-- `app/CLAUDE.md` - Next.js patterns
+- `app/CLAUDE.md` - Next.js patterns, the Proof design system
 - `scripts/CLAUDE.md` - Tooling reference
 - `.github/workflows/CLAUDE.md` - CI/CD
 - `docs/*.md` - Architecture, deployment, metrics
