@@ -395,7 +395,7 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
   const DEPTH = window.__K != null ? window.__K : 0.3;
   const HERO = window.__H != null ? window.__H : 0.5;   // the same dial for the name: how far its first lines are held back
   const LIFT = 6;    // how high a line rides as it enters the screen
-  const SL = 12;     // the wave is worked out every 12px and joined with straight runs
+  let SL = 12;       // the wave is worked out every 12px and joined with straight runs (every 6px on a narrow page)
   const FS = 2.5;    // the hand is sampled every 2.5px, fine enough for a rough edge
   const POOL = 15, SPARE = 600;
   // How tall the water stands across the page: tallest at the left edge, a quarter of that on the right.
@@ -446,7 +446,7 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
   }
 
   function layout() {
-    W = sc.clientWidth;
+    W = sc.clientWidth; SL = W < 720 ? 6 : 12;
     plies = [...sc.querySelectorAll(".ply")].map((p) => {
       const c = p.querySelector(".card"), cs = getComputedStyle(c), cb = p.offsetTop + c.offsetTop + c.offsetHeight;
       // ib: where the ink of the card's lowest element ends. The next lines start just below it.
@@ -461,7 +461,8 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
       const e = Math.exp(-Math.max(0, y - y0) / 95 / 2.2);
       // The sea rises from the foot of the name: its first lines cover no more than `over` of the name.
       const rise = (y - p0.ib + p0.over - LIFT) / ((root.dataset.motion === "still" ? 1 : HERO) * 1.3 * envAt(p0.uL));
-      const amp = Math.min((22 + 42 * e) * (0.95 + 0.1 * hash(j * 7.7)), rise);
+      // On a narrow page the swells are shorter, so they stand lower too. Otherwise their faces turn into cliffs.
+      const amp = Math.min((22 + 42 * e) * (0.95 + 0.1 * hash(j * 7.7)) * Math.min(1, Math.pow(W / 720, 0.75)), rise);
       // A card is a sheet in the stack. A line passes in front of it if a crest of `depth` times its full height,
       // where the card stands, covers no more than `over` of the card's lowest thing. Every other line passes
       // behind it. The line itself is never changed.

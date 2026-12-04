@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-04
 **Branch:** `og/design-system-overhaul`
-**Status:** Draft, awaiting approval
+**Status:** Approved by Ollie on 2026-12-04 ("Let's go for it. Everywhere.")
 **Visual reference:** [`2026-12-04-design-system-overhaul-reference.html`](./2026-12-04-design-system-overhaul-reference.html)
 (open it in a browser; it holds the component CSS and a working prototype of
 the layer lines)
@@ -262,8 +262,8 @@ staying flat.
   card's lowest element, and the card's bottom edge dips in and out. A tall
   crest covers more for a few seconds. Measured on the prototype at three
   widths, over 50 minutes of motion: half the time the water is between 21px
-  under and 7px over the lowest element; nine tenths of the time no more
-  than 17px is covered; the most ever covered is 31px. Cards differ, because
+  under and 8px over the lowest element; nine tenths of the time no more
+  than 17px is covered; the most ever covered is 27px. Cards differ, because
   the lines fall where they fall.
 - **0.3 is the depth dial.** At 1 no crest ever passes the limit, and the
   cards float almost clear of the water. At 0 the water is free and covers
@@ -284,7 +284,7 @@ staying flat.
   time the water covers the descender and the feet of the nearest letters,
   about 20px. One tenth of the time it covers more than 55px somewhere along
   the name, which is half the height of the letters. The most is about 85px,
-  at the left end. Ollie asked for this: "let the waves do their thing". The
+  at the left end. On a phone these are about a third less. Ollie asked for this: "let the waves do their thing". The
   name is also in the nav, always clear. With reduced motion the dial is 1
   and the cover is at most 34px.
 - **Cards do not nest.** Fields, buttons and rows sit straight on the card.
@@ -319,6 +319,10 @@ then tune by eye.
   quarter at the right edge, with an extra rise at the left edge itself. The
   tall part reaches past the middle of the page. So even the calm lines far
   down the page are alive on the left.
+- **Lower on a narrow page.** The swells get shorter as the page gets
+  narrower, so they must stand lower too, or their faces turn into cliffs.
+  Below 720px wide, every height is multiplied by (width / 720) to the power
+  0.75. That is 0.63 at 390px.
 - **It moves like water.** The moving part of a line is three trains of
   swell laid on top of each other. Each has sharp crests and round troughs.
   Each has its own length (about 0.8, 0.4 and 0.2 of the page width), its own
@@ -393,6 +397,7 @@ then tune by eye.
   width: 15 long runs, sampled every 2.5px. A line picks a run and a starting
   point in it. Memory does not grow with the length of the page.
 - **Each frame only bends the outlines.** The wave is worked out every 12px
+  (every 6px below 720px wide, where 12px steps show as corners)
   along a line. Each outline point then rides the wave and is scaled by the
   pressure at that point. One fill for the paper below a line, one fill for
   its ink.
@@ -499,10 +504,9 @@ the links move beside the buttons).
 ### Found (`/found`)
 
 - Keeps its content, structure and two-tap flow.
-- **Open question for Ollie** (see below): how far it adopts Proof. The
-  recommended answer is written here. The page is a luggage tag for a
-  stranger who found something, so it keeps its own object character: the
-  tag with its eyelet. The tag is the one card on the page, and it stands in
+- **Decided by Ollie:** it adopts Proof, and keeps one thing of its own.
+  The page is a luggage tag for a stranger who found something, so it keeps
+  its object character: the tag with its eyelet. The tag is the one card on the page, and it stands in
   the lines like any other. It adopts the system tokens (the `--found-*`
   values are already Lotus and Wave), Ledger for the heading and numerals,
   key buttons in place of pills, and a 3px corner. The pink dot goes. The
@@ -673,15 +677,6 @@ together, so production never shows a half-converted site.
     with reduced motion. Text has a lower limit than buttons. See Layer lines.
 26. The scroll lift is 6px. It was 22px in an earlier prototype. A larger
     lift would cover text as a card enters the screen.
-
-## Open question for Ollie
-
-`/found` was built recently and has its own character: a rounded luggage tag
-with an eyelet, pill buttons, Newsreader with an italic signature. Proof says
-square cards, keys, Ledger, and no decoration beyond the lines and the seal.
-The recommendation is in the Found section above: keep the tag and eyelet,
-change everything else to the system. The alternatives are to leave `/found`
-exactly as it is, or to make it a plain Proof page with no tag.
 
 ## Left to the builder
 
