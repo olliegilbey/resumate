@@ -12,17 +12,17 @@ const PORT = 3200;
 const ORIGIN = `http://localhost:${PORT}`;
 
 /*
- * BASELINE: median of 3 mobile runs per route. Provisional: measured on a
- * shared dev machine. Re-derive the timing columns from CI: see
- * .github/workflows/CLAUDE.md, "Re-baselining Lighthouse".
- * Source and method: docs/perf/baseline-2026-12.md.
+ * BASELINE: median of 6 samples per route (3 mobile runs in each of 2 CI runs,
+ * GitHub runs 47395877302 and 47397054896). Source and method:
+ * docs/perf/baseline-2026-12.md. To redo it, see .github/workflows/CLAUDE.md,
+ * "Re-baselining Lighthouse".
  *
  * Route          perf  a11y  bp    seo   lcp ms  cls      tbt ms  bytes
- * /              1     1     0.96  1     915.7   0        54.5    351910
- * /resume        1     0.98  0.96  1     911.4   0        29.5    359886
- * /resume/view   1     0.98  0.96  1     911.8   0        32      366153
- * /videos        1     1     0.92  1     912.1   0        48.5    1468217
- * /found/jacket  1     1     0.96  n/a   918.2   0.00349  57.5    735364
+ * /              1     1     0.96  1     916.8   0        35.5    351256.5
+ * /resume        1     0.98  0.96  1     915.9   0        25.75   359202.5
+ * /resume/view   1     0.98  0.96  1     915.6   0        31.25   365471.5
+ * /videos        1     1     0.92  1     915.8   0        34      1466671.5
+ * /found/jacket  1     1     0.96  n/a   918.9   0.00349  23.75   743319.5
  *
  * Limits below are those numbers plus tolerance, written as literals:
  * perf -0.05, a11y -0.02, bp -0.02, seo exact, lcp x1.25 (rounded up),
@@ -34,50 +34,50 @@ const LIMITS = {
     accessibility: 0.98, // baseline 1 - 0.02
     bestPractices: 0.94, // baseline 0.96 - 0.02
     seo: 1, // baseline 1
-    lcp: 1145, // baseline 915.7 x 1.25
+    lcp: 1147, // baseline 916.8 x 1.25
     cls: 0.02, // baseline 0 + 0.02
-    tbt: 132, // baseline 54.5 x 1.5 + 50
-    bytes: 387101, // baseline 351910 x 1.1
+    tbt: 104, // baseline 35.5 x 1.5 + 50
+    bytes: 386383, // baseline 351256.5 x 1.1
   },
   "/resume": {
     performance: 0.95, // baseline 1 - 0.05
     accessibility: 0.96, // baseline 0.98 - 0.02
     bestPractices: 0.94, // baseline 0.96 - 0.02
     seo: 1, // baseline 1
-    lcp: 1140, // baseline 911.4 x 1.25
+    lcp: 1145, // baseline 915.9 x 1.25
     cls: 0.02, // baseline 0 + 0.02
-    tbt: 95, // baseline 29.5 x 1.5 + 50
-    bytes: 395875, // baseline 359886 x 1.1
+    tbt: 89, // baseline 25.75 x 1.5 + 50
+    bytes: 395123, // baseline 359202.5 x 1.1
   },
   "/resume/view": {
     performance: 0.95, // baseline 1 - 0.05
     accessibility: 0.96, // baseline 0.98 - 0.02
     bestPractices: 0.94, // baseline 0.96 - 0.02
     seo: 1, // baseline 1
-    lcp: 1140, // baseline 911.8 x 1.25
+    lcp: 1145, // baseline 915.6 x 1.25
     cls: 0.02, // baseline 0 + 0.02
-    tbt: 250, // widened from 98 (baseline 32 x 1.5 + 50): medians of 106 and 187.5 seen on a busy machine
-    bytes: 402769, // baseline 366153 x 1.1
+    tbt: 97, // baseline 31.25 x 1.5 + 50
+    bytes: 402019, // baseline 365471.5 x 1.1
   },
   "/videos": {
     performance: 0.95, // baseline 1 - 0.05
     accessibility: 0.98, // baseline 1 - 0.02
     bestPractices: 0.9, // baseline 0.92 - 0.02
     seo: 1, // baseline 1
-    lcp: 1141, // baseline 912.1 x 1.25
+    lcp: 1145, // baseline 915.8 x 1.25
     cls: 0.02, // baseline 0 + 0.02
-    tbt: 123, // baseline 48.5 x 1.5 + 50
-    bytes: 1615039, // baseline 1468217 x 1.1
+    tbt: 101, // baseline 34 x 1.5 + 50
+    bytes: 1613339, // baseline 1466671.5 x 1.1
   },
   "/found/jacket": {
     performance: 0.95, // baseline 1 - 0.05
     accessibility: 0.98, // baseline 1 - 0.02
     bestPractices: 0.94, // baseline 0.96 - 0.02
     seo: null, // noindex on purpose, so not asserted
-    lcp: 1148, // baseline 918.2 x 1.25
+    lcp: 1149, // baseline 918.9 x 1.25
     cls: 0.0235, // baseline 0.00349 + 0.02
-    tbt: 137, // baseline 57.5 x 1.5 + 50
-    bytes: 808901, // baseline 735364 x 1.1
+    tbt: 86, // baseline 23.75 x 1.5 + 50
+    bytes: 817652, // baseline 743319.5 x 1.1
   },
 };
 

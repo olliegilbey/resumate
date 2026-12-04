@@ -6,17 +6,16 @@ This is how the site measured before the redesign. The redesign is judged agains
 
 ## How it was measured
 
-| Item    | Value                                                            |
-| ------- | ---------------------------------------------------------------- |
-| Date    | 2026-12-04                                                       |
-| Commit  | `4b158de` (branch `og/proof-harness`)                            |
-| Machine | Linux, 16 cores, 30 GB RAM, shared with other builds and tests   |
-| Browser | Google Chrome 158.0.8127.107 (system install)                    |
-| Tool    | Lighthouse CI 0.16.1, mobile emulation (Lighthouse default)      |
-| Site    | Production build with the fictional fixture, served on port 3200 |
-| Runs    | 3 per route. The table shows the median of each number.          |
+| Item    | Value                                                                    |
+| ------- | ------------------------------------------------------------------------ |
+| Date    | 2026-12-04                                                               |
+| Source  | GitHub Actions runs 47395877302 and 47397054896 on pull request 69       |
+| Machine | GitHub-hosted `ubuntu-24.04` runner, system Google Chrome                |
+| Tool    | Lighthouse CI 0.16.1, mobile emulation (Lighthouse default)              |
+| Site    | Production build with the fictional fixture, served on port 3200         |
+| Runs    | 3 per route in each CI run. The table shows the median of the 6 samples. |
 
-The timing numbers (LCP, TBT) are provisional. The machine was busy, and TBT moved a lot between runs. The CI runner's reports will replace them.
+History: the first baseline came from a busy developer machine (TBT 30 to 58 ms, LCP 911 to 918 ms). The CI numbers replaced it.
 
 Each request in a run goes out with its own `x-real-ip`. The site limits one IP to 30 requests a minute, and one Lighthouse run makes more than that across three runs. `scripts/e2e/lighthouse-serve.mjs` adds the header.
 
@@ -24,11 +23,11 @@ Each request in a run goes out with its own `x-real-ip`. The site limits one IP 
 
 | Route           | Perf | A11y | Best practices | SEO  | LCP (ms) | CLS   | TBT (ms) | Transfer (KB) | JavaScript (KB) |
 | --------------- | ---- | ---- | -------------- | ---- | -------- | ----- | -------- | ------------- | --------------- |
-| `/`             | 1    | 1    | 0.96           | 1    | 916      | 0     | 55       | 344           | 229             |
-| `/resume`       | 1    | 0.98 | 0.96           | 1    | 911      | 0     | 30       | 351           | 229             |
-| `/resume/view`  | 1    | 0.98 | 0.96           | 1    | 912      | 0     | 32       | 358           | 229             |
-| `/videos`       | 1    | 1    | 0.92           | 1    | 912      | 0     | 49       | 1434          | 1136            |
-| `/found/jacket` | 1    | 1    | 0.96           | 0.63 | 918      | 0.003 | 58       | 718           | 264             |
+| `/`             | 1    | 1    | 0.96           | 1    | 917      | 0     | 36       | 343           | 229             |
+| `/resume`       | 1    | 0.98 | 0.96           | 1    | 916      | 0     | 26       | 351           | 229             |
+| `/resume/view`  | 1    | 0.98 | 0.96           | 1    | 916      | 0     | 31       | 357           | 229             |
+| `/videos`       | 1    | 1    | 0.92           | 1    | 916      | 0     | 34       | 1432          | 1135            |
+| `/found/jacket` | 1    | 1    | 0.96           | 0.63 | 919      | 0.003 | 24       | 726           | 263             |
 
 Notes:
 
@@ -36,11 +35,11 @@ Notes:
 - `/found/jacket` is `noindex` on purpose, so its low SEO score is expected and not asserted.
 - `/videos` is heavy because of the embedded YouTube player.
 - A Performance score of 1 means the page is at the ceiling. The floor of 0.95 only catches real slides.
-- The first run of `/` scored 0.88 (TBT 481 ms) while the server was cold. The median hides that.
+- A few single runs are slow (TBT up to 336 ms on `/`, 195 ms on `/resume/view`). The median of 6 hides them.
 
 ## Regression limits
 
-All limits use the median of 3 runs.
+All limits use the median of the 3 runs in one CI job.
 
 | Check                         | Limit                                     |
 | ----------------------------- | ----------------------------------------- |
@@ -52,7 +51,7 @@ All limits use the median of 3 runs.
 | TBT                           | baseline times 1.5 plus 50 ms             |
 | Total byte weight             | baseline times 1.1                        |
 
-One limit was widened. The `/resume/view` TBT limit is 250 ms, not 98 ms. Its baseline run measured 32 ms, but later medians were 106 and 187.5 ms on the busy machine. The CI runner's numbers will settle it.
+No limit is widened. Each is the baseline plus the tolerance above.
 
 ## Known accessibility results
 

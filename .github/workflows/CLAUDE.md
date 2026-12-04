@@ -38,12 +38,14 @@ Both have a 15 minute timeout. Playwright retries a failed test once in CI. The 
 
 ### Re-baselining Lighthouse
 
-The timing limits (Performance, LCP, TBT) came from a busy developer machine. Re-derive them from CI:
+The limits come from CI: the median of 6 samples (3 runs in each of 2 CI jobs). Re-derive them the same way when the site or the runner changes:
 
 1. Open the run's Lighthouse job and download the `lighthouseci-reports` artifact.
 2. For each route, take the median of the three runs for each number.
 3. Update the baseline literals at the top of `lighthouserc.cjs` and the limits under them.
 4. Update the table in `docs/perf/baseline-2026-12.md` to match.
+
+A throwaway median script in `/tmp` is fine. Do not commit it.
 
 ---
 
