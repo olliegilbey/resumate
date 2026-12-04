@@ -15,6 +15,9 @@ describe("hand strokes", () => {
     expect(css).toMatch(/--hand-nav: url\(/);
     expect(css).toContain(".hand-nav {");
   });
+  it("wraps everything in the components layer", () => {
+    expect(css).toMatch(/@layer components \{\n  :root \{/);
+  });
   it("is deterministic and differs by seed", () => {
     expect(handStroke(1, 1)).toBe(handStroke(1, 1));
     expect(handStroke(1, 1)).not.toBe(handStroke(2, 1));
