@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/e2e/*.mjs"],
+  "entry": ["scripts/e2e/*.mjs", "lighthouserc.cjs"],
   "ignore": [
     "public/theme-init.js",
     "public/wasm/resume_wasm.js",
@@ -22,7 +22,7 @@
     "types/wasm.d.ts"
   ],
   "playwright": { "config": "playwright.config.ts", "entry": ["e2e/**/*.spec.ts"] },
-  "ignoreDependencies": ["@eslint/eslintrc", "postcss"],
+  "ignoreDependencies": ["@eslint/eslintrc", "postcss", "@lhci/cli"],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": []
 }
