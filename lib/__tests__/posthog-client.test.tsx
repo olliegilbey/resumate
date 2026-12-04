@@ -582,7 +582,7 @@ describe("useTrackEvent with missing PostHog", () => {
 describe("PostHogProvider defers loading and init until the page is idle", () => {
   const init = vi.fn();
   const capture = vi.fn();
-  const requestIdle = vi.fn((_callback: () => void) => 1);
+  const requestIdle = vi.fn((_callback: () => void, _options?: IdleRequestOptions) => 1);
   // eslint-disable-next-line functional/no-let -- set when the mocked library is first imported
   let libraryLoaded = false;
 
@@ -624,6 +624,12 @@ describe("PostHogProvider defers loading and init until the page is idle", () =>
       "phc_test",
       expect.objectContaining({ api_host: "/api/_lib" }),
     );
+  });
+
+  it("asks the idle callback to start within the same 2 seconds as the fallback", async () => {
+    const { PostHogProvider } = await import("../posthog-client");
+    renderHook(() => null, { wrapper: PostHogProvider });
+    expect(requestIdle).toHaveBeenCalledWith(expect.any(Function), { timeout: 2000 });
   });
 
   it("falls back to a 2 second timer when requestIdleCallback is missing", async () => {

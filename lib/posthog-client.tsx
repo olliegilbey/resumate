@@ -75,18 +75,22 @@ export function useTrackEvent() {
   );
 }
 
-/** Delay before PostHog starts when the browser has no `requestIdleCallback`. */
+/**
+ * The longest PostHog waits to start: the idle callback's timeout, and the
+ * delay used where the browser has no `requestIdleCallback`.
+ */
 const IDLE_FALLBACK_MS = 2000;
 
 /**
- * Runs `start` once the page is idle: on `requestIdleCallback`, or after
- * {@link IDLE_FALLBACK_MS} where that is missing (Safari).
+ * Runs `start` once the page is idle, or after {@link IDLE_FALLBACK_MS} at
+ * most: on `requestIdleCallback` with that timeout, or on a timer where it is
+ * missing (Safari).
  *
  * @returns A function that cancels the pending start.
  */
 function whenIdle(start: () => void): () => void {
   if (typeof globalThis.requestIdleCallback === "function") {
-    const id = globalThis.requestIdleCallback(start);
+    const id = globalThis.requestIdleCallback(start, { timeout: IDLE_FALLBACK_MS });
     return () => globalThis.cancelIdleCallback?.(id);
   }
   const id = setTimeout(start, IDLE_FALLBACK_MS);
