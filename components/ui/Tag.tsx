@@ -16,7 +16,14 @@ const hueVars: Record<TagHue, string> = {
   violet: "[--c:var(--tag-violet)] [--w:var(--tag-violet-wash)]",
 };
 
-/** Props for {@link Tag}. */
+/**
+ * Props for {@link Tag}.
+ *
+ * @example
+ * ```ts
+ * const props: TagProps = { tag: "api", active: true, onClick: () => {} };
+ * ```
+ */
 export interface TagProps {
   /** The tag, such as `"data-modeling"`. Shown with dashes as spaces. */
   tag: string;

@@ -6,7 +6,14 @@
 import { forwardRef, type InputHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-/** Props for {@link Checkbox}: any native input attribute except `type`. */
+/**
+ * Props for {@link Checkbox}: any native input attribute except `type`.
+ *
+ * @example
+ * ```ts
+ * const props: CheckboxProps = { defaultChecked: true, disabled: false };
+ * ```
+ */
 export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type">;
 
 /**
@@ -33,13 +40,13 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
       className={cn(
         // Every utility is `!important` because globals.css still has a legacy
         // `input[type="checkbox"]` block (aqua fill, 4px radius, white tick) that
-        // outranks plain classes. Drop the `!`s when that block is removed.
+        // outranks plain classes. Task 14 removes that block; drop the `!`s then.
         "relative size-4 shrink-0 cursor-pointer appearance-none rounded-key! border! border-rule-2! bg-sheet!",
         "transition-none!",
         "checked:border-blue! checked:bg-blue!",
         // The tick: an 8x4 box with left and bottom borders, rotated.
         "after:absolute after:left-[2.5px]! after:top-[3px]! after:hidden after:h-1! after:w-2! after:transform-none! after:-rotate-45!",
-        "after:border-0! after:border-b-[1.5px]! after:border-l-[1.5px]! after:border-paper! after:content-['']!",
+        "after:border-0! after:border-b-[1.5px]! after:border-l-[1.5px]! after:border-on-blue! after:content-['']!",
         "checked:after:block",
         "disabled:cursor-not-allowed disabled:opacity-60",
         className,

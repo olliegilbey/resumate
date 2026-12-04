@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { Field, fieldClass } from "../ui/Field";
+import { Field, fieldClass, selectClass } from "../ui/Field";
 
 describe("Field", () => {
   it("labels the child and shows the hint, linked by aria-describedby", () => {
@@ -45,5 +45,28 @@ describe("Field", () => {
       </Field>,
     );
     expect(screen.getByLabelText("Name")).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("treats an empty error as no error", () => {
+    render(
+      <Field label="Name" htmlFor="name" hint="Hint" error="">
+        <input id="name" />
+      </Field>,
+    );
+    const input = screen.getByLabelText("Name");
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByText("Hint")).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("selectClass extends fieldClass for a select", () => {
+    render(
+      <Field label="Role" htmlFor="role">
+        <select id="role" className={selectClass}>
+          <option>GTM Engineer</option>
+        </select>
+      </Field>,
+    );
+    const select = screen.getByLabelText("Role");
+    for (const cls of fieldClass.split(" ")) expect(select).toHaveClass(cls);
   });
 });

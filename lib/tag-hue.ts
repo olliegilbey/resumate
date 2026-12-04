@@ -4,10 +4,24 @@
  * @module lib/tag-hue
  */
 
-/** The six tag hues; each has `--tag-<hue>` and `--tag-<hue>-wash` tokens. */
+/**
+ * The six tag hues; each has `--tag-<hue>` and `--tag-<hue>-wash` tokens.
+ *
+ * @example
+ * ```ts
+ * const hue: TagHue = "carp"; // style with var(--tag-carp)
+ * ```
+ */
 export type TagHue = "blue" | "aqua" | "green" | "carp" | "sakura" | "violet";
 
-/** Hues in the order the hash indexes them. Do not reorder: it changes every tag's colour. */
+/**
+ * Hues in the order the hash indexes them. Do not reorder: it changes every tag's colour.
+ *
+ * @example
+ * ```ts
+ * TAG_HUES.length; // 6
+ * ```
+ */
 export const TAG_HUES: readonly TagHue[] = ["blue", "aqua", "green", "carp", "sakura", "violet"];
 
 /**

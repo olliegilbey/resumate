@@ -62,4 +62,35 @@ describe("Segmented", () => {
       "true",
     );
   });
+
+  it("does not call onChange when the checked cell is clicked", async () => {
+    const onChange = vi.fn();
+    render(<Segmented label="Mode" options={options} value="role" onChange={onChange} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Role profile" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("does not call onChange when an arrow key lands on the same value", async () => {
+    const onChange = vi.fn();
+    render(
+      <Segmented
+        label="Mode"
+        options={[{ value: "only", label: "Only" }]}
+        value="only"
+        onChange={onChange}
+      />,
+    );
+    screen.getByRole("radio").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("makes the first cell the tab stop when value matches no option", () => {
+    render(<Segmented label="Mode" options={options} value={"missing" as V} onChange={() => {}} />);
+    expect(screen.getAllByRole("radio").map((r) => r.getAttribute("tabindex"))).toEqual([
+      "0",
+      "-1",
+      "-1",
+    ]);
+  });
 });

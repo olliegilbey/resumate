@@ -20,6 +20,16 @@ describe("tagHue", () => {
     expect(TAG_HUES).toContain(tagHue("anything at all"));
   });
 
+  it("has exactly six hues", () => {
+    expect(TAG_HUES).toHaveLength(6);
+  });
+
+  it("pins known mappings so a hash change is a visible decision", () => {
+    expect(tagHue("analytics")).toBe("carp");
+    expect(tagHue("api")).toBe("violet");
+    expect(tagHue("docs")).toBe("blue");
+  });
+
   it("does not depend on call order", () => {
     const a = tagHue("api");
     tagHue("security");
