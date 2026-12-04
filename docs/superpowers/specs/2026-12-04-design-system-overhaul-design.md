@@ -257,12 +257,14 @@ staying flat.
   5px of a line of text (its descenders), at the worst moment of the motion.
   At rest it is about 4px and 0px. Nothing above the baseline of the lowest
   line of text is covered. This is a hard rule and it is tested.
-- **The title stands in the water, and stays whole.** The first line rests
-  about 60px under the title. On the left, where the water is highest, a
-  crest covers the foot of the title's first letters, up to 6px above the
+- **The title stands in the water, and stays readable.** The first line
+  rests about 40px under the title. On the left, where the water is highest,
+  a crest covers the foot of the title's first letters, up to 10px above the
   baseline. The water falls away to the right, so a descender further along
-  the title stays clear. The name must never read as a different word: an
-  earlier prototype covered the "y" of "Gilbey" and it read as "Gilbev".
+  the title is only touched at its tip, and only when a crest passes. Ollie
+  accepts that. The name must still never read as a different word: an
+  earlier prototype covered the whole "y" of "Gilbey" and it read as
+  "Gilbev".
 - **The cut line is whole.** The first line below a card is the edge of the
   next sheet of paper. It is the strongest line, and it has no gaps.
 - **Cards do not nest.** Fields, buttons and rows sit straight on the card.
@@ -296,8 +298,8 @@ then tune by eye.
   sixth at the right edge, with an extra rise at the left edge itself. So
   even the calm lines far down the page are a little alive on the left.
 - **The left always stands.** Part of each line's height is fixed and part
-  travels. Near the top about half is fixed, so the left side is the high
-  side at every moment. The travelling part is one long wave plus three
+  travels. Near the top a little under half is fixed, so the left side is the
+  high side at every moment, and the rest is free to storm. The travelling part is one long wave plus three
   smaller ones.
 - **Angriest at the top.** Near the top a crest leans forward: its leading
   face, on the right, is the steep one. The small waves are stronger there
@@ -400,8 +402,8 @@ Top to bottom:
 
 1. Sky: nav, mono label (current role and location), the name in display
    size.
-2. The swell: a gap where the lines are at their liveliest. About 140px on
-   desktop, about 96px on phones. The first line rests 60px under the name
+2. The swell: a gap where the lines are at their liveliest. About 120px on
+   desktop, about 96px on phones. The first line rests 40px under the name
    on desktop; on phones this distance and the wave height scale down
    together.
 3. Card, placed to the right, so the swell shows beside it on the left: the
