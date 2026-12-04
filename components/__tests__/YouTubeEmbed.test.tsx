@@ -11,7 +11,26 @@ describe("YouTubeEmbed facade", () => {
     expect(screen.getByRole("button", { name: "Play: My talk" })).toBeInTheDocument();
     const poster = container.querySelector("img");
     expect(poster).toHaveAttribute("alt", "");
-    expect(poster?.getAttribute("src")).toBe("https://i.ytimg.com/vi/abc123/hqdefault.jpg");
+    // Served through Next's image optimiser, so from our own origin.
+    const src = poster?.getAttribute("src") ?? "";
+    expect(src.startsWith("/_next/image?")).toBe(true);
+    expect(new URLSearchParams(src.split("?")[1]).get("url")).toBe(
+      "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+    );
+  });
+
+  it("lazy-loads the poster by default", () => {
+    const { container } = render(<YouTubeEmbed videoId="abc123" title="My talk" />);
+    const poster = container.querySelector("img");
+    expect(poster).toHaveAttribute("loading", "lazy");
+    expect(poster).not.toHaveAttribute("fetchpriority");
+  });
+
+  it("loads the poster eagerly at high priority when it is the page's largest paint", () => {
+    const { container } = render(<YouTubeEmbed videoId="abc123" title="My talk" preload />);
+    const poster = container.querySelector("img");
+    expect(poster).not.toHaveAttribute("loading", "lazy");
+    expect(poster).toHaveAttribute("fetchpriority", "high");
   });
 
   it("loads the nocookie iframe with autoplay and moves focus to it on click", async () => {

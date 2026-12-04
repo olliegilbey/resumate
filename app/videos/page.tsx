@@ -38,9 +38,10 @@ const VIDEOS = [
 export default function VideosPage() {
   return (
     <Page title="Videos" titleSize="h1">
-      {VIDEOS.map((video) => (
+      {VIDEOS.map((video, index) => (
         <Card key={video.videoId} width={680} at={0.5} over={5}>
-          <YouTubeEmbed videoId={video.videoId} title={video.title} />
+          {/* The first poster is the page's largest paint, so it loads first. */}
+          <YouTubeEmbed videoId={video.videoId} title={video.title} preload={index === 0} />
           <p className="mt-3 text-sm text-ink-2">{video.caption}</p>
         </Card>
       ))}

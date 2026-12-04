@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
   // Always defined, so the build inlines it: an unset NEXT_PUBLIC_ variable stays a
   // runtime lookup, and the e2e probe in lib/layer-lines would ship as dead code.
   env: { NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E ?? "" },
+  // The /videos posters: YouTube thumbnails, resized and served from our origin.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" }],
+  },
   // This is required to support PostHog trailing slash API requests
   skipTrailingSlashRedirect: true,
 };

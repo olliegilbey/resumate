@@ -15,13 +15,21 @@ export interface YouTubeEmbedProps {
   title: string;
   /** Extra classes merged onto the outer wrapper. */
   className?: string;
+  /**
+   * Load the poster at once, at high priority, with a preload hint in the
+   * head. Set it on the first video: its poster is the page's largest paint,
+   * and a lazy poster starts late.
+   */
+  preload?: boolean;
 }
 
 /**
  * Click-to-load YouTube player (a facade).
  *
- * Before play, the page holds only a poster image (served by `i.ytimg.com`)
- * under a `secondary` key named `Play: <title>`. No iframe exists and nothing
+ * Before play, the page holds only a poster image under a `secondary` key
+ * named `Play: <title>`. The poster is YouTube's `i.ytimg.com` thumbnail,
+ * resized and served from our origin by Next's image optimiser, so the page
+ * opens no third-party connection for it. No iframe exists and nothing
  * is requested from `youtube.com` or `youtube-nocookie.com`. Pressing the key
  * swaps the poster for the `youtube-nocookie.com` iframe with `autoplay=1`,
  * and moves focus to the iframe so keyboard users land in the player.
@@ -38,9 +46,9 @@ export interface YouTubeEmbedProps {
  * still opens. Absent: top-navigation, forms, pointer-lock, plugins.
  *
  * @example
- * <YouTubeEmbed videoId="fbFWHhN9E30" title="The Interchain Developer Experience" />
+ * <YouTubeEmbed videoId="fbFWHhN9E30" title="The Interchain Developer Experience" preload />
  */
-export function YouTubeEmbed({ videoId, title, className }: YouTubeEmbedProps) {
+export function YouTubeEmbed({ videoId, title, className, preload = false }: YouTubeEmbedProps) {
   const [playing, setPlaying] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
 
@@ -70,7 +78,11 @@ export function YouTubeEmbed({ videoId, title, className }: YouTubeEmbedProps) {
               alt=""
               width={480}
               height={360}
-              unoptimized
+              // The card is at most 680px wide, less its padding.
+              sizes="(min-width: 720px) 640px, 100vw"
+              preload={preload}
+              fetchPriority={preload ? "high" : undefined}
+              decoding={preload ? "sync" : "async"}
               className="absolute inset-0 h-full w-full object-cover"
             />
             <Button
