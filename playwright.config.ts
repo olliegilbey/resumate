@@ -1,0 +1,45 @@
+import { defineConfig } from "@playwright/test";
+
+const PORT = 3100;
+const ORIGIN = `http://localhost:${PORT}`;
+
+/**
+ * Playwright runs against a production build of the site that serves the
+ * fictional fixture resume. `scripts/e2e/serve.mjs` builds and starts it.
+ *
+ * `reuseExistingServer` is always false: a second run must rebuild rather
+ * than test whatever already holds the port.
+ */
+export default defineConfig({
+  testDir: "e2e",
+  fullyParallel: true,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 30_000,
+  expect: { timeout: 7_000 },
+  reporter: [["list"], ["html", { open: "never" }]],
+  use: {
+    baseURL: ORIGIN,
+    trace: "retain-on-failure",
+  },
+  projects: [
+    {
+      name: "phone",
+      use: {
+        browserName: "chromium",
+        viewport: { width: 390, height: 664 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: "desktop",
+      use: { browserName: "chromium", viewport: { width: 1280, height: 800 } },
+    },
+  ],
+  webServer: {
+    command: `node scripts/e2e/serve.mjs --port ${PORT}`,
+    url: ORIGIN,
+    timeout: 240_000,
+    reuseExistingServer: false,
+  },
+});

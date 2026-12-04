@@ -53,6 +53,11 @@ dev:
 visual *ARGS:
     node scripts/visual/capture.mjs {{ARGS}}
 
+# Run the Playwright end-to-end tests against a fixture production build
+# Examples: just e2e | just e2e e2e/smoke.spec.ts --project=phone
+e2e *ARGS:
+    bunx playwright test {{ARGS}}
+
 # ============================================
 # Building
 # ============================================

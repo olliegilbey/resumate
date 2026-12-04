@@ -1,6 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/e2e/*.mjs"],
   "ignore": [
+    "e2e/support/routes.ts",
     "public/theme-init.js",
     "public/wasm/resume_wasm.js",
     "scripts/test-bullet-selection-api.ts",
@@ -20,6 +22,7 @@
     "types/resume.ts",
     "types/wasm.d.ts"
   ],
+  "playwright": { "config": "playwright.config.ts", "entry": ["e2e/**/*.spec.ts"] },
   "ignoreDependencies": ["@eslint/eslintrc", "postcss"],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": []

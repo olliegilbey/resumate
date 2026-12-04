@@ -109,3 +109,8 @@ bun.lock
 
 # Visual-check captures (just visual). PR evidence is uploaded, never committed.
 /.visual/
+
+# Playwright and Lighthouse output
+playwright-report/
+test-results/
+.lighthouseci/
