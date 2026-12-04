@@ -258,10 +258,10 @@ staying flat.
   At rest it is about 4px and 0px. Nothing above the baseline of the lowest
   line of text is covered. This is a hard rule and it is tested.
 - **The title stands in the water, and stays readable.** The first line
-  rests about 40px under the title. On the left, where the water is highest,
-  a crest covers the foot of the title's first letters, up to 10px above the
+  rests about 22px under the title. On the left, where the water is highest,
+  a crest covers the foot of the title's first letters, up to 14px above the
   baseline. The water falls away to the right, so a descender further along
-  the title is only touched at its tip, and only when a crest passes. Ollie
+  the title is crossed near its tip when a crest passes, and no higher. Ollie
   accepts that. The name must still never read as a different word: an
   earlier prototype covered the whole "y" of "Gilbey" and it read as
   "Gilbev".
@@ -402,8 +402,8 @@ Top to bottom:
 
 1. Sky: nav, mono label (current role and location), the name in display
    size.
-2. The swell: a gap where the lines are at their liveliest. About 120px on
-   desktop, about 96px on phones. The first line rests 40px under the name
+2. The swell: a gap where the lines are at their liveliest. About 104px on
+   desktop, about 96px on phones. The first line rests 22px under the name
    on desktop; on phones this distance and the wave height scale down
    together.
 3. Card, placed to the right, so the swell shows beside it on the left: the
