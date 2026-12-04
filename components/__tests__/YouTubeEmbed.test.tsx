@@ -1,29 +1,37 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { YouTubeEmbed } from "../ui/YouTubeEmbed";
 
-describe("YouTubeEmbed", () => {
-  it("renders a privacy-domain iframe for the given videoId", () => {
+describe("YouTubeEmbed facade", () => {
+  it("renders no iframe before play, only a poster and a play button", () => {
+    const { container } = render(<YouTubeEmbed videoId="abc123" title="My talk" />);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByRole("button", { name: "Play: My talk" })).toBeInTheDocument();
+    const poster = container.querySelector("img");
+    expect(poster).toHaveAttribute("alt", "");
+    expect(poster?.getAttribute("src")).toBe("https://i.ytimg.com/vi/abc123/hqdefault.jpg");
+  });
+
+  it("loads the nocookie iframe with autoplay and moves focus to it on click", async () => {
     render(<YouTubeEmbed videoId="abc123" title="My talk" />);
+    await userEvent.click(screen.getByRole("button", { name: "Play: My talk" }));
     const frame = screen.getByTitle("My talk");
     expect(frame.tagName).toBe("IFRAME");
-    expect(frame).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abc123");
-  });
-
-  it("lazy-loads and allows fullscreen", () => {
-    render(<YouTubeEmbed videoId="abc123" title="My talk" />);
-    const frame = screen.getByTitle("My talk");
-    expect(frame).toHaveAttribute("loading", "lazy");
+    expect(frame).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/abc123?autoplay=1",
+    );
+    expect(frame).toHaveFocus();
     expect(frame).toHaveAttribute("allowfullscreen");
+    expect(screen.queryByRole("button", { name: /play/i })).toBeNull();
   });
 
-  it("sandboxes the third-party player while preserving playback features", () => {
+  it("keeps the sandbox that lets the player work", async () => {
     render(<YouTubeEmbed videoId="abc123" title="My talk" />);
-    const sandbox = screen.getByTitle("My talk").getAttribute("sandbox") ?? "";
-    // Restrictive by default: no top-navigation, no plugins.
-    expect(sandbox).not.toBe("");
-    // Tokens the YouTube player needs to function and stay interactive.
+    await userEvent.click(screen.getByRole("button"));
+    const sandbox = (screen.getByTitle("My talk").getAttribute("sandbox") ?? "").split(/\s+/);
     for (const token of [
       "allow-scripts",
       "allow-same-origin",
@@ -31,23 +39,16 @@ describe("YouTubeEmbed", () => {
       "allow-popups",
       "allow-popups-to-escape-sandbox",
     ]) {
-      expect(sandbox.split(/\s+/)).toContain(token);
+      expect(sandbox).toContain(token);
     }
+    expect(sandbox).not.toContain("allow-top-navigation");
   });
 
-  it("wraps the iframe in a 16:9 aspect box and centered max-width wrapper", () => {
-    const { container } = render(<YouTubeEmbed videoId="abc123" title="My talk" />);
-    // Outer wrapper centers + caps width.
-    expect(container.firstChild).toHaveClass("mx-auto", "max-w-4xl");
-    // Aspect box enforces 16:9.
-    const aspectBox = container.querySelector(".aspect-video");
-    expect(aspectBox).not.toBeNull();
-  });
-
-  it("merges a caller-supplied className onto the wrapper", () => {
+  it("holds a 16:9 box and merges a caller className onto the wrapper", () => {
     const { container } = render(
       <YouTubeEmbed videoId="abc123" title="My talk" className="mt-10" />,
     );
     expect(container.firstChild).toHaveClass("mt-10");
+    expect(container.querySelector(".aspect-video")).not.toBeNull();
   });
 });
