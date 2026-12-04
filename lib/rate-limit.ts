@@ -88,31 +88,32 @@ export function checkRateLimit(identifier: string, config: RateLimitConfig): Rat
 }
 
 /**
- * Get client IP address from request
- * Handles Vercel/CloudFlare proxies
+ * Get the client IP address from a request, using trusted headers only.
  *
- * @param request - Next.js request object
- * @returns IP address or 'unknown'
+ * Order matches `proxy.ts`: `x-vercel-forwarded-for` (set by Vercel's edge,
+ * first entry if it is a list), then `x-real-ip`, else `"unknown"`.
+ *
+ * `cf-connecting-ip` and `x-forwarded-for` are deliberately ignored. With
+ * DNS-only (no Cloudflare proxy) requests reach Vercel directly, so a client
+ * can send either header and pick its own rate-limit bucket.
+ *
+ * @param request - Incoming request
+ * @returns The client IP, or `"unknown"` when no trusted header is present
+ * @example
+ * ```ts
+ * const req = new Request("https://ollie.gg", {
+ *   headers: { "x-vercel-forwarded-for": "203.0.113.7, 10.0.0.1" },
+ * });
+ * getClientIP(req); // "203.0.113.7"
+ * ```
  */
 export function getClientIP(request: Request): string {
-  // Try various headers in order of preference
-  const headers = request.headers;
-
-  // Cloudflare
-  const cfConnectingIP = headers.get("cf-connecting-ip");
-  if (cfConnectingIP) return cfConnectingIP;
-
-  // Vercel
-  const xRealIP = headers.get("x-real-ip");
-  if (xRealIP) return xRealIP;
-
-  // Standard forwarded-for (take first IP)
-  const xForwardedFor = headers.get("x-forwarded-for");
-  if (xForwardedFor) {
-    return xForwardedFor.split(",")[0]!.trim();
-  }
-
-  return "unknown";
+  const { headers } = request;
+  return (
+    headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    headers.get("x-real-ip")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
 }
 
 /**

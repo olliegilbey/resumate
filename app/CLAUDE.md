@@ -232,6 +232,7 @@ just test-ts-watch  # Watch mode
 ## Security Patterns
 
 **Rate Limiting:** `lib/rate-limit.ts` - In-memory, IP-based, per-route
+**Client IP:** `getClientIP` trusts only `x-vercel-forwarded-for`, then `x-real-ip`, else `"unknown"`. Never `cf-connecting-ip` or `x-forwarded-for`: clients can spoof them.
 **Proxy:** `proxy.ts` - Bot detection, security headers, rate limiting (Next.js 16 pattern)
 **Turnstile:** Auto-skipped in dev, required in prod for /api/contact-card and /api/resume/\*
 

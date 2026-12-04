@@ -37,7 +37,7 @@ describe("/api/resume/prepare", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-forwarded-for": "192.168.1.1",
+        "x-vercel-forwarded-for": "192.168.1.1",
       },
       body: JSON.stringify(body),
     });
@@ -158,7 +158,7 @@ describe("/api/resume/prepare", () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-forwarded-for": "192.168.1.1",
+            "x-vercel-forwarded-for": "192.168.1.1",
           },
           body: JSON.stringify({ turnstileToken: "valid-token" }),
         });
@@ -170,7 +170,7 @@ describe("/api/resume/prepare", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-forwarded-for": "192.168.1.1",
+          "x-vercel-forwarded-for": "192.168.1.1",
         },
         body: JSON.stringify({ turnstileToken: "valid-token" }),
       });
@@ -182,7 +182,7 @@ describe("/api/resume/prepare", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-forwarded-for": "192.168.1.2",
+          "x-vercel-forwarded-for": "192.168.1.2",
         },
         body: JSON.stringify({ turnstileToken: "valid-token" }),
       });
@@ -337,7 +337,7 @@ describe("/api/resume/prepare", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-forwarded-for": "192.168.1.1",
+          "x-vercel-forwarded-for": "192.168.1.1",
         },
         body: "not-valid-json",
       });
@@ -355,7 +355,7 @@ describe("/api/resume/prepare", () => {
       const request = new NextRequest("http://localhost:3000/api/resume/prepare", {
         method: "POST",
         headers: {
-          "x-forwarded-for": "192.168.1.1",
+          "x-vercel-forwarded-for": "192.168.1.1",
         },
         body: JSON.stringify({ turnstileToken: "valid-token" }),
       });
@@ -368,14 +368,14 @@ describe("/api/resume/prepare", () => {
   });
 
   describe("IP Address Handling", () => {
-    it("handles Cloudflare CF-Connecting-IP header", async () => {
+    it("handles X-Vercel-Forwarded-For header", async () => {
       mockTurnstileSuccess();
 
       const request = new NextRequest("http://localhost:3000/api/resume/prepare", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "cf-connecting-ip": "203.0.113.1",
+          "x-vercel-forwarded-for": "203.0.113.1",
         },
         body: JSON.stringify({ turnstileToken: "valid-token" }),
       });
@@ -400,14 +400,14 @@ describe("/api/resume/prepare", () => {
       expect(response.status).toBe(200);
     });
 
-    it("handles X-Forwarded-For with multiple IPs", async () => {
+    it("handles X-Vercel-Forwarded-For with multiple IPs", async () => {
       mockTurnstileSuccess();
 
       const request = new NextRequest("http://localhost:3000/api/resume/prepare", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-forwarded-for": "203.0.113.1, 192.168.1.1, 10.0.0.1",
+          "x-vercel-forwarded-for": "203.0.113.1, 192.168.1.1, 10.0.0.1",
         },
         body: JSON.stringify({ turnstileToken: "valid-token" }),
       });
