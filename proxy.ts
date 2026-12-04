@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { canonicalFoundPath } from "@/lib/found-links";
+
 // Simple in-memory rate limiting (for development/small sites)
 // For production with multiple instances, consider Redis or similar
 const rateLimit = new Map<string, { count: number; resetTime: number }>();
@@ -76,6 +78,14 @@ function checkRateLimit(ip: string, maxRequests: number = 30, windowMs: number =
 }
 
 export function proxy(request: NextRequest) {
+  // Lost-and-found tags: send near-miss spellings (/lost) and uppercase QR
+  // paths (/FOUND/JACKET) to the canonical lowercase /found page.
+  const foundPath = canonicalFoundPath(request.nextUrl.pathname);
+  if (foundPath) {
+    // Keep any query string; 307 so the mapping can change later.
+    return NextResponse.redirect(new URL(foundPath + request.nextUrl.search, request.url), 307);
+  }
+
   const userAgent = request.headers.get("user-agent") || "";
 
   // Get IP from trusted sources only (prevents header spoofing)

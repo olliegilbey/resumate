@@ -29,6 +29,7 @@ export type {
 } from "./event-properties-client";
 export type {
   ContactCardServedProperties,
+  FoundContactRevealedProperties,
   ResumePreparedProperties,
   ResumeGeneratedProperties,
   ResumeDownloadNotifiedProperties,
@@ -52,6 +53,7 @@ import type {
 } from "./event-properties-client";
 import type {
   ContactCardServedProperties,
+  FoundContactRevealedProperties,
   ResumePreparedProperties,
   ResumeGeneratedProperties,
   ResumeDownloadNotifiedProperties,
@@ -73,6 +75,8 @@ export interface EventPropertiesMap {
   contact_card_error: ContactCardErrorProperties;
   contact_card_cancelled: ContactCardCancelledProperties;
   contact_card_served: ContactCardServedProperties;
+  // Lost and found
+  found_contact_revealed: FoundContactRevealedProperties;
   // Resume - Client
   resume_initiated: ResumeInitiatedProperties;
   resume_verified: ResumeVerifiedProperties;

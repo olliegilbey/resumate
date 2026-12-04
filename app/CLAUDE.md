@@ -33,6 +33,8 @@ See root `.claude/CLAUDE.md` for complete project structure.
 - `/api/resume/select` - POST: Bullet selection
 - `/api/resume/prepare` - POST: Full generation prep
 - `/api/contact-card` - POST: vCard download
+- `/found`, `/found/<item>` - Lost-and-found page reached from physical tags (`/lost`, `/if-found` and uppercase QR paths redirect here via `proxy.ts`)
+- `/api/found` - POST: Turnstile token → prefilled WhatsApp/SMS/email deep links
 
 ---
 

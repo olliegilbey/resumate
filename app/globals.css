@@ -540,3 +540,44 @@ input[type="checkbox"]:checked::after {
   background-color: var(--accent-aqua);
   border-color: var(--accent-aqua);
 }
+
+/* Lost-and-found sheet (/found).
+   A sheet of paper rather than glass: Kanagawa Lotus in light mode, Kanagawa
+   Wave in dark mode. Tokens are scoped to the sheet so the rest of the site
+   keeps its own palette. All text colours pass WCAG AA on --found-paper.
+     - paper  → lotusWhite, lightened  /  sumiInk1
+     - ink    → lotusInk2              /  fujiWhite
+     - accent → lotusBlue4             /  crystalBlue
+     - aqua   → lotusAqua, darkened    /  waveAqua2
+     - pink   → lotusPink              /  sakuraPink (decoration only) */
+.found-sheet {
+  --found-paper: #f8f4e4;
+  --found-ink: #43436c;
+  --found-ink-soft: #545464;
+  --found-accent: #4d699b;
+  --found-aqua: #4a6b65;
+  --found-pink: #b35b79;
+  --found-rule: rgb(67 67 108 / 0.14);
+  --found-rule-strong: rgb(67 67 108 / 0.38);
+  --found-backdrop: #e9ecf1;
+  background-color: var(--found-paper);
+  color: var(--found-ink);
+  box-shadow:
+    0 24px 60px -24px oklch(0.3 0.04 280 / 0.22),
+    0 2px 6px oklch(0.3 0.04 280 / 0.06);
+}
+
+:root.dark .found-sheet {
+  --found-paper: #1f1f28;
+  --found-ink: #dcd7ba;
+  --found-ink-soft: #a9a48e;
+  --found-accent: #7e9cd8;
+  --found-aqua: #7aa89f;
+  --found-pink: #d27e99;
+  --found-rule: rgb(220 215 186 / 0.14);
+  --found-rule-strong: rgb(220 215 186 / 0.38);
+  --found-backdrop: #16161d;
+  box-shadow:
+    0 24px 60px -24px oklch(0 0 0 / 0.6),
+    0 2px 6px oklch(0 0 0 / 0.25);
+}
