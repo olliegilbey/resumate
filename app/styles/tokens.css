@@ -17,6 +17,12 @@
   --orange: #cc6d00;
   --wave: #4d699b;
 
+  /* Component tokens: each serves one component and is not part of the
+     14-colour palette. */
+  --key-edge: #6b6b78; /* bottom edge of a key button */
+  --on-seal: #fbf8ef; /* text on the seal */
+  --on-blue: #fbf8ef; /* tick on a checked box */
+
   --tag-blue: #4d699b;
   --tag-blue-wash: #c7d7e0;
   --tag-aqua: #597b75;
@@ -46,6 +52,11 @@
   --red: #e46876;
   --orange: #ffa066;
   --wave: #c0a36e;
+
+  /* Component tokens (see the day block). */
+  --key-edge: #8d8976;
+  --on-seal: #16161d;
+  --on-blue: #16161d;
 
   --tag-blue: #7e9cd8;
   --tag-blue-wash: #223249;
@@ -79,6 +90,9 @@
   --color-red: var(--red);
   --color-orange: var(--orange);
   --color-wave: var(--wave);
+  --color-key-edge: var(--key-edge);
+  --color-on-seal: var(--on-seal);
+  --color-on-blue: var(--on-blue);
 
   --font-display: var(--font-ledger);
   --font-sans: var(--font-geist-sans);
