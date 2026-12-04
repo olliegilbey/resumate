@@ -20,7 +20,7 @@
     "types/resume.ts",
     "types/wasm.d.ts"
   ],
-  "ignoreDependencies": ["@eslint/eslintrc", "playwright", "postcss"],
+  "ignoreDependencies": ["@eslint/eslintrc", "postcss"],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": []
 }

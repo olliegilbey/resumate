@@ -64,6 +64,12 @@ const eslintConfig = defineConfig([
     files: ["scripts/**/*.{ts,tsx,js,mjs,cjs}"],
     rules: { "no-console": "off" },
   },
+  // Plain-JS scripts sit outside the TypeScript project, so the typed
+  // immutable-data rule has no type information there and crashes ESLint.
+  {
+    files: ["scripts/**/*.{js,mjs,cjs}"],
+    rules: { "functional/immutable-data": "off" },
+  },
   // Disable ESLint rules that conflict with Prettier. Must be last of the rule blocks.
   prettier,
   globalIgnores([

@@ -18,6 +18,7 @@
     "test:watch": "vitest --watch",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
+    "visual": "node scripts/visual/capture.mjs",
     "schemas:emit": "cargo run --bin generate_schema -p shared-types",
     "types:gen": "bun x tsx scripts/gen-ts-from-schemas.ts --input schemas/resume.schema.json --output lib/types/generated-resume.ts",
     "types:generate": "bun schemas:emit && bun types:gen",

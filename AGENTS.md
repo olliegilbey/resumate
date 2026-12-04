@@ -29,6 +29,7 @@ If a rule here conflicts with something else, this file wins.
 | Pull resume data         | `just data-pull`                        |
 | Push resume data         | `just data-push`                        |
 | Dead code scan           | `bun run deadcode` (or `just deadcode`) |
+| Capture pages by eye     | `just visual <scenario or /path>`       |
 | Format everything        | `bun run format`                        |
 
 ---
@@ -111,6 +112,15 @@ Subjects are lowercase, imperative, no trailing period. Keep the subject under
 - No TODOs with swear words, no debugging scaffolding, no secrets, no PII.
 
 ---
+
+## UI changes are judged by eye
+
+- A change to what a page looks like gets a visual check before you hand it
+  back: run `just visual <scenario or /path>`, read the captures, and fix what
+  is rough. The `visual-check` skill has the method
+  (`.claude/skills/visual-check/SKILL.md`).
+- A visual-only fix is proven by before/after captures
+  (`just visual <target> --base origin/main`), with no new test.
 
 ## Immutability
 
@@ -203,7 +213,6 @@ live in this file.
 
 - `@eslint/eslintrc` — transitively used by the `next/core-web-vitals` flat
   config bridge; knip can't see through it
-- `playwright` — reserved for upcoming E2E work, kept installed intentionally
 - `postcss` — required by `postcss.config.mjs` which Next.js resolves at
   build time, not by direct import
 
