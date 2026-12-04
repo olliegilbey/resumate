@@ -256,7 +256,9 @@ staying flat.
   5px of a line of text (its descenders), at the worst moment of the motion.
   At rest it is about 4px and 0px. Nothing above the baseline of the lowest
   line of text is covered. This is a hard rule and it is tested.
-- **The title tucks in.** Under the title the lines may rise to its baseline.
+- **The title stays whole.** The lines start just under the title. A crest
+  may touch the tips of its descenders, by 3px at most, and no more. The
+  name must never read as a different word.
 - **The cut line is whole.** The first line below a card is the edge of the
   next sheet of paper. It is the strongest line, and it has no gaps.
 - **Cards do not nest.** Fields, buttons and rows sit straight on the card.
@@ -297,7 +299,7 @@ then tune by eye.
   - Its weight changes with pressure along its length. Pressure is also
     heavier on the left of the page and on crests.
   - Its two edges are rough, each in its own way.
-  - About one stroke in three runs dry: from about halfway, the ink splits
+  - About three strokes in ten run dry: from about halfway, the ink splits
     into three streaks that thin and stop at different points.
 - **The marks belong to the line.** They are shape, measured from the line's
   own course, so they rise and fall with it. This is what brush engines call
@@ -387,9 +389,10 @@ Top to bottom:
 
 1. Sky: nav, mono label (current role and location), the name in display
    size.
-2. The swell: a gap where the lines are at their liveliest. About 220px on
+2. The swell: a gap where the lines are at their liveliest. About 130px on
    desktop, about 96px on phones.
-3. Card: the lede (one sentence), then the actions: "Get contact card"
+3. Card, placed to the right, so the swell shows beside it on the left: the
+   lede (one sentence), then the actions: "Get contact card"
    (primary), "Book a call" (secondary), then LinkedIn and GitHub as text
    links.
 4. Card: the summary and interests paragraphs.

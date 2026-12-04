@@ -343,13 +343,13 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
         <span class="seal">OG</span><span class="nav-name">Oliver Gilbey</span>
         <div class="nav-links"><a>experience</a><a class="on">resume</a><a>videos</a></div>
       </div>
-      <div class="card card--bare" data-over="26" style="margin-top:26px;margin-bottom:226px;padding-bottom:6px">
+      <div class="card card--bare" data-ink="-2" data-over="3" style="margin-top:26px;margin-bottom:132px;padding-bottom:0">
         <div class="lbl">gtm engineer · london</div>
         <h1 class="display" style="font-size:88px;margin:12px 0 0">Oliver<br>Gilbey</h1>
       </div>
     </div>
     <div class="ply"><canvas></canvas>
-      <div class="card" style="--w:548px;--at:.1">
+      <div class="card" style="--w:530px;--at:.86">
         <p class="lede">Your friendly neighbourhood automator. I build the agents and systems a go-to-market team runs on.</p>
         <div class="hstack" style="margin-top:22px;gap:12px"><button class="btn btn--lg">Get contact card</button><button class="btn btn--secondary btn--lg">Book a call</button><span style="margin-left:10px;font-size:14.5px;display:inline-flex;gap:22px"><a class="link">LinkedIn<span class="arr">↗</span></a><a class="link">GitHub<span class="arr">↗</span></a></span></div>
       </div>
@@ -412,7 +412,7 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
         const len = 150 + 330 * hash(sd + n * 3.1), r = hash(sd + n * 9.1);
         // parts of a stroke: [from, to, low edge, high edge, thins to its own end]. Edges run -1..1 across the width.
         let parts = [[0, 1, -1, 1, 0]];
-        if (!whole && hash(sd + n * 5.9) < 0.34) {
+        if (!whole && hash(sd + n * 5.9) < 0.31) {
           const sp = 0.48 + 0.2 * hash(sd + n * 2.7), end = (i) => sp + (1 - sp) * (0.4 + 0.6 * hash(sd + n * 6.1 + i * 3.3));
           const m = 0.1 * (hash(sd + n * 8.9) - 0.5);
           parts = [[0, sp + 0.03, -1, 1, 0], [sp, end(0), -1, -0.42 + m, 1], [sp, end(1), -0.16 + m, 0.3 + m, 1], [sp, end(2), 0.56 + m, 1, 1]];
@@ -423,11 +423,11 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
           const top = new Float32Array(q1 - q0 + 1), bot = new Float32Array(q1 - q0 + 1);
           for (let q = q0; q <= q1; q++) {
             const px = q * FS, t = (px - x) / len, tp = Math.sqrt(clamp(Math.min(t / 0.04, (1 - t) / 0.28)));
-            const hw = 0.8 * (0.3 + 1.35 * noise(px / 44 + sd * 9.7)) * tp;
+            const hw = 0.74 * (0.3 + 1.35 * noise(px / 44 + sd * 9.7)) * tp;
             const thin = own ? Math.sqrt(clamp((t1 - t) / (t1 - t0) / 0.6)) : 1;
-            const mid = (lo + hi) / 2, half = (hi - lo) / 2 * thin, ro = (0.3 * hw + 0.16 * tp) * (own ? 0.5 : 1), c = cy(px);
-            top[q - q0] = c + hw * (mid - half) + (noise(px / 2.6 + sd * 7.1 + lo * 31) - 0.5) * ro + (noise(px / 13 + sd * 2.2) - 0.5) * 0.35 * tp;
-            bot[q - q0] = c + hw * (mid + half) + (noise(px / 2.9 + sd * 8.3 + 50 + hi * 17) - 0.5) * ro + (noise(px / 15 + sd * 4.4 + 9) - 0.5) * 0.35 * tp;
+            const mid = (lo + hi) / 2, half = (hi - lo) / 2 * thin, ro = (0.275 * hw + 0.147 * tp) * (own ? 0.5 : 1), c = cy(px);
+            top[q - q0] = c + hw * (mid - half) + (noise(px / 2.6 + sd * 7.1 + lo * 31) - 0.5) * ro + (noise(px / 13 + sd * 2.2) - 0.5) * 0.32 * tp;
+            bot[q - q0] = c + hw * (mid + half) + (noise(px / 2.9 + sd * 8.3 + 50 + hi * 17) - 0.5) * ro + (noise(px / 15 + sd * 4.4 + 9) - 0.5) * 0.32 * tp;
           }
           subs.push({ q0, q1, top, bot });
         }
