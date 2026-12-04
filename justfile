@@ -58,6 +58,10 @@ visual *ARGS:
 e2e *ARGS:
     bunx playwright test {{ARGS}}
 
+# Check the layer-line runtime is at most 3072 bytes, minified and gzipped
+lines-size:
+    node scripts/check-lines-size.mjs
+
 # Run Lighthouse CI against a fixture production build and check the baseline
 # Uses the system Chrome when CHROME_PATH is unset and it exists.
 lighthouse:

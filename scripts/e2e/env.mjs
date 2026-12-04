@@ -14,6 +14,8 @@ export const FIXTURE_ENV = {
   CONTACT_PHONE: "+15550100123",
   CONTACT_EMAIL_PERSONAL: "visual-check@example.com",
   NEXT_TELEMETRY_DISABLED: "1",
+  // Builds the e2e probe into the line runtime (window.__lines) and opens the /dev pages.
+  NEXT_PUBLIC_E2E: "1",
   // Empty, so a developer's .env.local cannot send test traffic to live analytics or webhooks.
   NEXT_PUBLIC_POSTHOG_KEY: "",
   POSTHOG_API_KEY: "",

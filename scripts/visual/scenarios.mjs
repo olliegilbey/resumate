@@ -68,6 +68,16 @@ export const scenarios = {
       },
     },
   ],
+
+  // The layer lines on the dev proof pages, once drawn and faded in (600ms).
+  lines: ["/dev/lines", "/dev/frame"].map((path) => ({
+    state: path.slice(5),
+    path,
+    ready: async (page) => {
+      await page.locator("main.lines-on").waitFor({ state: "attached" });
+      await page.waitForTimeout(900);
+    },
+  })),
 };
 
 /**

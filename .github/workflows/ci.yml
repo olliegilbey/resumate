@@ -27,6 +27,7 @@ jobs:
       - run: bun run typecheck
       - run: bun run test --run
       - run: bun run deadcode
+      - run: node scripts/check-lines-size.mjs
 
   # Regression gates for the design overhaul. Both run on the fictional fixture
   # (RESUME_DATA_FIXTURE=1, set by scripts/e2e/serve.mjs), so neither needs
