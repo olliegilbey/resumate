@@ -22,7 +22,13 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Props for {@link Card}. */
+/**
+ * Props for {@link Card}.
+ *
+ * @example
+ * const props: CardProps = { width: 430, at: 0.86, over: 5, children: "Text" };
+ * <Card {...props} />
+ */
 export interface CardProps {
   /** Width in px from 768px wide; capped by the page grid. Default 520. */
   width?: number;
@@ -32,7 +38,11 @@ export interface CardProps {
   ink?: number;
   /** The most a crest may cover of the card's lowest thing, in px. Default 10 (a button or field); 5 for text. */
   over?: number;
-  /** `"lg"`: from 1024px the ply is sticky at 24px from the top, above the lines. */
+  /**
+   * `"lg"`: from 1024px the ply is sticky at 24px from the top, above the lines.
+   * A sticky ply is bounded by its parent, so put the card in its own column
+   * wrapper beside the cards it floats next to, never straight in the page.
+   */
   float?: "lg";
   /** Element for the card itself. Default `section`. */
   as?: "section" | "div" | "article";
@@ -67,8 +77,14 @@ export function PlyLines() {
  * </Card>
  *
  * @example
- * // A filter that stays put beside the explorer from 1024px.
- * <Card float="lg" width={260}>…</Card>
+ * // A filter that stays put beside the explorer from 1024px. The column
+ * // wrapper bounds the sticky ply, so it travels the length of the list.
+ * <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
+ *   <div>
+ *     <Card float="lg" width={260}>…</Card>
+ *   </div>
+ *   <div>{companies}</div>
+ * </div>
  */
 export function Card({
   width = 520,

@@ -45,6 +45,8 @@
     --w: 520px;
     --at: 0;
     position: relative;
+    /* A card is its own stacking context: a z-index inside it cannot paint above later plies' lines. */
+    isolation: isolate;
     box-sizing: border-box;
     background: var(--sheet);
     border: 1px solid var(--rule);
@@ -116,6 +118,11 @@
 
   .modal::backdrop {
     background: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+
+  /* By night ink is cream, which would fog the page; dim it with the darkest ground instead. */
+  :root.dark .modal::backdrop {
+    background: color-mix(in srgb, var(--well) 60%, transparent);
   }
 
   .modal-body {

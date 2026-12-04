@@ -12,9 +12,15 @@
  *
  * @module components/ui/Modal
  */
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
-/** Props for {@link Modal}. */
+/**
+ * Props for {@link Modal}.
+ *
+ * @example
+ * const props: ModalProps = { open: true, onClose: () => setOpen(false), title: "Verify", children: null };
+ * <Modal {...props} />
+ */
 export interface ModalProps {
   /** Whether the dialog is shown. */
   open: boolean;
@@ -48,8 +54,10 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  // Unmounting while open: close first, so focus still returns to the opener.
-  useEffect(() => {
+  // Unmounting while open: close first, so focus still returns to the opener. A layout
+  // effect, because its cleanup runs before React removes the node; a passive cleanup
+  // runs after, when the dialog is no longer modal and focus has already left it.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     return () => {
       if (dialog?.open) dialog.close();
@@ -73,11 +81,13 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         if (open && !event.currentTarget.open) onClose();
       }}
       onPointerDown={(event) => {
+        // eslint-disable-next-line functional/immutable-data -- a ref is React's mutable box for values that must not re-render
         pressedBackdrop.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
         // The dialog box itself has no padding, so only the backdrop targets it.
         if (event.target === event.currentTarget && pressedBackdrop.current) onClose();
+        // eslint-disable-next-line functional/immutable-data -- as above: reset the ref for the next press
         pressedBackdrop.current = false;
       }}
     >

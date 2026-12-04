@@ -19,7 +19,13 @@ import { cn } from "@/lib/utils";
 import { Card, PlyLines } from "./Card";
 import { Footer } from "./Footer";
 
-/** Props for {@link Page}. */
+/**
+ * Props for {@link Page}.
+ *
+ * @example
+ * const props: PageProps = { title: "Videos", titleSize: "h1", children: null };
+ * <Page {...props} />
+ */
 export interface PageProps {
   /** Mono label above the title, e.g. the current role and place. */
   label?: string;

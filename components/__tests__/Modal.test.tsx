@@ -1,5 +1,6 @@
+import { StrictMode, useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { Modal } from "../ui/Modal";
@@ -77,7 +78,7 @@ describe("Modal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("closes the dialog when open turns false, without calling onClose", () => {
+  it("closes the dialog when open turns false, without calling onClose", async () => {
     const onClose = vi.fn();
     const { rerender } = render(
       <Modal open onClose={onClose} title="Toggle">
@@ -89,7 +90,61 @@ describe("Modal", () => {
         <p>Body</p>
       </Modal>,
     );
+    await flushCloseEvents();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("does not call onClose on mount under strict mode", async () => {
+    // Strict mode closes and reopens the dialog on mount; the late `close` event must be ignored.
+    const onClose = vi.fn();
+    render(
+      <StrictMode>
+        <Modal open onClose={onClose} title="Strict">
+          <p>Body</p>
+        </Modal>
+      </StrictMode>,
+    );
+    await flushCloseEvents();
+    expect(screen.getByRole("dialog", { name: "Strict" })).toHaveAttribute("open");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("returns focus to the opener when it unmounts while open", async () => {
+    render(<Opener />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    opener.focus();
+    await userEvent.click(opener);
+    expect(screen.getByRole("dialog")).toContainElement(document.activeElement as HTMLElement);
+    // "Done" unmounts the Modal while it is still open.
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener).toHaveFocus();
+  });
 });
+
+/** Let queued `close` events fire inside React's act. */
+async function flushCloseEvents() {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+/** Mounts the Modal only while shown, the way a flow that finishes on its own does. */
+function Opener() {
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setShown(true)}>
+        Open
+      </button>
+      {shown && (
+        <Modal open onClose={() => setShown(false)} title="Flow">
+          <button type="button" onClick={() => setShown(false)}>
+            Done
+          </button>
+        </Modal>
+      )}
+    </>
+  );
+}
