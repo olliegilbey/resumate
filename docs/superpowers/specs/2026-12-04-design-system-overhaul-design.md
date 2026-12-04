@@ -304,6 +304,9 @@ then tune by eye.
 - **Angriest at the top.** Near the top a crest leans forward: its leading
   face, on the right, is the steep one. The small waves are stronger there
   too. Both fade with depth.
+- **The storm is on the left.** The small waves are more than twice as
+  strong at the left edge as on the right, on every line. The water also
+  stands half as tall again at the left edge.
 - **The hand.** Each line is a single line of ink, like the key lines of a
   Hokusai print. It is drawn as a run of strokes 150 to 480px long. Strokes
   meet end to end or leave a small gap. They never double up into a sketch.
