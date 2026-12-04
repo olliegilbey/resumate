@@ -23,3 +23,9 @@ pdf-logs/
 
 # User data (PII, gitignored) — anchor to repo root so components/data/ etc. are still formatted
 /data/
+
+# Agent scratch space (local, untracked)
+.superpowers/
+
+# The approved design reference is kept byte for byte as it was reviewed
+docs/superpowers/specs/2026-12-04-design-system-overhaul-reference.html

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/base.css";
 
 @variant dark (&:is(.dark *));
 
@@ -15,8 +17,6 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
 /* Tag Color System - 20 OKLCH Colors */
@@ -362,39 +362,6 @@
 }
 .bg-steel-soft {
   background-color: var(--accent-steel-soft);
-}
-
-/* Body background — three Kanagawa-tinted blobs over a 24px line grid.
-   Replaces the previous seven-radial rainbow mesh.
-   Hues: sakuraPink (rose), waveAqua2 (aqua-green), crystalBlue (lavender-blue). */
-body {
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  background-color: #e9ecf1;
-  background-image:
-    radial-gradient(620px circle at 92% 14%, oklch(0.78 0.09 0 / 0.5), transparent 60%),
-    radial-gradient(580px circle at 6% 96%, oklch(0.82 0.05 175 / 0.5), transparent 60%),
-    radial-gradient(520px circle at 78% 88%, oklch(0.8 0.07 265 / 0.5), transparent 60%);
-  /* Default to scroll. iOS Safari has long-standing repaint/jitter issues with
-     `background-attachment: fixed`; the @media gate below opts desktop-class
-     pointer devices into the fixed parallax effect. */
-  background-attachment: scroll;
-  background-size: 100% 100%;
-  transition: background-color 0.3s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  body {
-    background-attachment: fixed;
-  }
-}
-
-:root.dark body {
-  background-color: #16161d;
-  background-image:
-    radial-gradient(620px circle at 92% 14%, oklch(0.55 0.1 0 / 0.45), transparent 60%),
-    radial-gradient(580px circle at 6% 96%, oklch(0.58 0.06 175 / 0.45), transparent 60%),
-    radial-gradient(520px circle at 78% 88%, oklch(0.58 0.1 265 / 0.45), transparent 60%);
 }
 
 /* Refined liquid-glass — CSS-only.

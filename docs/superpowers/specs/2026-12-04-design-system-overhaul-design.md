@@ -118,7 +118,7 @@ current `ThemeContext` and Tailwind `dark:` mechanism.
 | `blue-wash` | `#C7D7E0` | `#223249` | lotusBlue1 / waveBlue1           | Selected tag fill, text selection |
 | `seal`      | `#C84053` | `#E46876` | lotusRed / waveRed               | The monogram only                 |
 | `red`       | `#B5384A` | `#E46876` | lotusRed, darkened / waveRed     | Error text and borders only       |
-| `orange`    | `#CC6D00` | `#FFA066` | lotusOrange / surimiOrange       | Warnings (retry, rate limit)      |
+| `orange`    | `#CC6D00` | `#FFA066` | lotusOrange / surimiOrange       | Warning marks. Never text         |
 | `wave`      | `#4D699B` | `#C0A36E` | lotusBlue4 / boatYellow2         | Everything drawn by hand          |
 
 Tag hues, six instead of today's twenty. Each has a strong tone (the 6px tick)
@@ -138,6 +138,9 @@ Contrast (WCAG 2.x, measured):
 - All text tokens pass AA on both `paper` and `sheet`, in both modes.
 - By day, the aqua, green, carp and sakura tones are below 4.5:1 on paper.
   They are used for ticks and fills only. Tag text is always `ink-2` or `ink`.
+- By day, `orange` is 3.2:1 on paper and 3.4:1 on sheet. That passes the 3:1
+  rule for marks and fails the 4.5:1 rule for text. So a warning (retry, rate
+  limit) is `ink` text with an orange mark beside it or an orange edge.
 
 Rules for colour:
 

@@ -1,0 +1,103 @@
+/* Proof base styles: page ground, selection, focus, type classes, motion. */
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--blue-wash);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* Type scale (spec: Foundations > Type). Ledger has one weight, no italic. */
+.t-display {
+  font:
+    400 clamp(56px, 9vw, 96px) / 0.98 var(--font-ledger),
+    Georgia,
+    serif;
+  letter-spacing: -0.015em;
+}
+
+.t-h1 {
+  font:
+    400 40px / 1.05 var(--font-ledger),
+    Georgia,
+    serif;
+  letter-spacing: -0.015em;
+}
+
+.t-h2 {
+  font:
+    400 26px / 1.15 var(--font-ledger),
+    Georgia,
+    serif;
+  letter-spacing: -0.01em;
+}
+
+.t-lede {
+  font:
+    400 18px / 1.42 var(--font-ledger),
+    Georgia,
+    serif;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+
+.t-body {
+  font:
+    400 15px / 24px var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+
+.t-small {
+  font:
+    400 13px / 1.5 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.t-ui {
+  font:
+    500 14px / 1.4 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.t-label {
+  font:
+    400 11.5px / 1.4 var(--font-jetbrains-mono),
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+}
+
+@media (min-width: 768px) {
+  .t-lede {
+    font-size: 20px;
+  }
+
+  .t-body {
+    font-size: 16px;
+    line-height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
