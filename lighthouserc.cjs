@@ -13,7 +13,8 @@ const ORIGIN = `http://localhost:${PORT}`;
 
 /*
  * BASELINE: median of 3 mobile runs per route. Provisional: measured on a
- * shared dev machine. Task 7 re-derives the timing columns from CI.
+ * shared dev machine. Re-derive the timing columns from CI: see
+ * .github/workflows/CLAUDE.md, "Re-baselining Lighthouse".
  * Source and method: docs/perf/baseline-2026-12.md.
  *
  * Route          perf  a11y  bp    seo   lcp ms  cls      tbt ms  bytes

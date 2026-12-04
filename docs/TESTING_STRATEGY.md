@@ -261,14 +261,14 @@ crates/resume-core/tests/
 
 ### Target Coverage by Category
 
-| Category                | Target | Rationale                                              |
-| ----------------------- | ------ | ------------------------------------------------------ |
-| **Core Business Logic** | 100%   | Scoring, selection - mission critical                  |
-| **API Routes**          | 80%+   | User-facing, security critical                         |
-| **Utilities**           | 75%+   | Reusable, high leverage                                |
-| **Components**          | 60%+   | UI will be tested via E2E (planned - Phase 5.9) + unit |
-| **Generated Code**      | 0%     | Don't test generated files                             |
-| **Scripts**             | 0%     | Deployment tools, not production                       |
+| Category                | Target | Rationale                                            |
+| ----------------------- | ------ | ---------------------------------------------------- |
+| **Core Business Logic** | 100%   | Scoring, selection - mission critical                |
+| **API Routes**          | 80%+   | User-facing, security critical                       |
+| **Utilities**           | 75%+   | Reusable, high leverage                              |
+| **Components**          | 60%+   | UI is covered by E2E (see End-to-End section) + unit |
+| **Generated Code**      | 0%     | Don't test generated files                           |
+| **Scripts**             | 0%     | Deployment tools, not production                     |
 
 ### What NOT to Test
 
@@ -280,7 +280,7 @@ crates/resume-core/tests/
 - Build scripts (`scripts/**`)
 - WASM display components (browser tested)
 
-**Rationale:** Not all code needs unit tests. UI components will be better tested with E2E (Phase 5.9 - Playwright). Deployment scripts tested in production.
+**Rationale:** Not all code needs unit tests. UI components are better tested with E2E (Playwright). Deployment scripts tested in production.
 
 ---
 
@@ -569,21 +569,15 @@ pub fn load_resume_data() -> ResumeData
 
 ### Planned Additions
 
-1. **E2E Tests** (Playwright)
-   - Full resume generation flow
-   - CAPTCHA verification
-   - PDF download
-   - Error states
-
-2. **Visual Regression**
+1. **Visual Regression**
    - PDF output comparison
    - Component snapshot testing
 
-3. **Performance Benchmarks**
+2. **Performance Benchmarks**
    - PDF generation time tracking
    - WASM load time monitoring
 
-4. **Accessibility Testing**
+3. **Accessibility Testing**
    - axe-core for component accessibility
    - Keyboard navigation tests
 

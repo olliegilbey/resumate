@@ -37,13 +37,7 @@ scripts/
 
 ## Browser Test Commands
 
-| Command            | What it does                                                     |
-| ------------------ | ---------------------------------------------------------------- |
-| `just e2e`         | Playwright specs against a fixture production build on port 3100 |
-| `just lighthouse`  | Lighthouse CI against a fixture production build on port 3200    |
-| `just fixture-gen` | Regenerate `e2e/fixtures/resume-data.json`                       |
-
-Never run the first two at the same time on one machine. See `docs/TESTING_STRATEGY.md`.
+`just e2e`, `just lighthouse`, `just fixture-gen`. Usage, ports and the one-suite-at-a-time rule live in `docs/TESTING_STRATEGY.md`.
 
 ---
 
