@@ -131,4 +131,17 @@ describe("FoundPanel", () => {
     expect(screen.getByText("found@example.com")).toBeInTheDocument();
     expect(screen.queryByTestId("turnstile-widget")).not.toBeInTheDocument();
   });
+
+  it("uses square-cornered keys and no pills in every state", async () => {
+    mockApi({ ok: true, body: LINKS });
+    const { container } = renderPanel();
+    expect(container.querySelector('[class*="rounded-full"]')).toBeNull();
+
+    fireEvent.click(screen.getByText("simulate pass"));
+    await screen.findByRole("link", { name: /whatsapp/i });
+    expect(container.querySelector('[class*="rounded-full"]')).toBeNull();
+
+    const failed = render(<FoundPanel item={null} siteKey="" emailDomain="example.com" />);
+    expect(failed.container.querySelector('[class*="rounded-full"]')).toBeNull();
+  });
 });

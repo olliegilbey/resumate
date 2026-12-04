@@ -19,6 +19,8 @@ import { Turnstile } from "@marsidev/react-turnstile";
 
 import { useTheme } from "@/contexts/ThemeContext";
 import type { FoundLinks } from "@/lib/found-links";
+import { Button } from "@/components/ui/Button";
+import { strokeFor } from "@/components/ui/TextLink";
 import { cn } from "@/lib/utils";
 
 /** Where the panel is in the verify → reveal flow. */
@@ -37,23 +39,8 @@ export interface FoundPanelProps {
   emailDomain: string | null;
 }
 
-/** Shared shape of the two large pill buttons. */
-const pillBase = cn(
-  "inline-flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full px-7",
-  "text-[15px] font-medium tracking-tight transition-[background-color,border-color,transform]",
-  "duration-200 ease-out active:translate-y-px",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-  "focus-visible:ring-[var(--found-ink)] focus-visible:ring-offset-[var(--found-paper)]",
-);
-
-const pillSolid = "bg-[var(--found-ink)] text-[var(--found-paper)] hover:bg-[var(--found-accent)]";
-const pillOutline = cn(
-  "border border-[var(--found-rule-strong)] text-[var(--found-ink)]",
-  "hover:border-[var(--found-ink)]",
-);
-
-/** Dimmed, non-interactive look for a pill that is still waiting on Turnstile. */
-const pillLoading = "pointer-events-none opacity-60";
+/** Both keys fill the tag's width, so a thumb cannot miss. */
+const keyWide = "w-full";
 
 /**
  * Small spinner shown inside a pill while verification runs.
@@ -62,7 +49,7 @@ function Spinner() {
   return (
     <Loader2
       data-testid="found-spinner"
-      className="h-4 w-4 animate-spin motion-reduce:animate-none"
+      className="animate-spin motion-reduce:animate-none"
       aria-hidden="true"
     />
   );
@@ -132,21 +119,21 @@ export function FoundPanel({ item, siteKey, emailDomain }: FoundPanelProps) {
   if (phase === "ready" && links) {
     return (
       <div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <a href={links.whatsapp} className={cn(pillBase, pillSolid)}>
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        <div className="flex flex-col gap-3">
+          <Button as="a" href={links.whatsapp} size="lg" className={keyWide}>
+            <MessageCircle aria-hidden="true" />
             Message me on WhatsApp
-          </a>
-          <a href={links.email} className={cn(pillBase, pillOutline)}>
-            <Mail className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button as="a" href={links.email} variant="secondary" size="lg" className={keyWide}>
+            <Mail aria-hidden="true" />
             Email me
-          </a>
+          </Button>
         </div>
-        <p className="mt-4 text-sm text-[var(--found-ink-soft)]">
+        <p className="t-small mt-4 text-ink-2">
           No WhatsApp?{" "}
           <a
             href={links.sms}
-            className="underline decoration-[var(--found-rule-strong)] underline-offset-[3px] hover:text-[var(--found-ink)]"
+            className="underline decoration-wave decoration-[1.5px] underline-offset-4 hover:decoration-ink"
           >
             Send a text instead
           </a>
@@ -158,8 +145,8 @@ export function FoundPanel({ item, siteKey, emailDomain }: FoundPanelProps) {
 
   if (phase === "failed") {
     return (
-      <div className="rounded-2xl border border-[var(--found-rule)] p-5">
-        <p className="text-[15px] leading-[1.55] text-[var(--found-ink)]">
+      <div>
+        <p className="t-body text-ink">
           The quick buttons would not load here.
           {emailDomain && (
             <>
@@ -170,10 +157,15 @@ export function FoundPanel({ item, siteKey, emailDomain }: FoundPanelProps) {
           )}
         </p>
         {siteKey && (
+          // A button, not a link, so it takes TextLink's hand underline by hand.
           <button
             type="button"
             onClick={handleRetry}
-            className="mt-3 cursor-pointer text-sm font-medium text-[var(--found-accent)] underline underline-offset-[3px]"
+            className={cn(
+              "mt-3 inline-block cursor-pointer whitespace-nowrap font-sans text-sm font-medium text-ink",
+              "hand-mark",
+              `hand-${strokeFor("Try again")}`,
+            )}
           >
             Try again
           </button>
@@ -184,20 +176,20 @@ export function FoundPanel({ item, siteKey, emailDomain }: FoundPanelProps) {
 
   return (
     <div>
-      {/* Same pills, same labels, disabled: the finder sees what is coming and
+      {/* Same keys, same labels, disabled: the finder sees what is coming and
           nothing jumps when the links arrive. The spinner sits where the
           channel icon will be. */}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <button type="button" disabled className={cn(pillBase, pillSolid, pillLoading)}>
+      <div className="flex flex-col gap-3">
+        <Button disabled size="lg" className={keyWide}>
           <Spinner />
           Message me on WhatsApp
-        </button>
-        <button type="button" disabled className={cn(pillBase, pillOutline, pillLoading)}>
+        </Button>
+        <Button disabled variant="secondary" size="lg" className={keyWide}>
           <Spinner />
           Email me
-        </button>
+        </Button>
       </div>
-      <p role="status" className="mt-4 text-sm text-[var(--found-ink-soft)]">
+      <p role="status" className="t-small mt-4 text-ink-2">
         Checking you are a person. One moment.
       </p>
       {/* interaction-only: the widget stays invisible unless Cloudflare needs a click. */}

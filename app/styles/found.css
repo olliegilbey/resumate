@@ -1,0 +1,22 @@
+@layer components {
+  /* The luggage tag (/found): the one card on the site that is not square. */
+  .card.card--tag {
+    border-radius: 3px;
+    /* Room above for the eyelet. */
+    padding-top: 40px;
+  }
+
+  /* The hole for the string: a 14px ring at the top centre. */
+  .tag-eyelet {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    box-sizing: border-box;
+    border: 1px solid var(--rule-2);
+    border-radius: 50%;
+    background: var(--paper);
+  }
+}

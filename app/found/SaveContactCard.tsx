@@ -12,7 +12,9 @@
 
 import { ContactCardTurnstileModal } from "@/app/_sections/ContactCardTurnstileModal";
 import { useContactCardFlow } from "@/app/_sections/useContactCardFlow";
+import { strokeFor } from "@/components/ui/TextLink";
 import { useTheme } from "@/contexts/ThemeContext";
+import { cn } from "@/lib/utils";
 
 /** Props for {@link SaveContactCard}. */
 export interface SaveContactCardProps {
@@ -42,7 +44,11 @@ export function SaveContactCard({ siteKey }: SaveContactCardProps) {
         type="button"
         onClick={flow.openModal}
         disabled={flow.isVerifying}
-        className="cursor-pointer underline decoration-[var(--found-rule-strong)] underline-offset-[3px] hover:text-[var(--found-ink)] disabled:opacity-50"
+        className={cn(
+          "inline-block cursor-pointer whitespace-nowrap font-sans text-sm font-medium text-ink disabled:opacity-50",
+          "hand-mark",
+          `hand-${strokeFor("Save my contact card")}`,
+        )}
       >
         Save my contact card
       </button>
