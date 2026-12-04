@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Shared look for `<input>`, `<select>` and `<textarea>`: 40px tall, 3px radius,
- * `rule-2` border, `sheet` fill. Focus: blue border and 2px blue outline.
+ * `rule-2` border, `sheet` fill. Focus: blue border and 2px solid blue outline.
  * `aria-invalid="true"` turns the border red. It removes native appearance, so
  * a `<select>` should use {@link selectClass}, which adds the arrow. A
  * `<textarea>` should add `h-auto py-2.5 resize-none`.
@@ -22,7 +22,9 @@ import { cn } from "@/lib/utils";
 export const fieldClass = cn(
   "h-10 w-full appearance-none rounded-key border border-rule-2 bg-sheet px-3 font-sans text-sm text-ink",
   "placeholder:text-ink-3 outline-none",
-  "focus:border-blue focus:outline-2 focus:outline-offset-1 focus:outline-blue",
+  // `outline-none` sets --tw-outline-style to none, which `focus:outline-2` reads,
+  // so the focus state names its style itself.
+  "focus:border-blue focus:outline-2 focus:outline-solid focus:outline-offset-1 focus:outline-blue",
   "aria-invalid:border-red aria-invalid:focus:outline-red",
   "disabled:cursor-not-allowed disabled:opacity-60",
 );

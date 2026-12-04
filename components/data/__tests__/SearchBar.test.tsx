@@ -24,7 +24,7 @@ describe("SearchBar", () => {
     expect(screen.getByRole("textbox")).toHaveClass("rounded-key", "border-rule-2", "bg-sheet");
   });
 
-  it("draws a solid focus outline (fieldClass alone leaves its style none)", () => {
+  it("draws the shared solid focus outline", () => {
     render(<SearchBar value="" onChange={vi.fn()} />);
     expect(screen.getByRole("textbox")).toHaveClass("focus:outline-solid", "focus:outline-2");
   });

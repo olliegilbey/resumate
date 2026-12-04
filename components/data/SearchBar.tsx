@@ -58,9 +58,7 @@ export function SearchBar({
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
           placeholder={placeholder}
-          // fieldClass's `outline-none` sets --tw-outline-style to none, which its
-          // `focus:outline-2` then reads, so no outline shows. Set the style here.
-          className={cn(fieldClass, "focus:outline-solid", value && "pr-11")}
+          className={cn(fieldClass, value && "pr-11")}
         />
       </Field>
       {value && (
