@@ -1,0 +1,1000 @@
+{
+  "personal": {
+    "name": "Juno Halloran",
+    "fullName": "Juno Halloran",
+    "nickname": "Juno",
+    "email": "juno@example.com",
+    "phone": "+15550100123",
+    "location": "Lisbon, Portugal",
+    "linkedin": "juno-halloran-example",
+    "github": "juno-example",
+    "website": "https://example.com",
+    "calendar": "https://cal.example.com/juno",
+    "tagline": "Builds the tools a sales team runs on."
+  },
+  "summary": "Fictional operator who turns messy sales processes into small, reliable tools. Invented for tests.",
+  "interests": ["Trail running", "Letterpress printing", "Sourdough"],
+  "experience": [
+    {
+      "id": "northwind-labs",
+      "name": "Northwind Labs",
+      "location": "Lisbon, Portugal",
+      "priority": 10,
+      "tags": ["community", "experimentation"],
+      "children": [
+        {
+          "id": "northwind-lead",
+          "name": "GTM Engineering Lead",
+          "description": "GTM Engineering Lead at Northwind Labs. Invented for tests.",
+          "priority": 8,
+          "tags": ["integrations", "outbound"],
+          "children": [
+            {
+              "id": "northwind-lead-b001",
+              "description": "Launched the quote approval flow, so partners could start without a call.",
+              "tags": ["automation"],
+              "priority": 6
+            },
+            {
+              "id": "northwind-lead-b002",
+              "description": "Designed the weekly forecast report, and gave managers a single weekly view.",
+              "tags": ["crm"],
+              "priority": 5
+            },
+            {
+              "id": "northwind-lead-b003",
+              "description": "Prototyped the renewal reminders, and removed a recurring support queue.",
+              "tags": ["outbound"],
+              "priority": 9
+            },
+            {
+              "id": "northwind-lead-b004",
+              "description": "Rolled out the trial signup form, so partners could start without a call.",
+              "tags": ["enablement", "discovery"],
+              "priority": 4
+            },
+            {
+              "id": "northwind-lead-b005",
+              "description": "Launched the trial signup form, which lifted trial conversion by 8%.",
+              "tags": ["analytics"],
+              "priority": 2,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "northwind-lead-b006",
+              "description": "Streamlined a webhook relay, and removed a recurring support queue.",
+              "tags": ["api", "reporting"],
+              "priority": 9
+            },
+            {
+              "id": "northwind-lead-b007",
+              "description": "Rebuilt a webhook relay, and kept the numbers honest.",
+              "tags": ["integrations"],
+              "priority": 9
+            },
+            {
+              "id": "northwind-lead-b008",
+              "description": "Rebuilt the deal pipeline stages so every handoff had one clear owner.",
+              "tags": ["data-modeling"],
+              "priority": 2
+            },
+            {
+              "id": "northwind-lead-b009",
+              "description": "Prototyped an invoice matching job, which lifted trial conversion by 8%.",
+              "tags": ["docs", "automation", "onboarding"],
+              "priority": 9
+            },
+            {
+              "id": "northwind-lead-b010",
+              "description": "Designed a customer health score, so errors fell to near zero.",
+              "tags": ["community"],
+              "priority": 5,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "northwind-lead-b011",
+              "description": "Prototyped a webhook relay, which lifted trial conversion by 8%.",
+              "tags": ["workshops"],
+              "priority": 8
+            },
+            {
+              "id": "northwind-lead-b012",
+              "description": "Designed the release notes process, which shortened the quote cycle by two days.",
+              "tags": ["roadmap", "automation", "experimentation"],
+              "priority": 1
+            },
+            {
+              "id": "northwind-lead-b013",
+              "description": "Rolled out the sample data loader, and kept the numbers honest.",
+              "tags": ["discovery"],
+              "priority": 1
+            },
+            {
+              "id": "northwind-lead-b014",
+              "description": "Prototyped the partner onboarding flow, which shortened the quote cycle by two days.",
+              "tags": ["experimentation", "onboarding"],
+              "priority": 4
+            }
+          ],
+          "dateStart": "2024-06"
+        },
+        {
+          "id": "northwind-eng",
+          "name": "GTM Engineer",
+          "description": "GTM Engineer at Northwind Labs. Invented for tests.",
+          "priority": 8,
+          "tags": ["api", "onboarding"],
+          "children": [
+            {
+              "id": "northwind-eng-b015",
+              "description": "Streamlined the lead routing rules, so partners could start without a call.",
+              "tags": ["pricing"],
+              "priority": 2,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "northwind-eng-b016",
+              "description": "Built a webhook relay, so errors fell to near zero.",
+              "tags": ["onboarding"],
+              "priority": 2
+            },
+            {
+              "id": "northwind-eng-b017",
+              "description": "Standardised the sample data loader, so errors fell to near zero.",
+              "tags": ["reporting", "automation", "workshops"],
+              "priority": 6
+            },
+            {
+              "id": "northwind-eng-b018",
+              "description": "Introduced an invoice matching job, and kept the numbers honest.",
+              "tags": ["leadership", "automation"],
+              "priority": 8
+            },
+            {
+              "id": "northwind-eng-b019",
+              "description": "Streamlined a billing sync, so partners could start without a call.",
+              "tags": ["security"],
+              "priority": 8
+            },
+            {
+              "id": "northwind-eng-b020",
+              "description": "Shipped the lead routing rules, and kept the numbers honest.",
+              "tags": ["payments", "api"],
+              "priority": 10,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "northwind-eng-b021",
+              "description": "Shipped a territory planning sheet, and kept the numbers honest.",
+              "tags": ["automation", "pricing"],
+              "priority": 1
+            },
+            {
+              "id": "northwind-eng-b022",
+              "description": "Launched the lead routing rules, which saved about six hours a week.",
+              "tags": ["crm", "security", "enablement"],
+              "priority": 8
+            },
+            {
+              "id": "northwind-eng-b023",
+              "description": "Shipped the trial signup form, and made handoffs between teams clear.",
+              "tags": ["outbound", "docs"],
+              "priority": 6
+            },
+            {
+              "id": "northwind-eng-b024",
+              "description": "Tuned a customer health score, and removed a recurring support queue.",
+              "tags": ["enablement", "roadmap", "reporting"],
+              "priority": 1
+            },
+            {
+              "id": "northwind-eng-b025",
+              "description": "Rolled out the release notes process, and gave managers a single weekly view.",
+              "tags": ["analytics", "automation", "docs"],
+              "priority": 8,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "northwind-eng-b026",
+              "description": "Rolled out the weekly forecast report, which shortened the quote cycle by two days.",
+              "tags": ["api", "community"],
+              "priority": 4
+            },
+            {
+              "id": "northwind-eng-b027",
+              "description": "Standardised the weekly forecast report, and gave managers a single weekly view.",
+              "tags": ["integrations", "pricing"],
+              "priority": 7
+            }
+          ],
+          "dateStart": "2023-03",
+          "dateEnd": "2024-05"
+        }
+      ],
+      "dateStart": "2023-03"
+    },
+    {
+      "id": "halcyon-freight",
+      "name": "Halcyon Freight",
+      "location": "Remote",
+      "priority": 9,
+      "tags": ["crm", "onboarding"],
+      "children": [
+        {
+          "id": "halcyon-pm",
+          "name": "Senior Product Manager",
+          "description": "Senior Product Manager at Halcyon Freight. Invented for tests.",
+          "priority": 8,
+          "tags": ["pricing", "api"],
+          "children": [
+            {
+              "id": "halcyon-pm-b028",
+              "description": "Rebuilt the weekly forecast report, so new hires were productive in days.",
+              "tags": ["data-modeling"],
+              "priority": 5
+            },
+            {
+              "id": "halcyon-pm-b029",
+              "description": "Standardised a territory planning sheet, which lifted trial conversion by 8%.",
+              "tags": ["docs"],
+              "priority": 5
+            },
+            {
+              "id": "halcyon-pm-b030",
+              "description": "Introduced the quote approval flow, which saved about six hours a week.",
+              "tags": ["community", "outbound", "api"],
+              "priority": 9,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "halcyon-pm-b031",
+              "description": "Automated an invoice matching job, so the team stopped chasing spreadsheets.",
+              "tags": ["workshops", "security"],
+              "priority": 3
+            },
+            {
+              "id": "halcyon-pm-b032",
+              "description": "Cleaned up the pipeline report and cut review meetings from an hour to twenty minutes.",
+              "tags": ["roadmap", "discovery"],
+              "priority": 1
+            },
+            {
+              "id": "halcyon-pm-b033",
+              "description": "Prototyped the partner onboarding flow, and removed a recurring support queue.",
+              "tags": ["discovery", "automation", "community"],
+              "priority": 10
+            },
+            {
+              "id": "halcyon-pm-b034",
+              "description": "Streamlined the lead routing rules, and kept the numbers honest.",
+              "tags": ["experimentation", "automation"],
+              "priority": 4
+            },
+            {
+              "id": "halcyon-pm-b035",
+              "description": "Shipped the partner onboarding flow, which saved about six hours a week.",
+              "tags": ["pricing"],
+              "priority": 7,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "halcyon-pm-b036",
+              "description": "Automated a territory planning sheet, and kept the numbers honest.",
+              "tags": ["onboarding", "data-modeling"],
+              "priority": 1
+            },
+            {
+              "id": "halcyon-pm-b037",
+              "description": "Tuned an invoice matching job, which saved about six hours a week.",
+              "tags": ["reporting"],
+              "priority": 3
+            },
+            {
+              "id": "halcyon-pm-b038",
+              "description": "Prototyped the quote approval flow, which saved about six hours a week.",
+              "tags": ["leadership", "outbound", "docs"],
+              "priority": 1
+            },
+            {
+              "id": "halcyon-pm-b039",
+              "description": "Introduced a self-serve sandbox, so the team stopped chasing spreadsheets.",
+              "tags": ["security"],
+              "priority": 1
+            },
+            {
+              "id": "halcyon-pm-b040",
+              "description": "Built the weekly forecast report, so errors fell to near zero.",
+              "tags": ["payments", "onboarding", "reporting"],
+              "priority": 5,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "halcyon-pm-b041",
+              "description": "Built a territory planning sheet, which cut manual work by a third.",
+              "tags": ["automation"],
+              "priority": 7
+            }
+          ],
+          "dateStart": "2022-04",
+          "dateEnd": "2023-02"
+        },
+        {
+          "id": "halcyon-analyst",
+          "name": "Revenue Operations Analyst",
+          "description": "Revenue Operations Analyst at Halcyon Freight. Invented for tests.",
+          "priority": 8,
+          "tags": ["workshops", "security"],
+          "children": [
+            {
+              "id": "halcyon-analyst-b042",
+              "description": "Introduced the trial signup form, which cut manual work by a third.",
+              "tags": ["crm", "community"],
+              "priority": 2
+            },
+            {
+              "id": "halcyon-analyst-b043",
+              "description": "Automated the weekly forecast report, so new hires were productive in days.",
+              "tags": ["outbound", "experimentation"],
+              "priority": 2
+            },
+            {
+              "id": "halcyon-analyst-b044",
+              "description": "Shipped the renewal reminders, and gave managers a single weekly view.",
+              "tags": ["enablement", "experimentation", "integrations"],
+              "priority": 4
+            },
+            {
+              "id": "halcyon-analyst-b045",
+              "description": "Prototyped the quote approval flow, and kept the numbers honest.",
+              "tags": ["analytics", "community", "payments"],
+              "priority": 4,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "halcyon-analyst-b046",
+              "description": "Automated the quote approval flow, which cut manual work by a third.",
+              "tags": ["api"],
+              "priority": 5
+            },
+            {
+              "id": "halcyon-analyst-b047",
+              "description": "Introduced the lead routing rules, and kept the numbers honest.",
+              "tags": ["integrations", "crm", "api"],
+              "priority": 9
+            },
+            {
+              "id": "halcyon-analyst-b048",
+              "description": "Automated a usage dashboard, which cut manual work by a third.",
+              "tags": ["data-modeling", "analytics"],
+              "priority": 2
+            },
+            {
+              "id": "halcyon-analyst-b049",
+              "description": "Launched the renewal reminders, and gave managers a single weekly view.",
+              "tags": ["docs", "automation"],
+              "priority": 5
+            },
+            {
+              "id": "halcyon-analyst-b050",
+              "description": "Designed the renewal reminders, and kept the numbers honest.",
+              "tags": ["community", "payments", "leadership"],
+              "priority": 2,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "halcyon-analyst-b051",
+              "description": "Rolled out the sample data loader, so the team stopped chasing spreadsheets.",
+              "tags": ["workshops", "discovery", "security"],
+              "priority": 5
+            },
+            {
+              "id": "halcyon-analyst-b052",
+              "description": "Shipped the partner onboarding flow, and kept the numbers honest.",
+              "tags": ["roadmap"],
+              "priority": 2
+            },
+            {
+              "id": "halcyon-analyst-b053",
+              "description": "Designed the release notes process, so partners could start without a call.",
+              "tags": ["discovery", "docs"],
+              "priority": 2
+            },
+            {
+              "id": "halcyon-analyst-b054",
+              "description": "Rebuilt the trial signup form, and kept the numbers honest.",
+              "tags": ["experimentation"],
+              "priority": 6
+            }
+          ],
+          "dateStart": "2020-09",
+          "dateEnd": "2022-03"
+        }
+      ],
+      "dateStart": "2020-09",
+      "dateEnd": "2023-02"
+    },
+    {
+      "id": "paper-kite",
+      "name": "Paper Kite",
+      "location": "Porto, Portugal",
+      "priority": 8,
+      "tags": ["reporting", "community"],
+      "children": [
+        {
+          "id": "paper-kite-dev",
+          "name": "Developer Advocate",
+          "description": "Developer Advocate at Paper Kite. Invented for tests.",
+          "priority": 8,
+          "tags": ["onboarding", "crm"],
+          "children": [
+            {
+              "id": "paper-kite-dev-b055",
+              "description": "Streamlined a self-serve sandbox, which cut manual work by a third.",
+              "tags": ["pricing"],
+              "priority": 8,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "paper-kite-dev-b056",
+              "description": "Added pipeline alerts that flagged stalled deals within a day.",
+              "tags": ["onboarding", "crm", "reporting"],
+              "priority": 4
+            },
+            {
+              "id": "paper-kite-dev-b057",
+              "description": "Rebuilt a webhook relay, which lifted trial conversion by 8%.",
+              "tags": ["reporting", "automation", "docs"],
+              "priority": 6
+            },
+            {
+              "id": "paper-kite-dev-b058",
+              "description": "Streamlined the trial signup form, and made handoffs between teams clear.",
+              "tags": ["leadership", "outbound", "api"],
+              "priority": 4
+            },
+            {
+              "id": "paper-kite-dev-b059",
+              "description": "Prototyped the quote approval flow, so errors fell to near zero.",
+              "tags": ["security", "crm"],
+              "priority": 10
+            },
+            {
+              "id": "paper-kite-dev-b060",
+              "description": "Launched a webhook relay, and gave managers a single weekly view.",
+              "tags": ["payments"],
+              "priority": 5,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "paper-kite-dev-b061",
+              "description": "Rolled out a customer health score, which lifted trial conversion by 8%.",
+              "tags": ["automation", "discovery", "leadership"],
+              "priority": 1
+            },
+            {
+              "id": "paper-kite-dev-b062",
+              "description": "Prototyped the partner onboarding flow, so new hires were productive in days.",
+              "tags": ["crm"],
+              "priority": 7
+            },
+            {
+              "id": "paper-kite-dev-b063",
+              "description": "Launched an invoice matching job, and made handoffs between teams clear.",
+              "tags": ["outbound"],
+              "priority": 9
+            },
+            {
+              "id": "paper-kite-dev-b064",
+              "description": "Introduced the lead routing rules, and removed a recurring support queue.",
+              "tags": ["enablement"],
+              "priority": 6
+            },
+            {
+              "id": "paper-kite-dev-b065",
+              "description": "Automated a webhook relay, and removed a recurring support queue.",
+              "tags": ["analytics", "automation", "security"],
+              "priority": 5,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "paper-kite-dev-b066",
+              "description": "Launched a territory planning sheet, so errors fell to near zero.",
+              "tags": ["api", "payments", "analytics"],
+              "priority": 2
+            },
+            {
+              "id": "paper-kite-dev-b067",
+              "description": "Tuned a usage dashboard, which cut manual work by a third.",
+              "tags": ["integrations", "reporting"],
+              "priority": 7
+            }
+          ],
+          "dateStart": "2019-02",
+          "dateEnd": "2020-08"
+        },
+        {
+          "id": "paper-kite-se",
+          "name": "Solutions Engineer",
+          "description": "Solutions Engineer at Paper Kite. Invented for tests.",
+          "priority": 8,
+          "tags": ["reporting", "crm"],
+          "children": [
+            {
+              "id": "paper-kite-se-b068",
+              "description": "Shipped the trial signup form, which shortened the quote cycle by two days.",
+              "tags": ["data-modeling", "automation"],
+              "priority": 8
+            },
+            {
+              "id": "paper-kite-se-b069",
+              "description": "Streamlined a territory planning sheet, so partners could start without a call.",
+              "tags": ["docs", "integrations"],
+              "priority": 6
+            },
+            {
+              "id": "paper-kite-se-b070",
+              "description": "Automated the sample data loader, so partners could start without a call.",
+              "tags": ["community"],
+              "priority": 4,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "paper-kite-se-b071",
+              "description": "Shipped a customer health score, which cut manual work by a third.",
+              "tags": ["workshops", "outbound", "leadership"],
+              "priority": 1
+            },
+            {
+              "id": "paper-kite-se-b072",
+              "description": "Rolled out a billing sync, which lifted trial conversion by 8%.",
+              "tags": ["roadmap", "discovery"],
+              "priority": 4
+            },
+            {
+              "id": "paper-kite-se-b073",
+              "description": "Introduced the renewal reminders, so partners could start without a call.",
+              "tags": ["discovery", "automation", "onboarding"],
+              "priority": 3
+            },
+            {
+              "id": "paper-kite-se-b074",
+              "description": "Launched the sample data loader, which saved about six hours a week.",
+              "tags": ["experimentation", "api", "leadership"],
+              "priority": 3
+            },
+            {
+              "id": "paper-kite-se-b075",
+              "description": "Rolled out the sample data loader, and made handoffs between teams clear.",
+              "tags": ["pricing", "crm"],
+              "priority": 1,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "paper-kite-se-b076",
+              "description": "Rebuilt a territory planning sheet, so the team stopped chasing spreadsheets.",
+              "tags": ["onboarding", "payments"],
+              "priority": 9
+            },
+            {
+              "id": "paper-kite-se-b077",
+              "description": "Standardised a territory planning sheet, so new hires were productive in days.",
+              "tags": ["reporting", "roadmap"],
+              "priority": 3
+            },
+            {
+              "id": "paper-kite-se-b078",
+              "description": "Standardised the quote approval flow, so new hires were productive in days.",
+              "tags": ["leadership", "payments"],
+              "priority": 10
+            },
+            {
+              "id": "paper-kite-se-b079",
+              "description": "Automated the trial signup form, which cut manual work by a third.",
+              "tags": ["security"],
+              "priority": 5
+            },
+            {
+              "id": "paper-kite-se-b080",
+              "description": "Wrote the pipeline forecast model finance used for quarterly planning.",
+              "tags": ["payments", "onboarding"],
+              "priority": 6,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            }
+          ],
+          "dateStart": "2018-05",
+          "dateEnd": "2019-01"
+        }
+      ],
+      "dateStart": "2018-05",
+      "dateEnd": "2020-08"
+    },
+    {
+      "id": "tidewater-bank",
+      "name": "Tidewater Bank",
+      "location": "London, United Kingdom",
+      "priority": 7,
+      "tags": ["onboarding", "payments"],
+      "children": [
+        {
+          "id": "tidewater-analyst",
+          "name": "Business Analyst",
+          "description": "Business Analyst at Tidewater Bank. Invented for tests.",
+          "priority": 8,
+          "tags": ["reporting", "crm"],
+          "children": [
+            {
+              "id": "tidewater-analyst-b081",
+              "description": "Shipped the partner onboarding flow, and gave managers a single weekly view.",
+              "tags": ["automation"],
+              "priority": 1
+            },
+            {
+              "id": "tidewater-analyst-b082",
+              "description": "Rebuilt the release notes process, and removed a recurring support queue.",
+              "tags": ["crm", "outbound", "community"],
+              "priority": 6
+            },
+            {
+              "id": "tidewater-analyst-b083",
+              "description": "Standardised a customer health score, which saved about six hours a week.",
+              "tags": ["outbound", "enablement", "automation"],
+              "priority": 2
+            },
+            {
+              "id": "tidewater-analyst-b084",
+              "description": "Shipped the trial signup form, and gave managers a single weekly view.",
+              "tags": ["enablement"],
+              "priority": 2
+            },
+            {
+              "id": "tidewater-analyst-b085",
+              "description": "Prototyped a billing sync, which cut manual work by a third.",
+              "tags": ["analytics", "experimentation"],
+              "priority": 9,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "tidewater-analyst-b086",
+              "description": "Introduced the partner onboarding flow, and removed a recurring support queue.",
+              "tags": ["api", "docs"],
+              "priority": 2
+            },
+            {
+              "id": "tidewater-analyst-b087",
+              "description": "Rebuilt an invoice matching job, and gave managers a single weekly view.",
+              "tags": ["integrations"],
+              "priority": 4
+            },
+            {
+              "id": "tidewater-analyst-b088",
+              "description": "Designed a self-serve sandbox, so partners could start without a call.",
+              "tags": ["data-modeling"],
+              "priority": 10
+            },
+            {
+              "id": "tidewater-analyst-b089",
+              "description": "Rolled out a billing sync, so partners could start without a call.",
+              "tags": ["docs", "automation"],
+              "priority": 10
+            },
+            {
+              "id": "tidewater-analyst-b090",
+              "description": "Streamlined the trial signup form, which lifted trial conversion by 8%.",
+              "tags": ["community", "analytics"],
+              "priority": 8,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "tidewater-analyst-b091",
+              "description": "Launched an invoice matching job, which saved about six hours a week.",
+              "tags": ["workshops", "integrations", "crm"],
+              "priority": 8
+            },
+            {
+              "id": "tidewater-analyst-b092",
+              "description": "Shipped the lead routing rules, so new hires were productive in days.",
+              "tags": ["roadmap", "docs"],
+              "priority": 10
+            },
+            {
+              "id": "tidewater-analyst-b093",
+              "description": "Shipped a usage dashboard, so errors fell to near zero.",
+              "tags": ["discovery", "api", "reporting"],
+              "priority": 8
+            },
+            {
+              "id": "tidewater-analyst-b094",
+              "description": "Automated the trial signup form, so errors fell to near zero.",
+              "tags": ["experimentation", "security"],
+              "priority": 10
+            }
+          ],
+          "dateStart": "2016-07",
+          "dateEnd": "2018-04"
+        }
+      ],
+      "dateStart": "2016-07",
+      "dateEnd": "2018-04"
+    },
+    {
+      "id": "quillon",
+      "name": "Quillon",
+      "location": "Dublin, Ireland",
+      "priority": 6,
+      "tags": ["enablement", "integrations"],
+      "children": [
+        {
+          "id": "quillon-cs",
+          "name": "Customer Success Associate",
+          "description": "Customer Success Associate at Quillon. Invented for tests.",
+          "priority": 8,
+          "tags": ["community", "data-modeling"],
+          "children": [
+            {
+              "id": "quillon-cs-b095",
+              "description": "Designed the sample data loader, which lifted trial conversion by 8%.",
+              "tags": ["pricing", "workshops", "leadership"],
+              "priority": 8,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "quillon-cs-b096",
+              "description": "Designed the trial signup form, which lifted trial conversion by 8%.",
+              "tags": ["onboarding"],
+              "priority": 2
+            },
+            {
+              "id": "quillon-cs-b097",
+              "description": "Standardised the release notes process, which lifted trial conversion by 8%.",
+              "tags": ["reporting", "automation", "docs"],
+              "priority": 6
+            },
+            {
+              "id": "quillon-cs-b098",
+              "description": "Tuned the release notes process, which saved about six hours a week.",
+              "tags": ["leadership", "onboarding"],
+              "priority": 1
+            },
+            {
+              "id": "quillon-cs-b099",
+              "description": "Automated the partner onboarding flow, so the team stopped chasing spreadsheets.",
+              "tags": ["security"],
+              "priority": 7
+            },
+            {
+              "id": "quillon-cs-b100",
+              "description": "Launched a self-serve sandbox, which saved about six hours a week.",
+              "tags": ["payments"],
+              "priority": 5,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "quillon-cs-b101",
+              "description": "Built a customer health score, which cut manual work by a third.",
+              "tags": ["automation"],
+              "priority": 8
+            },
+            {
+              "id": "quillon-cs-b102",
+              "description": "Built the partner onboarding flow, which shortened the quote cycle by two days.",
+              "tags": ["crm", "docs"],
+              "priority": 7
+            },
+            {
+              "id": "quillon-cs-b103",
+              "description": "Prototyped the lead routing rules, so the team stopped chasing spreadsheets.",
+              "tags": ["outbound", "reporting", "onboarding"],
+              "priority": 2
+            },
+            {
+              "id": "quillon-cs-b104",
+              "description": "Merged two pipeline views into one so the team trusted a single number.",
+              "tags": ["enablement", "payments", "pricing"],
+              "priority": 2
+            },
+            {
+              "id": "quillon-cs-b105",
+              "description": "Designed the partner onboarding flow, which saved about six hours a week.",
+              "tags": ["analytics", "automation"],
+              "priority": 7,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "quillon-cs-b106",
+              "description": "Rolled out a webhook relay, and kept the numbers honest.",
+              "tags": ["api", "analytics", "pricing"],
+              "priority": 5
+            },
+            {
+              "id": "quillon-cs-b107",
+              "description": "Designed a self-serve sandbox, which lifted trial conversion by 8%.",
+              "tags": ["integrations", "security"],
+              "priority": 3
+            }
+          ],
+          "dateStart": "2014-09",
+          "dateEnd": "2016-06"
+        }
+      ],
+      "dateStart": "2014-09",
+      "dateEnd": "2016-06"
+    },
+    {
+      "id": "ember-and-oak",
+      "name": "Ember & Oak",
+      "location": "Bristol, United Kingdom",
+      "priority": 5,
+      "tags": ["api", "community"],
+      "children": [
+        {
+          "id": "ember-oak-ops",
+          "name": "Operations Assistant",
+          "description": "Operations Assistant at Ember & Oak. Invented for tests.",
+          "priority": 8,
+          "tags": ["roadmap", "onboarding"],
+          "children": [
+            {
+              "id": "ember-oak-ops-b108",
+              "description": "Built a self-serve sandbox, which shortened the quote cycle by two days.",
+              "tags": ["data-modeling"],
+              "priority": 6
+            },
+            {
+              "id": "ember-oak-ops-b109",
+              "description": "Streamlined the partner onboarding flow, and made handoffs between teams clear.",
+              "tags": ["docs", "experimentation"],
+              "priority": 3
+            },
+            {
+              "id": "ember-oak-ops-b110",
+              "description": "Rolled out a self-serve sandbox, so errors fell to near zero.",
+              "tags": ["community", "security"],
+              "priority": 9,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "ember-oak-ops-b111",
+              "description": "Designed the quote approval flow, so new hires were productive in days.",
+              "tags": ["workshops", "enablement"],
+              "priority": 4
+            },
+            {
+              "id": "ember-oak-ops-b112",
+              "description": "Rolled out the lead routing rules, which shortened the quote cycle by two days.",
+              "tags": ["roadmap"],
+              "priority": 6
+            },
+            {
+              "id": "ember-oak-ops-b113",
+              "description": "Tuned the weekly forecast report, which shortened the quote cycle by two days.",
+              "tags": ["discovery", "automation"],
+              "priority": 4
+            },
+            {
+              "id": "ember-oak-ops-b114",
+              "description": "Rolled out a webhook relay, so partners could start without a call.",
+              "tags": ["experimentation", "workshops"],
+              "priority": 7
+            },
+            {
+              "id": "ember-oak-ops-b115",
+              "description": "Automated a webhook relay, which shortened the quote cycle by two days.",
+              "tags": ["pricing", "data-modeling", "api"],
+              "priority": 7,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            },
+            {
+              "id": "ember-oak-ops-b116",
+              "description": "Launched a customer health score, which lifted trial conversion by 8%.",
+              "tags": ["onboarding", "pricing"],
+              "priority": 1
+            },
+            {
+              "id": "ember-oak-ops-b117",
+              "description": "Shipped the renewal reminders, so new hires were productive in days.",
+              "tags": ["reporting", "docs", "payments"],
+              "priority": 8
+            },
+            {
+              "id": "ember-oak-ops-b118",
+              "description": "Automated the renewal reminders, and removed a recurring support queue.",
+              "tags": ["leadership", "crm", "discovery"],
+              "priority": 3
+            },
+            {
+              "id": "ember-oak-ops-b119",
+              "description": "Streamlined a territory planning sheet, and gave managers a single weekly view.",
+              "tags": ["security", "docs"],
+              "priority": 7
+            },
+            {
+              "id": "ember-oak-ops-b120",
+              "description": "Standardised the renewal reminders, which cut manual work by a third.",
+              "tags": ["payments", "discovery"],
+              "priority": 3,
+              "summary": "Invented context for the end-to-end fixture. It describes no real work."
+            }
+          ],
+          "dateStart": "2013-06",
+          "dateEnd": "2014-08"
+        }
+      ],
+      "dateStart": "2013-06",
+      "dateEnd": "2014-08"
+    }
+  ],
+  "skills": {
+    "technical": ["TypeScript", "SQL", "Python", "Webhooks"],
+    "soft": ["Facilitation", "Writing", "Prioritisation"]
+  },
+  "education": [
+    {
+      "degree": "Business Information Systems",
+      "degreeType": "BSc",
+      "institution": "University of Examplia",
+      "location": "Bristol, United Kingdom",
+      "year": "2013",
+      "coursework": ["Databases", "Operations Research"],
+      "societies": ["Chess Society"]
+    }
+  ],
+  "roleProfiles": [
+    {
+      "id": "gtm-engineer",
+      "name": "GTM Engineer",
+      "description": "Tooling and automation for sales and revenue teams",
+      "tagWeights": {
+        "automation": 1,
+        "crm": 0.9,
+        "integrations": 0.9,
+        "api": 0.8,
+        "outbound": 0.8,
+        "analytics": 0.7,
+        "data-modeling": 0.6,
+        "reporting": 0.5
+      },
+      "scoringWeights": {
+        "tagRelevance": 0.6,
+        "priority": 0.4
+      }
+    },
+    {
+      "id": "developer-relations",
+      "name": "Developer Relations",
+      "description": "Community, docs and developer education",
+      "tagWeights": {
+        "community": 1,
+        "docs": 0.9,
+        "workshops": 0.9,
+        "enablement": 0.8,
+        "api": 0.8,
+        "onboarding": 0.7,
+        "integrations": 0.6,
+        "leadership": 0.5
+      },
+      "scoringWeights": {
+        "tagRelevance": 0.6,
+        "priority": 0.4
+      }
+    },
+    {
+      "id": "product-manager",
+      "name": "Product Manager",
+      "description": "Product leadership driven by discovery and data",
+      "tagWeights": {
+        "roadmap": 1,
+        "discovery": 0.9,
+        "experimentation": 0.9,
+        "pricing": 0.8,
+        "analytics": 0.8,
+        "leadership": 0.7,
+        "onboarding": 0.6,
+        "payments": 0.5
+      },
+      "scoringWeights": {
+        "tagRelevance": 0.6,
+        "priority": 0.4
+      }
+    }
+  ]
+}
