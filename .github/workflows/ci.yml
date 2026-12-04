@@ -33,7 +33,8 @@ jobs:
   # data/resume-data.json, the gist, or a Rust toolchain (the WASM bundle is committed).
   e2e:
     name: E2E
-    runs-on: ubuntu-latest
+    # Playwright 1.56 supports up to Ubuntu 24.04; move back to ubuntu-latest when Playwright is upgraded.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -60,7 +61,8 @@ jobs:
 
   lighthouse:
     name: Lighthouse
-    runs-on: ubuntu-latest
+    # Playwright 1.56 supports up to Ubuntu 24.04; move back to ubuntu-latest when Playwright is upgraded.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
