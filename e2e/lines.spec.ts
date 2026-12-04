@@ -1,9 +1,11 @@
 /* eslint-disable functional/no-let, functional/immutable-data -- pixel counts and probes mutate by design */
 import type { Page } from "@playwright/test";
+import { ROUTES } from "./support/routes";
 import { expect, test } from "./support/test";
 
 /**
- * The layer lines on `/dev/lines`: 40 cards, about 20 screens long.
+ * The layer lines on `/dev/lines` (40 cards, about 20 screens long), then on
+ * every real route.
  *
  * Desktop project only; each test sets its own viewport. The build carries
  * the `window.__lines` probe (`NEXT_PUBLIC_E2E`, from `PROBE_ENV` in
@@ -37,6 +39,14 @@ async function open(page: Page, size: { width: number; height: number }, path = 
   await page.goto(path);
   await expect(page.locator("main.lines-on")).toHaveCount(1);
   await expect.poll(() => pixels(page, { top: 0, bottom: size.height })).toBeGreaterThan(0);
+}
+
+/** The no-ink-above-the-title check: canvas pixels above the `h1`'s top. */
+async function skyPixels(page: Page) {
+  const top = await page
+    .getByRole("heading", { level: 1 })
+    .evaluate((h) => h.getBoundingClientRect().top);
+  return pixels(page, { top: -1e6, bottom: top });
 }
 
 /** Let the 30fps loop draw a couple of frames. */
@@ -92,10 +102,7 @@ for (const size of SCREENS) {
   test.describe(`at ${size.width}px`, () => {
     test("draws ink, and none above the title", async ({ page }) => {
       await open(page, size);
-      const top = await page
-        .getByRole("heading", { level: 1 })
-        .evaluate((h) => h.getBoundingClientRect().top);
-      expect(await pixels(page, { top: -1e6, bottom: top })).toBe(0);
+      expect(await skyPixels(page)).toBe(0);
     });
 
     test("the lines reach the end of the page", async ({ page }) => {
@@ -335,6 +342,31 @@ for (const size of SCREENS) {
     });
   });
 }
+
+test.describe("every route, at 1280px", () => {
+  const size = { width: 1280, height: 800 };
+
+  for (const route of ROUTES) {
+    test(`${route} draws ink, and none above the title`, async ({ page }) => {
+      // open() waits for main.lines-on and ink on the first screen.
+      await open(page, size, route);
+      expect(await skyPixels(page)).toBe(0);
+    });
+  }
+
+  test("a page reached by a nav link draws its lines", async ({ page }) => {
+    await open(page, size, "/");
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: /experience/i })
+      .click();
+    await expect(page).toHaveURL(/\/resume\/view$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Experience");
+    await expect(page.locator("main.lines-on")).toHaveCount(1);
+    await expect.poll(() => pixels(page, { top: 0, bottom: size.height }, true)).toBeGreaterThan(0);
+    expect(await skyPixels(page)).toBe(0);
+  });
+});
 
 test.describe("the explorer's search, at 1280px", () => {
   const size = { width: 1280, height: 800 };
