@@ -343,7 +343,7 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
         <span class="seal">OG</span><span class="nav-name">Oliver Gilbey</span>
         <div class="nav-links"><a>experience</a><a class="on">resume</a><a>videos</a></div>
       </div>
-      <div class="card card--bare" data-ink="-2" data-over="3" style="margin-top:26px;margin-bottom:132px;padding-bottom:0">
+      <div class="card card--bare" data-ink="-2" data-over="3" data-rest="130" style="margin-top:26px;margin-bottom:196px;padding-bottom:0">
         <div class="lbl">gtm engineer · london</div>
         <h1 class="display" style="font-size:88px;margin:12px 0 0">Oliver<br>Gilbey</h1>
       </div>
@@ -392,7 +392,8 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
   const SL = 12;     // the wave is worked out every 12px and joined with straight runs
   const FS = 2.5;    // the hand is sampled every 2.5px, fine enough for a rough edge
   const POOL = 12, WHOLE = 3, SPARE = 600;
-  const envAt = (u) => 0.2 + 0.8 * Math.exp(-Math.pow(u / 0.56, 2));
+  // How tall the water stands across the page: tallest at the left edge, a quarter of that on the right.
+  const envAt = (u) => 0.2 + 0.8 * Math.exp(-Math.pow(u / 0.56, 2)) + 0.35 * Math.exp(-Math.pow(u / 0.26, 2));
 
   // The hand. A few long runs of strokes are worked out once, flat: this is the brush.
   // Each stroke is an outline: thin at the start, swelling with pressure, a long tail, and two rough edges,
@@ -443,25 +444,28 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
     plies = [...sc.querySelectorAll(".ply")].map((p) => {
       const c = p.querySelector(".card"), cs = getComputedStyle(c), cb = p.offsetTop + c.offsetTop + c.offsetHeight;
       // ib: where the ink of the card's lowest element ends. The next lines start just below it.
-      return { p, cv: p.querySelector("canvas"), top: p.offsetTop, cb, ib: cb - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth) - (+c.dataset.ink || 0), uL: Math.max(0, c.offsetLeft / W), over: +c.dataset.over || OVER };
+      return { p, cv: p.querySelector("canvas"), top: p.offsetTop, cb, ib: cb - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth) - (+c.dataset.ink || 0), uL: Math.max(0, c.offsetLeft / W), over: +c.dataset.over || OVER, rest: +c.dataset.rest || REST };
     });
     let j = 0;
     plies.forEach((pl, k) => {
       const pv = plies[k - 1];
       // Lines from the foot of the block above, down to this block's foot. The first ply is sky: no lines.
-      const start = k ? pv.ib + REST : 1e9, end = k < plies.length - 1 ? pl.ib + REST - 2 : pl.top + pl.p.offsetHeight + 30;
+      const start = k ? pv.ib + pv.rest : 1e9, end = k < plies.length - 1 ? pl.ib + pl.rest - 2 : pl.top + pl.p.offsetHeight + 30;
       pl.lines = [];
       for (let y = start, i = 0; y < end; i++, j++) {
-        // One field for the whole page. Energy swells just under the hero and fades with depth.
-        const d = Math.max(0, y - plies[0].cb) / 95, e = d * Math.exp(1 - d);
+        // One field for the whole page. The first line is the wildest. Energy fades with depth.
+        const d = Math.max(0, y - plies[0].ib - plies[0].rest) / 95, e = Math.exp(-d / 1.5);
         // A crest in front of a card rises to touch the lowest thing on it, and covers no more than `over` of it.
         const cap = (y - pv.ib + pv.over - LIFT) / (1.3 * envAt(pv.uL));
-        const amp = i === 0 ? Math.min(cap, 40) : Math.min((16 + 46 * e) * (0.95 + 0.1 * hash(j * 7.7)), cap);
+        const amp = i === 0 && k > 1 ? Math.min(cap, 40) : Math.min((18 + 44 * e) * (0.95 + 0.1 * hash(j * 7.7)), cap);
         pl.lines.push({ y, amp, a: Math.min(1, 0.74 + 0.26 * e + (i === 0 ? 0.26 : 0)), ph: (hash(j * 3.3) - 0.5) * 0.22, wk: (1.15 + 0.55 * e) / 1.6,
+          // s0: how much of a line's height always stands, so the left is always the high side. More near the top.
+          // ch, ch2: chop. The top lines are the angriest. tr scales the moving part so the whole never passes 1.3.
+          s0: 0.55 + 0.15 * e, ch: 0.1 + 0.1 * e, ch2: 0.07 * e, tr: (0.75 - 0.15 * e) / (1.3 + 0.17 * e), sk: 0.5 * e,
           strip: i === 0 ? POOL + k % WHOLE : j % POOL, q0: Math.floor(hash(j * 5.1) * SPARE / FS) });
         y += 25 - 16 * e;
       }
-      pl.cTop = k ? pv.ib - 110 : 0;
+      pl.cTop = k ? pv.ib - 150 : 0;
       pl.h = pl.top + pl.p.offsetHeight - pl.cTop;
       pl.cv.style.top = pl.cTop - pl.top + "px"; pl.cv.style.height = pl.h + "px";
       pl.cv.width = W * dpr; pl.cv.height = pl.h * dpr;
@@ -486,9 +490,10 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
         for (let b = 0; b < nb; b++) {
           const u = (-12 + b * SL) / W, env = envAt(u);
           const th = 6.2832 * (u * 1.2 - t * 0.02 * m - l.y * 0.0021) + l.ph;
-          const c = Math.pow(0.5 + 0.5 * Math.sin(th), 1.8);
-          Y[b] = base - l.amp * env * (c + 0.2 * Math.sin(2.3 * th + l.y * 0.031) + 0.1 * Math.sin(5.1 * th - t * 0.08 * m));
-          V[b] = l.wk * (0.55 + 0.75 * (1 - u)) * (0.7 + 0.9 * c * env);   // pressure: heavier on the left and on a crest
+          // near the top a crest leans forward: its leading face, on the right, is the steep one
+          const c = Math.pow(0.5 + 0.5 * Math.sin(th - l.sk * Math.sin(th)), 1.8);
+          Y[b] = base - l.amp * env * (l.s0 + l.tr * (c + 0.2 * Math.sin(2.3 * th + l.y * 0.031) + l.ch * Math.sin(5.1 * th - t * 0.08 * m) + l.ch2 * Math.sin(9.7 * th + l.y * 0.05 - t * 0.05 * m)));
+          V[b] = l.wk * (0.55 + 0.75 * (1 - u)) * (0.7 + 0.9 * c * Math.min(1, env));   // pressure: heavier on the left and on a crest
         }
         // the sheet of paper below this line hides what is behind it
         g.beginPath(); for (let b = 0; b < nb; b++) g.lineTo(-12 + b * SL, Y[b]); g.lineTo(W + 12, pl.h); g.lineTo(-12, pl.h); g.closePath();

@@ -231,8 +231,9 @@ all we take from the print. There is no curling wave, no Fuji, no sun and no
 moon.
 
 **Sky.** The top of each page is empty paper: the nav, the label and the
-title. The first line sits at the foot of the title. From there the lines run
-to the bottom of the page.
+title. The water begins under the title and runs to the bottom of the page.
+Its top edge is highest on the left, where a crest rises to the foot of the
+title, and falls away to the right, as the top of the wave does in the print.
 
 **Day and night.** By day the lines are Prussian blue on paper. By night they
 are old gold on ink, like the gold-on-black print. The geometry is the same.
@@ -256,9 +257,10 @@ staying flat.
   5px of a line of text (its descenders), at the worst moment of the motion.
   At rest it is about 4px and 0px. Nothing above the baseline of the lowest
   line of text is covered. This is a hard rule and it is tested.
-- **The title stays whole.** The lines start just under the title. A crest
-  may touch the tips of its descenders, by 3px at most, and no more. The
-  name must never read as a different word.
+- **The title stays whole.** The first line rests about 130px under the
+  title, so that its crest has room to rise. At its highest, on the left, a
+  crest may touch the tips of the title's descenders, by 3px at most, and no
+  more. The name must never read as a different word.
 - **The cut line is whole.** The first line below a card is the edge of the
   next sheet of paper. It is the strongest line, and it has no gaps.
 - **Cards do not nest.** Fields, buttons and rows sit straight on the card.
@@ -284,13 +286,20 @@ Every line comes from the same function of its place on the page. The
 reference prototype has the working code (`layout()` and `draw()`); port it,
 then tune by eye.
 
-- **Energy.** A single curve sets how lively a line is. It rises quickly
-  under the title, peaks in the gap between the title and the first card,
-  and fades with depth. Energy sets a line's height (16px when calm, up to
-  about 62px at the peak), the spacing to the next line (25px when calm, 9px
-  at the peak) and its weight.
-- **Shape.** One long wave plus two smaller ones. Heights scale down from
-  left to right, to about a quarter at the right edge.
+- **Energy.** A single curve sets how lively a line is. The first line is
+  the wildest. Energy fades with depth and never reaches zero. It sets a
+  line's height (18px when calm, about 62px at the top), the spacing to the
+  next line (25px when calm, 9px at the top) and its weight.
+- **Tall on the left.** Heights scale down from left to right, to about a
+  sixth at the right edge, with an extra rise at the left edge itself. So
+  even the calm lines far down the page are a little alive on the left.
+- **The left always stands.** Part of each line's height is fixed and part
+  travels. Near the top about half is fixed, so the left side is the high
+  side at every moment. The travelling part is one long wave plus three
+  smaller ones.
+- **Angriest at the top.** Near the top a crest leans forward: its leading
+  face, on the right, is the steep one. The small waves are stronger there
+  too. Both fade with depth.
 - **The hand.** Each line is a single line of ink, like the key lines of a
   Hokusai print. It is drawn as a run of strokes 150 to 480px long. Strokes
   meet end to end or leave a small gap. They never double up into a sketch.
@@ -389,8 +398,10 @@ Top to bottom:
 
 1. Sky: nav, mono label (current role and location), the name in display
    size.
-2. The swell: a gap where the lines are at their liveliest. About 130px on
-   desktop, about 96px on phones.
+2. The swell: a gap where the lines are at their liveliest. About 195px on
+   desktop, about 96px on phones. The first line rests 130px under the name
+   on desktop; on phones this distance and the wave height scale down
+   together.
 3. Card, placed to the right, so the swell shows beside it on the left: the
    lede (one sentence), then the actions: "Get contact card"
    (primary), "Book a call" (secondary), then LinkedIn and GitHub as text
