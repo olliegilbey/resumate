@@ -128,11 +128,11 @@ The other nav links show a ring on focus and pass.
 
 All five are fixed. `e2e/a11y.spec.ts` now asserts no axe violation and no focus failure on every route.
 
-Limits of the check:
+Limits of the check, as of the final fix wave (December 2026):
 
-- Axe reports `color-contrast` as "incomplete" on every route. It cannot read the gradient backgrounds. Contrast is unverified today.
+- Axe checks contrast on the paper and the card fills, but still reports `color-contrast` as "incomplete" for one to four elements a route. It cannot find their background: text under a hand-drawn mark (a pseudo element), the role select (its arrow is a background gradient), the empty search field, the arrow glyphs in the home page's links, and, by night on `/videos` and `/found/jacket`, text it finds overlapped by another element. Contrast for those few is unverified by axe.
 - The YouTube iframe on `/videos` is excluded, because it is third-party.
-- On `/resume/view` the keyboard walk stops at 40 presses without returning to the page start. Elements after the 40th are not checked.
+- The keyboard walk stops at 40 presses. A route whose walk does not return to the page start within them fails the gate (`focus-walk-capped`), so no element goes unchecked. Every route ends well within it: `/resume/view`, the longest, takes 26 presses.
 
 ## Known failing flow
 
