@@ -76,3 +76,24 @@ export function parseMarkdownLinks(text: string): TextPart[] {
   return parts.length > 0 ? parts : [{ type: "text", content: text, key: 0 }];
 }
 // Test TS change
+
+/**
+ * First letters of up to two words of a name, upper case. Used for the seal
+ * and the favicon.
+ *
+ * @param name - A full name, e.g. "Juno Halloran".
+ * @returns One or two capital letters; empty string for an empty name.
+ *
+ * @example
+ * initialsOf("Juno Halloran"); // "JH"
+ * initialsOf("a b c"); // "AB"
+ */
+export function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+}

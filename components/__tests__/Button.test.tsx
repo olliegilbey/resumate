@@ -25,9 +25,48 @@ describe("Button", () => {
     expect(link).not.toHaveAttribute("type");
   });
 
-  it("applies the aqua variant foreground class", () => {
-    render(<Button variant="aqua">Aqua</Button>);
-    // Aqua foreground token (light value) — confirms the variant maps to the aqua tint.
-    expect(screen.getByRole("button", { name: "Aqua" }).className).toContain("0.30_0.06_175");
+  it("primary is an ink fill with paper text", () => {
+    render(<Button>Go</Button>);
+    const cls = screen.getByRole("button").className;
+    expect(cls).toContain("bg-ink");
+    expect(cls).toContain("text-paper");
+  });
+
+  it.each(["primary", "secondary"] as const)(
+    "%s variant presses like a key and drops the travel under reduced motion",
+    (variant) => {
+      render(<Button variant={variant}>Go</Button>);
+      const cls = screen.getByRole("button").className;
+      expect(cls).toContain("active:translate-y-[2px]");
+      expect(cls).toContain("motion-reduce:active:translate-y-0");
+      expect(cls).toMatch(/shadow-\[0_2px_0_0_/);
+    },
+  );
+
+  it("quiet has no edge and does not move (reference: .btn--quiet)", () => {
+    render(<Button variant="quiet">Go</Button>);
+    const cls = screen.getByRole("button").className;
+    expect(cls).toContain("shadow-none");
+    expect(cls).toContain("active:translate-y-0");
+    expect(cls).not.toContain("active:translate-y-[2px]");
+  });
+
+  it.each(["primary", "secondary", "quiet"] as const)("%s has no glass classes", (variant) => {
+    render(<Button variant={variant}>Go</Button>);
+    const cls = screen.getByRole("button").className;
+    expect(cls).not.toContain("backdrop");
+    expect(cls).not.toContain("gradient");
+  });
+
+  it("sizes are 40px and 48px", () => {
+    const { rerender } = render(<Button>Go</Button>);
+    expect(screen.getByRole("button").className).toContain("h-10");
+    rerender(<Button size="lg">Go</Button>);
+    expect(screen.getByRole("button").className).toContain("h-12");
+  });
+
+  it("does not suppress the global focus outline", () => {
+    render(<Button>Go</Button>);
+    expect(screen.getByRole("button").className).not.toContain("outline-none");
   });
 });
