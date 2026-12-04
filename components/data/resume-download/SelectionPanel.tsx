@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Resume download form panel: contact inputs + AI/role selection columns.
+ * Resume download form: the mode switch, the fields for the chosen mode, and
+ * the optional contact fields.
  *
  * Pure presentational — all state comes from the parent `ResumeDownload`
  * component via props. Extracted to keep the orchestrator small.
@@ -10,14 +11,29 @@
  */
 
 import type { RoleProfile } from "@/types/resume";
+import { Field, fieldClass, selectClass } from "@/components/ui/Field";
+import { Segmented } from "@/components/ui/Segmented";
+import { cn } from "@/lib/utils";
 import {
   AI_MODELS,
   FALLBACK_ORDER,
   type AIProvider,
   type ModelAvailability,
 } from "@/lib/ai/providers/types";
+import { MIN_JOB_DESCRIPTION_LENGTH, type DownloadMode } from "./types";
 
-interface SelectionPanelProps {
+/**
+ * Props for {@link SelectionPanel}.
+ *
+ * @example
+ * ```ts
+ * const props: Pick<SelectionPanelProps, "mode" | "onModeChange"> = { mode: "role", onModeChange: () => {} };
+ * ```
+ */
+export interface SelectionPanelProps {
+  /** The chosen path: role profile (default) or job description. */
+  mode: DownloadMode;
+  onModeChange: (mode: DownloadMode) => void;
   roleProfiles: readonly RoleProfile[];
   totalExperiences: number;
   email: string;
@@ -32,22 +48,44 @@ interface SelectionPanelProps {
   setAiProvider: (value: AIProvider) => void;
   modelAvailability: Map<AIProvider, ModelAvailability>;
   isLoading: boolean;
-  isJobDescriptionMode: boolean;
-  isDropdownMode: boolean;
   onErrorMessageClear: () => void;
 }
 
-const SELECT_BG_STYLE = {
-  backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
-};
+const MODES = [
+  { value: "role", label: "Role profile" },
+  { value: "job", label: "Job description" },
+] as const;
+
+/** Id of the hint the two contact fields share. */
+const CONTACT_HINT_ID = "contact-hint";
 
 /**
- * Renders the two-column selection UI (AI-powered job description on the
- * left, role-profile dropdown on the right) plus the optional contact-info
- * inputs above them.
+ * Models in the select: available first, then by label. With no availability
+ * data yet, every model counts as available.
+ */
+function sortedProviders(availability: Map<AIProvider, ModelAvailability>): AIProvider[] {
+  const isAvailable = (p: AIProvider) =>
+    availability.size === 0 || availability.get(p)?.available !== false;
+  return [...FALLBACK_ORDER].sort((a, b) => {
+    if (isAvailable(a) !== isAvailable(b)) return isAvailable(a) ? -1 : 1;
+    return AI_MODELS[a].label.localeCompare(AI_MODELS[b].label);
+  });
+}
+
+/**
+ * Renders the segmented mode switch, then either the role select or the job
+ * description and model select, then the optional email and LinkedIn fields.
+ * Switching mode keeps what was entered in the other mode.
+ *
+ * @example
+ * ```tsx
+ * <SelectionPanel mode={mode} onModeChange={setMode} {...formState} />
+ * ```
  */
 export function SelectionPanel(props: SelectionPanelProps) {
   const {
+    mode,
+    onModeChange,
     roleProfiles,
     totalExperiences,
     email,
@@ -62,170 +100,129 @@ export function SelectionPanel(props: SelectionPanelProps) {
     setAiProvider,
     modelAvailability,
     isLoading,
-    isJobDescriptionMode,
-    isDropdownMode,
     onErrorMessageClear,
   } = props;
 
   return (
-    <>
-      {/* Friendly message */}
-      <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
-        I&apos;d love to know who&apos;s interested — contact info is optional
-      </p>
+    <div className="flex flex-col gap-4">
+      <Segmented
+        label="Resume type"
+        options={MODES}
+        value={mode}
+        onChange={(next) => {
+          onModeChange(next);
+          onErrorMessageClear();
+        }}
+      />
 
-      {/* Contact Info - Full Width */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <input
-          type="email"
-          id="email"
-          name="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email (optional)"
-          disabled={isLoading}
-          className="w-full px-4 py-2.5 bg-aqua-soft border border-[var(--accent-aqua)]/30 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--accent-aqua)] focus:border-transparent transition-colors disabled:opacity-50"
-        />
-        <input
-          type="url"
-          id="linkedin"
-          name="linkedin"
-          autoComplete="url"
-          value={linkedin}
-          onChange={(e) => setLinkedin(e.target.value)}
-          placeholder="LinkedIn profile (optional)"
-          disabled={isLoading}
-          className="w-full px-4 py-2.5 bg-aqua-soft border border-[var(--accent-aqua)]/30 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--accent-aqua)] focus:border-transparent transition-colors disabled:opacity-50"
-        />
-      </div>
-
-      {/* Two-Column Selection Layout - Equal Heights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Left: Job Description (AI Mode) */}
-        <div className="relative min-h-[180px]">
-          <div className="absolute top-3 right-3 z-10">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-aqua-soft text-aqua">
-              AI-Powered
-            </span>
-          </div>
-          <div
-            className={`h-full flex flex-col bg-aqua-soft/40 rounded-[28px] p-4 ${
-              isJobDescriptionMode
-                ? "border-2 border-[var(--accent-aqua)]/40"
-                : "border-2 border-dashed border-[var(--accent-aqua)]/25"
-            }`}
+      {mode === "role" ? (
+        <Field
+          label="role profile"
+          htmlFor="role-select"
+          hint={`Picks the most relevant of my ${totalExperiences}+ achievements for the role.`}
+        >
+          <select
+            id="role-select"
+            name="role-profile"
+            autoComplete="off"
+            value={selectedRoleId}
+            onChange={(e) => {
+              setSelectedRoleId(e.target.value);
+              onErrorMessageClear();
+            }}
+            disabled={isLoading}
+            className={selectClass}
           >
-            <label
-              htmlFor="job-description"
-              className="block font-medium text-slate-700 dark:text-slate-300 mb-2"
-            >
-              AI-Powered Selection
-            </label>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">
-              Paste your job description and AI intelligently selects the most relevant achievements
-              from {totalExperiences}+ experiences
-            </p>
+            <option value="">Choose a role…</option>
+            {roleProfiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : (
+        <>
+          <Field
+            label="job description"
+            htmlFor="job-description"
+            hint={`AI picks the most relevant of my ${totalExperiences}+ achievements. At least ${MIN_JOB_DESCRIPTION_LENGTH} characters.`}
+          >
             <textarea
               id="job-description"
+              name="job-description"
+              autoComplete="off"
+              rows={5}
               value={jobDescription}
               onChange={(e) => {
                 setJobDescription(e.target.value);
-                if (e.target.value.trim()) setSelectedRoleId("");
                 onErrorMessageClear();
               }}
-              placeholder="Paste job description here (minimum 50 characters)..."
-              disabled={isLoading || isDropdownMode}
-              rows={3}
-              autoComplete="off"
-              name="job-description"
-              className="w-full px-4 py-2.5 text-sm bg-aqua-soft border border-[var(--accent-aqua)]/30 rounded-2xl text-slate-900 dark:text-slate-100 placeholder-slate-400 resize-none disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[var(--accent-aqua)] focus:border-transparent"
+              placeholder="Paste job description here…"
+              disabled={isLoading}
+              className={cn(fieldClass, "h-auto resize-none py-2.5 leading-[1.5]")}
             />
-            {/* Provider dropdown - only show when JD has content */}
-            {isJobDescriptionMode && (
-              <div className="mt-2">
-                <select
-                  value={aiProvider}
-                  onChange={(e) => setAiProvider(e.target.value as AIProvider)}
-                  disabled={isLoading}
-                  className="w-full px-4 py-2 text-sm bg-aqua-soft border border-[var(--accent-aqua)]/30 rounded-full text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--accent-aqua)] focus:border-transparent disabled:opacity-50 appearance-none bg-[length:1.5rem] bg-[position:right_0.75rem_center] bg-no-repeat"
-                  style={SELECT_BG_STYLE}
-                >
-                  {[...FALLBACK_ORDER]
-                    .sort((a, b) => {
-                      const aAvail =
-                        modelAvailability.size === 0 ||
-                        modelAvailability.get(a)?.available !== false;
-                      const bAvail =
-                        modelAvailability.size === 0 ||
-                        modelAvailability.get(b)?.available !== false;
-                      if (aAvail !== bAvail) return aAvail ? -1 : 1;
-                      return AI_MODELS[a].label.localeCompare(AI_MODELS[b].label);
-                    })
-                    .map((provider) => {
-                      const availability = modelAvailability.get(provider);
-                      const unavailable = availability && !availability.available;
-                      return (
-                        <option key={provider} value={provider} disabled={!!unavailable}>
-                          {AI_MODELS[provider].label}
-                          {AI_MODELS[provider].cost === "free" ? " ⚡" : " ✨"}
-                          {unavailable && availability.reason ? ` (${availability.reason})` : ""}
-                        </option>
-                      );
-                    })}
-                </select>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right: Role Profiles (Active) */}
-        <div className="relative min-h-[180px]">
-          <div className="absolute top-3 right-3 z-10">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-aqua-soft text-aqua">
-              Rule-Based
-            </span>
-          </div>
-          <div className="h-full flex flex-col bg-aqua-soft/40 border-2 border-[var(--accent-aqua)]/40 rounded-[28px] p-4">
-            <label
-              htmlFor="role-select"
-              className="block font-medium text-slate-700 dark:text-slate-300 mb-2"
-            >
-              Role Profiles
-            </label>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-3 flex-grow">
-              Choose a role and Resumate&apos;s heuristic scoring algorithm instantly curates the
-              most relevant achievements from my {totalExperiences}+ experiences
-            </p>
+          </Field>
+          <Field label="model" htmlFor="ai-model">
             <select
-              id="role-select"
-              name="role-profile"
-              autoComplete="off"
-              value={selectedRoleId}
-              onChange={(e) => {
-                setSelectedRoleId(e.target.value);
-                if (e.target.value) setJobDescription("");
-                onErrorMessageClear();
-              }}
-              disabled={isLoading || isJobDescriptionMode}
-              title={
-                isJobDescriptionMode
-                  ? "Clear job description to use role profiles"
-                  : "Select a role profile"
-              }
-              className="w-full px-4 py-2.5 bg-aqua-soft border border-[var(--accent-aqua)]/30 rounded-full text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--accent-aqua)] focus:border-transparent transition-colors disabled:opacity-50 disabled:cursor-not-allowed appearance-none bg-[length:1.5rem] bg-[position:right_0.75rem_center] bg-no-repeat"
-              style={SELECT_BG_STYLE}
+              id="ai-model"
+              name="ai-model"
+              value={aiProvider}
+              onChange={(e) => setAiProvider(e.target.value as AIProvider)}
+              disabled={isLoading}
+              className={selectClass}
             >
-              <option value="">Choose a role...</option>
-              {roleProfiles.map((profile: RoleProfile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name}
-                </option>
-              ))}
+              {sortedProviders(modelAvailability).map((provider) => {
+                const availability = modelAvailability.get(provider);
+                const unavailable = availability && !availability.available;
+                return (
+                  <option key={provider} value={provider} disabled={!!unavailable}>
+                    {AI_MODELS[provider].label}
+                    {AI_MODELS[provider].cost === "free" ? " · free" : ""}
+                    {unavailable && availability.reason ? ` (${availability.reason})` : ""}
+                  </option>
+                );
+              })}
             </select>
-          </div>
+          </Field>
+        </>
+      )}
+
+      <div className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="email" htmlFor="email">
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Optional"
+              disabled={isLoading}
+              aria-describedby={CONTACT_HINT_ID}
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="linkedin" htmlFor="linkedin">
+            <input
+              type="url"
+              id="linkedin"
+              name="linkedin"
+              autoComplete="url"
+              value={linkedin}
+              onChange={(e) => setLinkedin(e.target.value)}
+              placeholder="Optional"
+              disabled={isLoading}
+              aria-describedby={CONTACT_HINT_ID}
+              className={fieldClass}
+            />
+          </Field>
         </div>
+        <p id={CONTACT_HINT_ID} className="font-sans text-xs leading-[1.4] text-ink-3">
+          I&apos;d love to know who&apos;s interested — contact info is optional
+        </p>
       </div>
-    </>
+    </div>
   );
 }

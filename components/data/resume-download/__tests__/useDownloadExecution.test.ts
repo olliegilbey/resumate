@@ -67,7 +67,8 @@ function makeParams(
     verifiedToken: "ts-token",
     downloadInitiated: false,
     status: "idle",
-    jobDescription: "", // short → heuristic (isAIMode = false)
+    isJobDescriptionMode: false,
+    jobDescription: "",
     aiProvider: "claude-sonnet",
     selectedRoleId: heuristicRoleProfile.id,
     roleProfiles: [heuristicRoleProfile],
@@ -106,6 +107,34 @@ afterEach(() => {
 });
 
 // ---- Tests ---------------------------------------------------------------
+
+describe("useDownloadExecution — mode", () => {
+  it("runs the heuristic path in role mode, however long the job description", async () => {
+    mockRunDownloadPipeline.mockResolvedValueOnce(undefined);
+    renderHook(() =>
+      useDownloadExecution(
+        makeParams({ jobDescription: "x".repeat(200), isJobDescriptionMode: false }),
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(300);
+    expect(mockRunDownloadPipeline).toHaveBeenCalledWith(
+      expect.objectContaining({ isAIMode: false }),
+    );
+  });
+
+  it("runs the AI path in job mode", async () => {
+    mockRunDownloadPipeline.mockResolvedValueOnce(undefined);
+    renderHook(() =>
+      useDownloadExecution(
+        makeParams({ jobDescription: "x".repeat(200), isJobDescriptionMode: true }),
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(300);
+    expect(mockRunDownloadPipeline).toHaveBeenCalledWith(
+      expect.objectContaining({ isAIMode: true }),
+    );
+  });
+});
 
 describe("useDownloadExecution — error taxonomy forwarded to postLogEvent", () => {
   it("sends error_code / error_category / is_retryable on heuristic failure (bullet_selection)", async () => {
