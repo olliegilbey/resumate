@@ -232,7 +232,7 @@ moon.
 
 **Sky.** The top of each page is empty paper: the nav, the label and the
 title. The water begins under the title and runs to the bottom of the page.
-Its top edge is highest on the left, where a crest rises to the foot of the
+Its top edge is highest on the left, where a crest covers the foot of the
 title, and falls away to the right, as the top of the wave does in the print.
 
 **Day and night.** By day the lines are Prussian blue on paper. By night they
@@ -257,10 +257,12 @@ staying flat.
   5px of a line of text (its descenders), at the worst moment of the motion.
   At rest it is about 4px and 0px. Nothing above the baseline of the lowest
   line of text is covered. This is a hard rule and it is tested.
-- **The title stays whole.** The first line rests about 130px under the
-  title, so that its crest has room to rise. At its highest, on the left, a
-  crest may touch the tips of the title's descenders, by 3px at most, and no
-  more. The name must never read as a different word.
+- **The title stands in the water, and stays whole.** The first line rests
+  about 60px under the title. On the left, where the water is highest, a
+  crest covers the foot of the title's first letters, up to 6px above the
+  baseline. The water falls away to the right, so a descender further along
+  the title stays clear. The name must never read as a different word: an
+  earlier prototype covered the "y" of "Gilbey" and it read as "Gilbev".
 - **The cut line is whole.** The first line below a card is the edge of the
   next sheet of paper. It is the strongest line, and it has no gaps.
 - **Cards do not nest.** Fields, buttons and rows sit straight on the card.
@@ -398,8 +400,8 @@ Top to bottom:
 
 1. Sky: nav, mono label (current role and location), the name in display
    size.
-2. The swell: a gap where the lines are at their liveliest. About 195px on
-   desktop, about 96px on phones. The first line rests 130px under the name
+2. The swell: a gap where the lines are at their liveliest. About 140px on
+   desktop, about 96px on phones. The first line rests 60px under the name
    on desktop; on phones this distance and the wave height scale down
    together.
 3. Card, placed to the right, so the swell shows beside it on the left: the
