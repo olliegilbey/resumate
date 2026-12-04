@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // A build with RESUME_DATA_FIXTURE=1 serves the synthetic resume, whatever is in data/.
+  turbopack: process.env.RESUME_DATA_FIXTURE
+    ? { resolveAlias: { "@/data/resume-data.json": "./e2e/fixtures/resume-data.json" } }
+    : undefined,
   // This is required to support PostHog trailing slash API requests
   skipTrailingSlashRedirect: true,
 };

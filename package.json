@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "deadcode": "bun --bun x knip",
     "precommit": "lint-staged",
+    "fixture:gen": "node scripts/e2e/gen-fixture.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:watch": "vitest --watch",

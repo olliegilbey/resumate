@@ -169,6 +169,11 @@ data-validate:
     @echo "✓ Validating resume data..."
     bun scripts/validate-compendium.mjs data/resume-data.json
 
+# Regenerate the synthetic e2e resume fixture
+fixture-gen:
+    @echo "✓ Generating e2e fixture..."
+    bun run fixture:gen
+
 # Validate template file
 data-validate-template:
     @echo "✓ Validating template..."
