@@ -3,19 +3,44 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { ROUTES } from "./routes";
 
-/** Day or night: the two colour modes every route is checked in. */
+/**
+ * Day or night: the two colour modes every route is checked in.
+ *
+ * @example
+ * const mode: Mode = "night";
+ */
 export type Mode = "day" | "night";
 
-/** Known violations: `"<route> <mode>"` to the axe rule ids (or `focus-not-visible`) accepted today. */
+/**
+ * Known violations: `"<route> <mode>"` to the axe rule ids (or `focus-not-visible`) accepted today.
+ *
+ * @example
+ * const known: KnownViolations = { "/resume night": ["color-contrast"] };
+ */
 export type KnownViolations = Record<string, string[]>;
 
-/** True when the run records today's violations instead of asserting against them. */
+/**
+ * True when the run records today's violations instead of asserting against them.
+ *
+ * @example
+ * if (RECORDING) recordPart(project, key, ids);
+ */
 export const RECORDING = process.env.AXE_RECORD === "1";
 
-/** The committed list of violations the site has today. The overhaul empties it. */
+/**
+ * The committed list of violations the site has today. The overhaul empties it.
+ *
+ * @example
+ * readFileSync(KNOWN_FILE, "utf8");
+ */
 export const KNOWN_FILE = join(process.cwd(), "e2e", "baseline", "axe-known.json");
 
-/** Scratch directory (gitignored) where each recording test leaves its own part file. */
+/**
+ * Scratch directory (gitignored) where each recording test leaves its own part file.
+ *
+ * @example
+ * mkdirSync(PARTS_DIR, { recursive: true });
+ */
 export const PARTS_DIR = join(process.cwd(), "test-results", "axe-parts");
 
 /**
@@ -44,7 +69,12 @@ export function loadKnown(): KnownViolations {
   }
 }
 
-/** The projects that run the axe scan; only `desktop` walks the keyboard. */
+/**
+ * The projects that run the axe scan; only `desktop` walks the keyboard.
+ *
+ * @example
+ * AXE_PROJECTS.includes("phone"); // true
+ */
 export const AXE_PROJECTS = ["phone", "desktop"] as const;
 
 /**
@@ -120,7 +150,12 @@ export async function settle(page: Page): Promise<void> {
   });
 }
 
-/** Third-party frames: not ours to fix, so axe skips them. */
+/**
+ * Third-party frames: not ours to fix, so axe skips them.
+ *
+ * @example
+ * THIRD_PARTY_FRAMES.forEach((selector) => axe.exclude(selector));
+ */
 export const THIRD_PARTY_FRAMES = [
   'iframe[src*="youtube-nocookie.com"]',
   'iframe[src*="challenges.cloudflare.com"]',

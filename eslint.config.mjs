@@ -39,7 +39,13 @@ const eslintConfig = defineConfig([
   },
   // Test files: allow any length; ban committed .only.
   {
-    files: ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**/*.ts", "**/__tests__/**/*.tsx"],
+    files: [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/__tests__/**/*.ts",
+      "**/__tests__/**/*.tsx",
+      "e2e/**/*.spec.ts",
+    ],
     rules: {
       "max-lines": "off",
       "no-restricted-syntax": [

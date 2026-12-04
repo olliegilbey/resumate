@@ -77,6 +77,11 @@ const front = createServer((req, res) => {
   });
   req.pipe(forwarded);
 });
+front.on("error", (error) => {
+  console.error(`lighthouse-serve: cannot listen on port ${port}: ${error.message}`);
+  upstream.kill("SIGTERM");
+  process.exit(1);
+});
 front.listen(port);
 
 /** Stop both servers. */

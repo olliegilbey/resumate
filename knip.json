@@ -22,7 +22,7 @@
     "types/wasm.d.ts"
   ],
   "playwright": { "config": "playwright.config.ts", "entry": ["e2e/**/*.spec.ts"] },
-  "ignoreDependencies": ["@eslint/eslintrc", "postcss", "@lhci/cli"],
+  "ignoreDependencies": ["@eslint/eslintrc", "postcss"],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": []
 }

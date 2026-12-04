@@ -404,7 +404,9 @@ Two browser suites guard the site's look and behaviour. They are regression gate
 
 **Fixture.** Both suites build the site with `RESUME_DATA_FIXTURE=1`. The data is a fictional resume in `e2e/fixtures/resume-data.json`. No `data/resume-data.json` and no secrets are needed. Regenerate it with `just fixture-gen`.
 
-**Axe known list.** `e2e/baseline/axe-known.json` holds today's accepted violations. A new violation fails. A fixed one also fails until the list is re-recorded. A record run is all or nothing: run `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`, with both projects. It refuses to write if any part is missing.
+**Axe known list.** `e2e/baseline/axe-known.json` holds today's accepted violations. A violation whose rule id is not on the list fails. A fixed one does not fail; re-record to drop it from the list. A record run is all or nothing: run `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`, with both projects. It refuses to write if any part is missing.
+
+**Build retry.** `scripts/e2e/serve.mjs` retries a failed `next build` once, because Google Fonts downloads can fail transiently.
 
 **Lighthouse baseline.** The numbers live in `docs/perf/baseline-2026-12.md` and as literals at the top of `lighthouserc.cjs`.
 
@@ -576,10 +578,6 @@ pub fn load_resume_data() -> ResumeData
 2. **Performance Benchmarks**
    - PDF generation time tracking
    - WASM load time monitoring
-
-3. **Accessibility Testing**
-   - axe-core for component accessibility
-   - Keyboard navigation tests
 
 ---
 
