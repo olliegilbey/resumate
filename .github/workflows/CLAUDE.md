@@ -29,10 +29,10 @@
 
 `ci.yml` also has `Check (TS)`, `Rust` and `Commitlint`. Two jobs are regression gates until the design overhaul merges. Both run on the fictional fixture, so they need no gist, no secrets and no Rust toolchain.
 
-| Job          | Name       | Runs                                                | Artifact                                          |
-| ------------ | ---------- | --------------------------------------------------- | ------------------------------------------------- |
-| `e2e`        | E2E        | `bunx playwright test` after installing Chromium    | `playwright-report/`, on failure only             |
-| `lighthouse` | Lighthouse | `bunx lhci autorun` with the runner's Google Chrome | `lighthouseci-reports` (`.lighthouseci/`), always |
+| Job          | Name       | Runs                                                                                              | Artifact                                          |
+| ------------ | ---------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `e2e`        | E2E        | `bunx playwright test` (phone, desktop), then the `perf` project alone, after installing Chromium | `playwright-report/`, on failure only             |
+| `lighthouse` | Lighthouse | `bunx lhci autorun` with the runner's Google Chrome                                               | `lighthouseci-reports` (`.lighthouseci/`), always |
 
 Both have a 15 minute timeout. Playwright retries a failed test once in CI. The Playwright browser download is cached by Playwright version.
 

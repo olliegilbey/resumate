@@ -87,6 +87,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Coverage reports
     "coverage/**",
+    // Playwright reports and traces (generated, gitignored)
+    "playwright-report/**",
+    "test-results/**",
     "target/**",
     // Generated types
     "lib/types/generated-*.ts",

@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
     process.env.RESUME_DATA_FIXTURE === "1"
       ? { resolveAlias: { "@/data/resume-data.json": "./e2e/fixtures/resume-data.json" } }
       : undefined,
+  // Always defined, so the build inlines it: an unset NEXT_PUBLIC_ variable stays a
+  // runtime lookup, and the e2e probe in lib/layer-lines would ship as dead code.
+  env: { NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E ?? "" },
   // This is required to support PostHog trailing slash API requests
   skipTrailingSlashRedirect: true,
 };

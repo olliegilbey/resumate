@@ -1,7 +1,10 @@
 /**
  * Builds the site against the fictional fixture, then serves it for Playwright.
  *
- * Usage: `node scripts/e2e/serve.mjs --port 3100`
+ * Usage: `node scripts/e2e/serve.mjs --port 3100 [--no-probe]`
+ *
+ * The build carries the e2e probe (`PROBE_ENV`) unless `--no-probe` is
+ * given, as Lighthouse gives it, so Lighthouse measures the shipped bytes.
  *
  * It always rebuilds, so a run never tests a stale `.next`. It calls
  * `next build` directly, not `bun run build`, so the `prebuild` gist fetch
@@ -11,10 +14,11 @@
  *
  * @example
  * // node scripts/e2e/serve.mjs --port 3100
+ * // node scripts/e2e/serve.mjs --port 3201 --no-probe
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { FIXTURE_ENV } from "./env.mjs";
+import { FIXTURE_ENV, PROBE_ENV } from "./env.mjs";
 
 const flag = process.argv.indexOf("--port");
 const port = flag === -1 ? undefined : process.argv[flag + 1];
@@ -23,7 +27,8 @@ if (!port || !/^\d+$/.test(port)) {
   process.exit(2);
 }
 
-const env = { ...process.env, ...FIXTURE_ENV, RESUME_DATA_FIXTURE: "1" };
+const probe = process.argv.includes("--no-probe") ? {} : PROBE_ENV;
+const env = { ...process.env, ...FIXTURE_ENV, ...probe, RESUME_DATA_FIXTURE: "1" };
 
 /** Run `next build` once. */
 const runBuild = () =>

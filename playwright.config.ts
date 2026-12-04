@@ -9,6 +9,12 @@ const ORIGIN = `http://localhost:${PORT}`;
  *
  * `reuseExistingServer` is always false: a second run must rebuild rather
  * than test whatever already holds the port.
+ *
+ * Timing checks are tagged `@perf` and run only in the `perf` project. They
+ * must run alone, one at a time, so no other test competes for the CPU while
+ * they measure. `just e2e` runs them in a second pass with one worker; CI
+ * runs them as their own step. A bare `bunx playwright test` would run them
+ * beside the rest, so use `just e2e`.
  */
 export default defineConfig({
   testDir: "e2e",
@@ -27,6 +33,7 @@ export default defineConfig({
   projects: [
     {
       name: "phone",
+      grepInvert: /@perf/,
       use: {
         browserName: "chromium",
         viewport: { width: 390, height: 664 },
@@ -36,6 +43,13 @@ export default defineConfig({
     },
     {
       name: "desktop",
+      grepInvert: /@perf/,
+      use: { browserName: "chromium", viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: "perf",
+      grep: /@perf/,
+      fullyParallel: false,
       use: { browserName: "chromium", viewport: { width: 1280, height: 800 } },
     },
   ],

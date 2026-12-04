@@ -1,8 +1,10 @@
 /**
  * Environment shared by every harness that serves the site with fixture data.
  *
- * Test values only; nothing here is secret. Both `scripts/visual/server.mjs`
- * and `scripts/e2e/serve.mjs` spread this into the server's environment.
+ * Test values only; nothing here is secret. `scripts/e2e/serve.mjs` spreads
+ * this into the server's environment for every build, Lighthouse's included,
+ * so it holds nothing that changes the shipped bytes. See {@link PROBE_ENV}
+ * for what Playwright and the visual check add.
  *
  * @example
  * spawn("bunx", ["next", "start"], { env: { ...process.env, ...FIXTURE_ENV } });
@@ -20,3 +22,13 @@ export const FIXTURE_ENV = {
   N8N_WEBHOOK_URL: "",
   N8N_WEBHOOK_SECRET: "",
 };
+
+/**
+ * Builds the e2e probe into the line runtime (`window.__lines`) and opens the
+ * `/dev` pages in a production build. Playwright's build and the visual check
+ * add it; Lighthouse's build does not, so it measures the bytes that ship.
+ *
+ * @example
+ * spawn("bunx", ["next", "build"], { env: { ...process.env, ...FIXTURE_ENV, ...PROBE_ENV } });
+ */
+export const PROBE_ENV = { NEXT_PUBLIC_E2E: "1" };

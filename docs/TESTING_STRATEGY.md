@@ -392,13 +392,14 @@ export async function loadSanitizedResumeData() {
 
 Two browser suites guard the site's look and behaviour. They are regression gates for the design overhaul. Neither runs in pre-commit.
 
-| Command                                      | What it does                                        |
-| -------------------------------------------- | --------------------------------------------------- |
-| `just e2e`                                   | Playwright specs, phone and desktop projects        |
-| `just e2e e2e/smoke.spec.ts --project=phone` | One spec, one project                               |
-| `just lighthouse`                            | Three mobile runs per route, checked against limits |
-| `just fixture-gen`                           | Regenerate the fixture                              |
-| `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`     | Re-record the known axe violations                  |
+| Command                                      | What it does                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `just e2e`                                   | Playwright specs, phone and desktop projects, then a second pass for the `perf` project (the `@perf` timing checks, alone, one at a time) |
+| `just e2e e2e/smoke.spec.ts --project=phone` | One spec, one project                                                                                                                     |
+| `just e2e --project=perf`                    | The timing checks alone                                                                                                                   |
+| `just lighthouse`                            | Three mobile runs per route, checked against limits                                                                                       |
+| `just fixture-gen`                           | Regenerate the fixture                                                                                                                    |
+| `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`     | Re-record the known axe violations                                                                                                        |
 
 **What e2e covers.** Smoke and route checks, navigation, the experience explorer, theme, the resume page and its PDF download, the found-item pages, videos, no-JS rendering, the contact-card flow, and axe checks on each route in both colour modes.
 
