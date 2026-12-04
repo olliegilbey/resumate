@@ -4,6 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { SearchBar } from "../SearchBar";
 
 describe("SearchBar", () => {
+  it("is a text field labelled search", () => {
+    render(<SearchBar value="" onChange={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "search" })).toBeInTheDocument();
+  });
+
   it("should render with default placeholder", () => {
     render(<SearchBar value="" onChange={vi.fn()} />);
     expect(screen.getByPlaceholderText("Search experience...")).toBeInTheDocument();
@@ -12,6 +17,16 @@ describe("SearchBar", () => {
   it("should render with custom placeholder", () => {
     render(<SearchBar value="" onChange={vi.fn()} placeholder="Custom placeholder" />);
     expect(screen.getByPlaceholderText("Custom placeholder")).toBeInTheDocument();
+  });
+
+  it("uses the shared field look", () => {
+    render(<SearchBar value="" onChange={vi.fn()} />);
+    expect(screen.getByRole("textbox")).toHaveClass("rounded-key", "border-rule-2", "bg-sheet");
+  });
+
+  it("draws the shared solid focus outline", () => {
+    render(<SearchBar value="" onChange={vi.fn()} />);
+    expect(screen.getByRole("textbox")).toHaveClass("focus:outline-solid", "focus:outline-2");
   });
 
   it("should display the current value", () => {
@@ -29,7 +44,6 @@ describe("SearchBar", () => {
 
     // user.type triggers onChange for each character typed
     expect(onChange).toHaveBeenCalled();
-    // Check the calls include the right characters
     expect(onChange).toHaveBeenCalledWith("t");
     expect(onChange).toHaveBeenCalledWith("e");
     expect(onChange).toHaveBeenCalledWith("s");
@@ -51,17 +65,18 @@ describe("SearchBar", () => {
     const onChange = vi.fn();
     render(<SearchBar value="some search" onChange={onChange} />);
 
-    const clearButton = screen.getByLabelText("Clear search");
-    await user.click(clearButton);
+    await user.click(screen.getByLabelText("Clear search"));
 
     expect(onChange).toHaveBeenCalledWith("");
   });
 
-  it("should have search icon", () => {
-    const { container } = render(<SearchBar value="" onChange={vi.fn()} />);
-    // lucide-react icons render as SVG with specific class
-    const searchIcon = container.querySelector("svg");
-    expect(searchIcon).toBeInTheDocument();
+  it("returns focus to the field after clearing", async () => {
+    const user = userEvent.setup();
+    render(<SearchBar value="some search" onChange={vi.fn()} />);
+
+    await user.click(screen.getByLabelText("Clear search"));
+
+    expect(screen.getByRole("textbox")).toHaveFocus();
   });
 
   it("should apply custom className", () => {

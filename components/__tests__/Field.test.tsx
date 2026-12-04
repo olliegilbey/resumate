@@ -69,4 +69,18 @@ describe("Field", () => {
     const select = screen.getByLabelText("Role");
     for (const cls of fieldClass.split(" ")) expect(select).toHaveClass(cls);
   });
+
+  it("focus sets an explicit solid outline, so outline-none cannot hide it", () => {
+    // outline-none sets --tw-outline-style: none, and focus:outline-2 alone reads that
+    // variable; the focus state must name its own style.
+    for (const cls of [
+      "outline-none",
+      "focus:outline-solid",
+      "focus:outline-2",
+      "focus:outline-blue",
+    ]) {
+      expect(fieldClass.split(" ")).toContain(cls);
+      expect(selectClass.split(" ")).toContain(cls);
+    }
+  });
 });
