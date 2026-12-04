@@ -43,7 +43,7 @@ function dateRange(start: string, end?: string | null): string {
  * byPriority(company)[0]; // the company's top bullet
  */
 function byPriority(company: Company): BulletPoint[] {
-  return company.children.flatMap((p) => p.children).sort((a, b) => b.priority - a.priority);
+  return company.children.flatMap((p) => p.children).toSorted((a, b) => b.priority - a.priority);
 }
 
 /**

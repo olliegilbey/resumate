@@ -71,17 +71,35 @@ describe("DataExplorer", () => {
   it('shows "n of m shown" only when a search or filter is active', async () => {
     const user = userEvent.setup();
     render(<DataExplorer data={big} />);
-    expect(screen.queryByText(/ of 120 shown/)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(/ of 120 shown/)).toEqual([]);
 
     await user.type(searchBox(), "dashboard");
-    expect(screen.getByText("3 of 120 shown")).toHaveClass("font-mono");
+    // The visible line; the live region (sr-only) carries the same words.
+    const shown = screen.getAllByText("3 of 120 shown");
+    expect(shown.find((el) => !el.classList.contains("sr-only"))).toHaveClass("font-mono");
     expect(screen.getAllByTestId("bullet")).toHaveLength(3);
 
     await user.clear(searchBox());
-    expect(screen.queryByText(/ of 120 shown/)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(/ of 120 shown/)).toEqual([]);
 
     await user.click(tagBox("roadmap"));
-    expect(screen.getByText("8 of 120 shown")).toBeInTheDocument();
+    expect(screen.getAllByText("8 of 120 shown")).toHaveLength(2);
+  });
+
+  it("keeps one live status region mounted, empty until a search or filter is on", async () => {
+    const user = userEvent.setup();
+    render(<DataExplorer data={big} />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveClass("sr-only");
+    expect(status).toHaveTextContent(/^$/);
+
+    await user.click(tagBox("roadmap"));
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("8 of 120 shown");
+
+    await user.click(tagBox("roadmap"));
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent(/^$/);
   });
 
   it('the Filter key reads "Filter (2)" with two tags active', async () => {

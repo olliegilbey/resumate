@@ -74,7 +74,10 @@ test("from 1024px the filter card keeps its place while the companies scroll", a
     .filter({ has: page.getByRole("heading", { name: "filter by tag" }) });
   await page.mouse.wheel(0, 4000);
   await expect.poll(async () => (await card.boundingBox())?.y).toBeCloseTo(24, 0);
-  const box = await card.boundingBox();
-  // The whole card fits on screen: nothing hides below the fold while it floats.
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()!.height);
+  // At 1280x800 all 20 tags fit: the card's own scroll (its max-height guard) is not in use.
+  const { scrollHeight, clientHeight } = await card.evaluate((el) => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+  }));
+  expect(scrollHeight).toBeLessThanOrEqual(clientHeight);
 });

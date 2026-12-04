@@ -46,6 +46,15 @@ describe("BulletRow", () => {
     expect(screen.getByText("data modeling")).toBeInTheDocument();
   });
 
+  it("lets a long tag wrap inside the 132px column", () => {
+    render(
+      <BulletRow bullet={{ ...bullet, tags: ["developer-relations"] }} onTagClick={vi.fn()} />,
+    );
+    const tag = screen.getByText("developer relations");
+    expect(tag).toHaveClass("whitespace-normal", "h-auto", "before:shrink-0");
+    expect(tag).not.toHaveClass("whitespace-nowrap", "h-6");
+  });
+
   it("has no priority stars and no priority label", () => {
     const { container } = render(<BulletRow bullet={bullet} onTagClick={vi.fn()} />);
     expect(container.textContent).not.toContain("★");

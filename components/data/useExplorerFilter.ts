@@ -138,6 +138,7 @@ export function useExplorerFilter(data: ResumeData): ExplorerFilter {
   // Track tag filter changes with a 1s debounce.
   useEffect(() => {
     if (isInitialMount.current) {
+      // eslint-disable-next-line functional/immutable-data -- a React ref is mutable by design
       isInitialMount.current = false;
       return;
     }
@@ -145,6 +146,7 @@ export function useExplorerFilter(data: ResumeData): ExplorerFilter {
     // An empty selection is the reader resetting: not tracked.
     if (selected.length === 0) return;
 
+    // eslint-disable-next-line functional/immutable-data -- a React ref is mutable by design
     debounceTimerRef.current = setTimeout(() => {
       trackEvent("tag_filter_changed", {
         tags: [...selected],

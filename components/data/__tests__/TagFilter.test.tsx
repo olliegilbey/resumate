@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TagFilter } from "../TagFilter";
@@ -135,6 +135,38 @@ describe("TagFilter", () => {
     expect(onTagToggle).not.toHaveBeenCalled();
   });
 
+  it("moves focus to the first checkbox after Clear, when the rows show", async () => {
+    const user = userEvent.setup();
+    renderFilter(["leadership"]);
+    await user.click(screen.getByRole("button", { name: /^clear$/i }));
+    expect(screen.getAllByRole("checkbox")[0]).toHaveFocus();
+  });
+
+  describe("with the rows collapsed (below 1024px)", () => {
+    // jsdom has no Tailwind: give `hidden` its meaning so the rows read as collapsed.
+    const style = document.createElement("style");
+    style.textContent = ".hidden { display: none; }";
+    afterEach(() => style.remove());
+
+    it("moves focus to the Filter key after Clear", async () => {
+      document.head.appendChild(style);
+      const user = userEvent.setup();
+      renderFilter(["leadership"]);
+      await user.click(screen.getByRole("button", { name: /^clear$/i }));
+      expect(screen.getByRole("button", { name: /^Filter/ })).toHaveFocus();
+    });
+  });
+
+  it("lets a long tag wrap inside its row instead of overflowing", () => {
+    renderFilter([], {
+      bullets: [{ ...mockBullets[0]!, tags: ["developer-relations"] }],
+      allTags: ["developer-relations"],
+    });
+    const tag = screen.getByText("developer relations");
+    expect(tag).toHaveClass("whitespace-normal", "h-auto", "before:shrink-0");
+    expect(tag).not.toHaveClass("whitespace-nowrap", "h-6");
+  });
+
   it("should preserve tag order from allTags prop", () => {
     renderFilter([], { allTags: ["machine-learning", "blockchain", "leadership"] });
 
@@ -173,9 +205,13 @@ describe("TagFilter", () => {
       expect(key).toHaveAttribute("aria-expanded", "false");
     });
 
-    it("is a secondary key hidden from 1024px", () => {
+    it("is a large secondary key (phones use lg) hidden from 1024px", () => {
       renderFilter();
-      expect(screen.getByRole("button", { name: "Filter" })).toHaveClass("lg:hidden", "bg-sheet");
+      expect(screen.getByRole("button", { name: "Filter" })).toHaveClass(
+        "lg:hidden",
+        "bg-sheet",
+        "h-12",
+      );
     });
   });
 

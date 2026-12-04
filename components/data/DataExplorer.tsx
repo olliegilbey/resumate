@@ -42,7 +42,8 @@ const COLUMNS = "lg:grid lg:grid-cols-[328px_minmax(0,1fr)] lg:px-[max(0px,calc(
 /**
  * The explorer page: the `Page` frame with the search in the sky, the tag
  * filter card (floating beside the list from 1024px), an "n of m shown" card
- * while a search or filter is on, then one {@link CompanyCard} per matching
+ * while a search or filter is on (with an always-mounted live region that
+ * announces the same count), then one {@link CompanyCard} per matching
  * company, or a "No results found" card.
  *
  * @example
@@ -53,6 +54,7 @@ export function DataExplorer({ data }: DataExplorerProps) {
   const view = useExplorerFilter(data);
   const allTags = useMemo(() => getSortedTags(data), [data]);
   const filtering = view.query !== "" || view.selected.length > 0;
+  const count = `${view.shown} of ${view.total} shown`;
 
   return (
     <Page
@@ -86,11 +88,13 @@ export function DataExplorer({ data }: DataExplorerProps) {
           </Card>
         </div>
         <div>
+          {/* Mounted from the start, so screen readers announce each change, clearing included. */}
+          <p role="status" className="sr-only">
+            {filtering ? count : ""}
+          </p>
           {filtering && (
             <Card width={200} at={0} over={5} as="div">
-              <p role="status" className="font-mono text-[11.5px] leading-[1.4] text-ink-2">
-                {`${view.shown} of ${view.total} shown`}
-              </p>
+              <p className="font-mono text-[11.5px] leading-[1.4] text-ink-2">{count}</p>
             </Card>
           )}
           {view.companies.length === 0 ? (

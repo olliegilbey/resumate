@@ -6,7 +6,8 @@
 import type { BulletPoint, Tag as TagName } from "@/types/resume";
 import { Tag } from "@/components/ui/Tag";
 import { TextLink } from "@/components/ui/TextLink";
-import { parseMarkdownLinks } from "@/lib/utils";
+import { cn, parseMarkdownLinks } from "@/lib/utils";
+import { WRAP_TAG } from "./wrapTag";
 
 /**
  * Props for {@link BulletRow}.
@@ -74,16 +75,19 @@ export function BulletRow({ bullet, onTagClick, selected = [] }: BulletRowProps)
               tabIndex={-1}
               aria-pressed={active}
               onClick={() => onTagClick(tag)}
-              className="group cursor-pointer rounded-key"
+              className="group cursor-pointer rounded-key text-left"
             >
               <Tag
                 tag={tag}
                 active={active}
-                className={active ? undefined : "group-hover:border-rule-2 group-hover:text-ink"}
+                className={cn(
+                  WRAP_TAG,
+                  !active && "group-hover:border-rule-2 group-hover:text-ink",
+                )}
               />
             </button>
           ) : (
-            <Tag key={tag} tag={tag} active={active} />
+            <Tag key={tag} tag={tag} active={active} className={WRAP_TAG} />
           );
         })}
       </div>
