@@ -14,7 +14,7 @@
  */
 
 import { useCallback, useState } from "react";
-import { Mail, MessageCircle } from "lucide-react";
+import { Loader2, Mail, MessageCircle } from "lucide-react";
 import { Turnstile } from "@marsidev/react-turnstile";
 
 import { useTheme } from "@/contexts/ThemeContext";
@@ -51,6 +51,22 @@ const pillOutline = cn(
   "border border-[var(--found-rule-strong)] text-[var(--found-ink)]",
   "hover:border-[var(--found-ink)]",
 );
+
+/** Dimmed, non-interactive look for a pill that is still waiting on Turnstile. */
+const pillLoading = "pointer-events-none opacity-60";
+
+/**
+ * Small spinner shown inside a pill while verification runs.
+ */
+function Spinner() {
+  return (
+    <Loader2
+      data-testid="found-spinner"
+      className="h-4 w-4 animate-spin motion-reduce:animate-none"
+      aria-hidden="true"
+    />
+  );
+}
 
 /**
  * Check the API reply really is a set of links before trusting it.
@@ -168,10 +184,18 @@ export function FoundPanel({ item, siteKey, emailDomain }: FoundPanelProps) {
 
   return (
     <div>
-      {/* Placeholder pills hold the layout so nothing jumps when links arrive. */}
-      <div className="flex flex-col gap-3 sm:flex-row" aria-hidden="true">
-        <span className={cn(pillBase, pillSolid, "animate-pulse opacity-40")} />
-        <span className={cn(pillBase, pillOutline, "animate-pulse opacity-60")} />
+      {/* Same pills, same labels, disabled: the finder sees what is coming and
+          nothing jumps when the links arrive. The spinner sits where the
+          channel icon will be. */}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button type="button" disabled className={cn(pillBase, pillSolid, pillLoading)}>
+          <Spinner />
+          Message me on WhatsApp
+        </button>
+        <button type="button" disabled className={cn(pillBase, pillOutline, pillLoading)}>
+          <Spinner />
+          Email me
+        </button>
       </div>
       <p role="status" className="mt-4 text-sm text-[var(--found-ink-soft)]">
         Checking you are a person. One moment.

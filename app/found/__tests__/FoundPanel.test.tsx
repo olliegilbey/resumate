@@ -53,6 +53,17 @@ describe("FoundPanel", () => {
     expect(screen.queryByRole("link", { name: /email/i })).not.toBeInTheDocument();
   });
 
+  it("labels the buttons and spins while verification runs, so they do not look broken", () => {
+    mockApi({ ok: true, body: LINKS });
+    renderPanel();
+
+    const whatsapp = screen.getByRole("button", { name: /message me on whatsapp/i });
+    const email = screen.getByRole("button", { name: /email me/i });
+    expect(whatsapp).toBeDisabled();
+    expect(email).toBeDisabled();
+    expect(screen.getAllByTestId("found-spinner")).toHaveLength(2);
+  });
+
   it("trades the Turnstile token and item for links, then shows them", async () => {
     const fetchMock = mockApi({ ok: true, body: LINKS });
     renderPanel("jacket");
