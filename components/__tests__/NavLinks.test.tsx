@@ -48,6 +48,23 @@ describe("NavLinks", () => {
     expect(link).toHaveClass("hand-mark", "hand-nav", "nav-on");
   });
 
+  it("marks only experience on /resume/view, not resume", () => {
+    pathname.value = "/resume/view";
+    render(<NavLinks />);
+    expect(screen.getByRole("link", { name: "experience" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "resume" })).not.toHaveAttribute("aria-current");
+    expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("marks nothing on an unrelated path", () => {
+    pathname.value = "/found/jacket";
+    render(<NavLinks />);
+    expect(document.querySelector('[aria-current="page"]')).toBeNull();
+  });
+
   it("marks no link on the home page", () => {
     render(<NavLinks />);
     expect(document.querySelector('[aria-current="page"]')).toBeNull();
