@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { IntentLink } from "./IntentLink";
 
 /** The nav's text links, in order. Lower-case on purpose: they are mono labels. */
 const LINKS = [
@@ -30,7 +30,7 @@ export function NavLinks() {
       {LINKS.map(({ href, label }) => {
         const current = pathname === href;
         return (
-          <Link
+          <IntentLink
             key={href}
             href={href}
             aria-current={current ? "page" : undefined}
@@ -40,7 +40,7 @@ export function NavLinks() {
             )}
           >
             {label}
-          </Link>
+          </IntentLink>
         );
       })}
     </div>

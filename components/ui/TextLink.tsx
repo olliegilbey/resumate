@@ -9,9 +9,9 @@
  *
  * @module components/ui/TextLink
  */
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { IntentLink } from "./IntentLink";
 
 /** Props for {@link TextLink}. */
 export interface TextLinkProps {
@@ -71,8 +71,8 @@ export function TextLink({ href, external, wrap, className, children }: TextLink
     );
   }
   return (
-    <Link href={href} className={classes}>
+    <IntentLink href={href} className={classes}>
       {children}
-    </Link>
+    </IntentLink>
   );
 }

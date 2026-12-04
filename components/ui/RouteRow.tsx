@@ -8,7 +8,7 @@
  *
  * @module components/ui/RouteRow
  */
-import Link from "next/link";
+import { IntentLink } from "./IntentLink";
 
 /**
  * Props for {@link RouteRow}.
@@ -53,8 +53,8 @@ export function RouteRow({ href, title, description, external }: RouteRowProps) 
       {inner}
     </a>
   ) : (
-    <Link href={href} className={ROW}>
+    <IntentLink href={href} className={ROW}>
       {inner}
-    </Link>
+    </IntentLink>
   );
 }
