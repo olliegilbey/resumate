@@ -4,7 +4,8 @@
 **Branch:** `og/design-system-overhaul`
 **Status:** Draft, awaiting approval
 **Visual reference:** [`2026-12-04-design-system-overhaul-reference.html`](./2026-12-04-design-system-overhaul-reference.html)
-(open it in a browser; it holds the exact CSS, the wave geometry and a home mock)
+(open it in a browser; it holds the component CSS and a working prototype of
+the layer lines)
 
 ---
 
@@ -40,7 +41,7 @@ action.
 2. Kanagawa colour, kept: Lotus by day, Wave by night.
 3. Day and night are a quiet metaphor, not just a colour swap.
 4. Every element earns its place. It tells the reader something or lets them
-   do something. The only decoration is the hero wave and the seal.
+   do something. The only decoration is the layer lines and the seal.
 5. Measurably fast, with budgets enforced in CI by Lighthouse.
 6. End-to-end tested with Playwright.
 
@@ -60,30 +61,39 @@ These would make the work a failure even if it shipped:
   metadata, ornamental ticks, unexplained statistics).
 - It is slower than today, or fonts cause layout shift.
 - Motion that the reader has to wait for.
+- Lines that cover, or compete with, anything the reader needs to read.
 
 ---
 
 ## Approaches considered
 
-| Approach                  | What it is                                                              | Verdict                                                                           |
-| ------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **Proof** (chosen)        | Paper and ink from Kanagawa, serif display, one blue, a layer-line wave | Chosen by Ollie. It borrows launch-page restraint and is specific to him.         |
-| OpenAI-style monochrome   | One sans, pills, grey scale, colour only in charts                      | Clean, but it could be anyone's site. Loses Kanagawa.                             |
-| Anthropic-style editorial | Serif body text on warm paper, article layout throughout                | Reads well as an article. The explorer and compile pages are tools, not articles. |
+| Approach                  | What it is                                                        | Verdict                                                                           |
+| ------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **Proof** (chosen)        | Paper and ink from Kanagawa, serif display, one blue, layer lines | Chosen by Ollie. It borrows launch-page restraint and is specific to him.         |
+| OpenAI-style monochrome   | One sans, pills, grey scale, colour only in charts                | Clean, but it could be anyone's site. Loses Kanagawa.                             |
+| Anthropic-style editorial | Serif body text on warm paper, article layout throughout          | Reads well as an article. The explorer and compile pages are tools, not articles. |
 
 ---
 
 ## Decisions made by Ollie
 
-| Decision     | Choice                                                                                          |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| Direction    | Proof                                                                                           |
-| Display face | Ledger                                                                                          |
-| Hero         | A layer-line wave, shaped like the Great Wave: tall on the left, calm. "Surfing, not a storm."  |
-| Modes        | Day and night, felt subtly. The gold-on-black Kanagawa print is the reference for night.        |
-| Density      | Fewer elements. Each inclusion must have a purpose.                                             |
-| Figures      | Headline statistics are out unless they make perfect sense to the reader. They are out for now. |
-| Performance  | As fast as we can make it, tested with Playwright and Lighthouse.                               |
+| Decision     | Choice                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Direction    | Proof                                                                                                                                                               |
+| Display face | Ledger                                                                                                                                                              |
+| Layer lines  | Lines run down every page, from the foot of the hero to the bottom. Above them is empty "sky". Simple left-to-right curves, more active on the left.                |
+| Kanagawa     | A mood, never a picture. No curling wave, no Fuji, no sun or moon. "Surfing, not a storm."                                                                          |
+| Line style   | Drawn by hand: pencil, or a wood print. One rule draws every line on the page.                                                                                      |
+| Coverage     | A line rises to touch the lowest thing on a card and covers a little of it. Going slightly over the bottom of a button is wanted.                                   |
+| Current page | The current page in the nav is marked with a hand-drawn line.                                                                                                       |
+| Links        | Not blue underlined text. Restyled so they sit well everywhere, by day and by night.                                                                                |
+| Depth        | The page is stacked paper. Every block is a bordered card that stands in the lines. The lines below pass in front of its foot. Scrolling shows a little more of it. |
+| Placement    | Cards sit at different places across the page, almost at random, like the boats in the print.                                                                       |
+| Motion       | The lines move together as one slow wave. Tastefully subtle. Nothing is made unreadable.                                                                            |
+| Modes        | Day and night, felt subtly. The gold-on-black Kanagawa print is the reference for night.                                                                            |
+| Density      | Fewer elements. Each inclusion must have a purpose.                                                                                                                 |
+| Figures      | Headline statistics are out unless they make perfect sense to the reader. They are out for now.                                                                     |
+| Performance  | As fast as we can make it, tested with Playwright and Lighthouse.                                                                                                   |
 
 ---
 
@@ -94,23 +104,22 @@ These would make the work a failure even if it shipped:
 Day is the default look. Night applies under `:root.dark`, which keeps the
 current `ThemeContext` and Tailwind `dark:` mechanism.
 
-| Token       | Day       | Night     | Kanagawa source (day / night)    | Use                                    |
-| ----------- | --------- | --------- | -------------------------------- | -------------------------------------- |
-| `paper`     | `#F4F0E4` | `#16161D` | lotusWhite, lightened / sumiInk0 | Page background                        |
-| `sheet`     | `#FBF8EF` | `#1F1F28` | lighter paper / sumiInk3         | Fields, grouped controls, modals       |
-| `well`      | `#EAE5D5` | `#101015` | darker paper / darker ink        | Quiet-button hover, pressed tags       |
-| `ink`       | `#1F1F28` | `#DCD7BA` | sumiInk3 / fujiWhite             | Text                                   |
-| `ink-2`     | `#545464` | `#B1AC95` | lotusInk1 / fujiWhite, dimmed    | Secondary text                         |
-| `ink-3`     | `#6B685C` | `#8D8976` | lotusGray2 / fujiGray, lifted    | Labels, placeholders                   |
-| `rule`      | ink 14%   | ink 14%   |                                  | Hairlines                              |
-| `rule-2`    | ink 42%   | ink 42%   |                                  | Field borders, key edges               |
-| `blue`      | `#4D699B` | `#7E9CD8` | lotusBlue4 / crystalBlue         | Links, focus, selection. Nothing else  |
-| `blue-wash` | `#C7D7E0` | `#223249` | lotusBlue1 / waveBlue1           | Selected tag fill, text selection      |
-| `seal`      | `#C84053` | `#E46876` | lotusRed / waveRed               | The monogram only                      |
-| `red`       | `#B5384A` | `#E46876` | lotusRed, darkened / waveRed     | Error text and borders only            |
-| `orange`    | `#CC6D00` | `#FFA066` | lotusOrange / surimiOrange       | Warnings (retry, rate limit)           |
-| `wave`      | `#4D699B` | `#C0A36E` | lotusBlue4 / boatYellow2         | Hero wave lines                        |
-| `sunmoon`   | `#DE9800` | `#DCD7BA` | lotusYellow3 / fujiWhite         | Hero sun (day), moon and stars (night) |
+| Token       | Day       | Night     | Kanagawa source (day / night)    | Use                               |
+| ----------- | --------- | --------- | -------------------------------- | --------------------------------- |
+| `paper`     | `#F4F0E4` | `#16161D` | lotusWhite, lightened / sumiInk0 | Page background                   |
+| `sheet`     | `#FBF8EF` | `#1F1F28` | lighter paper / sumiInk3         | Cards, fields, modals             |
+| `well`      | `#EAE5D5` | `#101015` | darker paper / darker ink        | Quiet-button hover, pressed tags  |
+| `ink`       | `#1F1F28` | `#DCD7BA` | sumiInk3 / fujiWhite             | Text                              |
+| `ink-2`     | `#545464` | `#B1AC95` | lotusInk1 / fujiWhite, dimmed    | Secondary text                    |
+| `ink-3`     | `#6B685C` | `#8D8976` | lotusGray2 / fujiGray, lifted    | Labels, placeholders              |
+| `rule`      | ink 14%   | ink 14%   |                                  | Hairlines                         |
+| `rule-2`    | ink 42%   | ink 42%   |                                  | Field borders, key edges          |
+| `blue`      | `#4D699B` | `#7E9CD8` | lotusBlue4 / crystalBlue         | Focus, selection. Nothing else    |
+| `blue-wash` | `#C7D7E0` | `#223249` | lotusBlue1 / waveBlue1           | Selected tag fill, text selection |
+| `seal`      | `#C84053` | `#E46876` | lotusRed / waveRed               | The monogram only                 |
+| `red`       | `#B5384A` | `#E46876` | lotusRed, darkened / waveRed     | Error text and borders only       |
+| `orange`    | `#CC6D00` | `#FFA066` | lotusOrange / surimiOrange       | Warnings (retry, rate limit)      |
+| `wave`      | `#4D699B` | `#C0A36E` | lotusBlue4 / boatYellow2         | Everything drawn by hand          |
 
 Tag hues, six instead of today's twenty. Each has a strong tone (the 6px tick)
 and a wash (the fill when the tag is an active filter):
@@ -132,7 +141,9 @@ Contrast (WCAG 2.x, measured):
 
 Rules for colour:
 
-- Blue means "you can act here". Do not use it for decoration.
+- Blue marks focus and what is selected. Do not use it for decoration.
+- The `wave` colour is for marks drawn by hand: the layer lines, link
+  underlines and the current-page mark. Blue by day, gold by night.
 - The seal red appears once per page, in the monogram.
 - No gradients, no translucency, no `backdrop-filter`.
 
@@ -160,19 +171,22 @@ instead.
 - Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96.
 - Page max width 1200px. Reading column 680px. Side padding 20px on phones,
   44px from 768px.
-- Two corner radii. `0` for sheets, rows and modals. `3px` for anything you
+- Two corner radii. `0` for cards, rows and modals. `3px` for anything you
   press or type into (buttons, fields, tags, checkboxes). The seal is 2px.
 - No shadows, with one exception: a modal gets a single soft shadow so it
   reads as above the page.
-- Hairlines (`rule`) separate things. Cards with gaps between them are gone.
+- Every block below the hero is a card (see Layer lines). Inside a card,
+  hairlines (`rule`) separate rows. Cards do not nest.
 
 ### Motion
 
 - State changes: 150ms ease-out on colour.
 - Key press: 60ms on transform and edge.
 - Progress lines fill as stages complete.
-- Nothing animates on load or on scroll. The wave is still.
-- `prefers-reduced-motion` removes the key travel and the fill animation.
+- The layer lines move as one slow wave, and settle as they scroll into
+  view (see Layer lines). Nothing else animates on load or on scroll.
+- `prefers-reduced-motion` removes the key travel and the fill animation,
+  and holds the lines still.
 
 ---
 
@@ -185,19 +199,19 @@ does: CVA variants, `cn()`, TSDoc with `@example`.
 | ----------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Seal              | Identity. Links home. Also the favicon. | 28px square, `seal` fill, initials in Ledger 14px. Replaces `Monogram`.                                                                                                                                                                                                           |
 | Button            | Actions                                 | Variants: `primary` (ink fill), `secondary` (sheet fill, `rule-2` border), `quiet` (no fill). Sizes: `md` 40px, `lg` 48px. A 2px bottom edge; on press the button moves down 2px and the edge closes. Focus: 2px blue outline, 3px offset. One primary per view. Phones use `lg`. |
-| Link              | Navigation in text                      | Blue, 1px underline, 3px offset. Hover turns to ink. External links get a mono `↗`.                                                                                                                                                                                               |
+| Link              | Navigation in text                      | Ink text, Geist 500, with a hand-drawn underline in `wave`. Hover: the underline turns to ink. External links get a mono `↗`. Same in text, in cards and beside buttons.                                                                                                          |
 | Field             | Input, select, textarea                 | 40px tall, 3px radius, `rule-2` border, `sheet` fill, mono label above. Focus: blue border and 2px blue outline. Error: `red` border and a `red` hint below.                                                                                                                      |
 | Checkbox          | Binary options                          | 16px, 3px radius. Checked: blue fill.                                                                                                                                                                                                                                             |
 | Segmented control | Pick one of two or three                | Cells share a hairline. Selected cell is ink fill.                                                                                                                                                                                                                                |
 | Tag               | Label a bullet, filter the explorer     | 24px tall, mono 11.5px, 6px colour tick, `rule` border, no fill. Active filter: wash fill and tone border. Replaces `Badge` and the 20-colour system.                                                                                                                             |
-| Sheet             | Group controls that belong together     | `sheet` fill, `rule` border, square. One variant. Replaces `GlassPanel`.                                                                                                                                                                                                          |
-| Modal             | Turnstile and download flows            | A sheet on an ink 40% overlay. No blur.                                                                                                                                                                                                                                           |
-| Nav               | Site navigation                         | 52px strip, `paper` fill, hairline below. Seal, name (hidden on phones), mono text links, day/night toggle. Active link has a 1px ink underline. No icons for links.                                                                                                              |
-| Route row         | Home page links to the main sections    | Serif title, one line of sans description, arrow. Rows share hairlines.                                                                                                                                                                                                           |
+| Card              | Hold one block of content               | `sheet` fill, `rule` border, square. Padding 24px (16px on phones), 18px at the bottom. One variant. Takes a width and a placement (see Layer lines). Replaces `GlassPanel`.                                                                                                      |
+| Modal             | Turnstile and download flows            | A card on an ink 40% overlay. No blur.                                                                                                                                                                                                                                            |
+| Nav               | Site navigation                         | 52px strip, `paper` fill, hairline below. Seal, name (hidden on phones), mono text links, day/night toggle. The current page has a hand-drawn underline in `wave`. No icons for links.                                                                                            |
+| Route row         | Home page links to the main sections    | Serif title, one line of sans description, arrow. Rows share hairlines, inside one card.                                                                                                                                                                                          |
 | Company header    | Start of a company in the explorer      | Serif H2, mono role, dot leader, mono dates and place. 1px ink rule below.                                                                                                                                                                                                        |
 | Bullet row        | One achievement                         | Two columns from 640px: tags (132px) and text. Stacked on phones, text first. Hairline between rows. Replaces `BulletCard`.                                                                                                                                                       |
 | Progress          | Show the stage of a download            | One short line per real stage, stacked bottom-up, filling blue as stages complete, beside the current stage label and "step n of m". Replaces the icon step list.                                                                                                                 |
-| Footer            | Company details                         | One line, 11.5px, `ink-3`, left-aligned to the page grid. Text unchanged.                                                                                                                                                                                                         |
+| Footer            | Company details                         | One line, 11.5px, `ink-3`, in the last card on the page. Text unchanged.                                                                                                                                                                                                          |
 | Day/night toggle  | Switch mode                             | Quiet icon button. Sun by day, moon by night. `aria-label` "Switch to night" / "Switch to day".                                                                                                                                                                                   |
 
 Removed: `GlassPanel`, `IconBadge`, `Monogram`, the glass `Button` layers,
@@ -206,90 +220,190 @@ Removed: `GlassPanel`, `IconBadge`, `Monogram`, the glass `Button` layers,
 
 ---
 
-## The wave
+## Layer lines
 
-The one illustration on the site. It appears on the home hero only.
+The one illustration on the site. It is on every page.
 
-**What it is.** Four overlapping silhouettes, each filled with horizontal
-lines, like a 3D print seen layer by layer. Back to front: a far peak, a far
-swell, the wave, a near swell. The wave is tall on the left with one clean
-curl. Eight dots of spray fall from the lip. The far peak sits in the trough,
-as Fuji does in the print.
+**What it is.** Thin lines run left to right across the page, one below the
+other, like the layers of a 3D print or the lines of a wood engraving. They
+are livelier on the left and calm on the right, as in the Great Wave. That is
+all we take from the print. There is no curling wave, no Fuji, no sun and no
+moon.
 
-**Day and night.** By day the lines are Prussian blue and a sun of orange
-lines hangs above the peak. By night the lines are old gold, the sun becomes
-a crescent moon, and nine small square stars appear. Same geometry in both.
+**Sky.** The top of each page is empty paper: the nav, the label and the
+title. The first line sits at the foot of the title. From there the lines run
+to the bottom of the page.
 
-**Composition.** The name is the print's title cartouche: top-left. The back
-of the wave rises under the name and the crest curls beside it. The wave must
-never pass behind the name. On phones the wave sits below the buttons and is
-cropped to show the crest, the peak and the sun or moon.
+**Day and night.** By day the lines are Prussian blue on paper. By night they
+are old gold on ink, like the gold-on-black print. The geometry is the same.
+This is how the two modes feel like day and night without a picture of either.
 
-**How it is built.**
+### Cards stand in the lines
 
-- A pure function returns the SVG markup. It runs on the server. The SVG is
-  inlined in the HTML. No client JavaScript, no image request.
-- Line spacing grows toward the top of each silhouette (about 3.4px at the
-  waterline to 8.5px at the crest), so the wave is darker low down.
-- Lines are 1px with `vector-effect: non-scaling-stroke`. Each silhouette has
-  a 1.25px outline on its top edge.
-- Colours come from the `wave` and `sunmoon` tokens, so the mode switch needs
-  no re-render. Sun and moon are both in the markup; CSS shows one.
-- Shapes extend to x=2400 in a 300-unit-tall viewBox, anchored bottom-left
-  (`xMinYMax slice`), so wide screens show more calm sea, not a bigger wave.
-- It is decorative: `aria-hidden="true"`.
+The page is a stack of paper. Each block of content is a card. A card sits in
+front of the lines behind it. The lines that start below it pass in front of
+its foot. So every card stands in the water, and the page has depth while
+staying flat.
 
-The exact paths, hatch function, spray and star positions are in the
-reference HTML (`MAIN_TOP`, `FAR`, `NEAR`, `LAYERS`, `SPRAY`, `STARS`). Port
-them as they are, then tune by eye.
+- **Every block below the sky is a card:** `sheet` fill, `rule` border,
+  square. A block with no border reads as a hole cut in the lines, so there
+  are none.
+- **A line touches the lowest thing on the card.** The first line below a
+  card rests 8px under the card's lowest element. Its crests rise to touch
+  that element and cover a little of it. The card's own bottom edge is always
+  under the line, so the card has no visible bottom.
+- **How much may be covered.** At most 10px of a button or field, and at most
+  5px of a line of text (its descenders), at the worst moment of the motion.
+  At rest it is about 4px and 0px. Nothing above the baseline of the lowest
+  line of text is covered. This is a hard rule and it is tested.
+- **The title tucks in.** Under the title the lines may rise to its baseline.
+- **The cut line is whole.** The first line below a card is the edge of the
+  next sheet of paper. It is the strongest line, and it has no gaps.
+- **Cards do not nest.** Fields, buttons and rows sit straight on the card.
+- Cards are 48 to 64px apart, so lines show between them.
+
+### Placement
+
+Cards are not stacked down one edge. Each sits at its own place across the
+page, like the boats in the print.
+
+- Each card has a width, set by its content (never wider than the 680px
+  reading column, except the explorer's company cards), and a placement from
+  0 (left of the page grid) to 1 (right).
+- Placements are chosen by hand for each page and fixed in the code. They are
+  not random at run time, so the page is the same on every load.
+- Two neighbours never share a placement. Avoid a regular left-right zigzag.
+- The title stays top-left on every page.
+- Below 768px, cards take the full width and placement is ignored.
+
+### One rule for every line
+
+Every line comes from the same function of its place on the page. The
+reference prototype has the working code (`layout()` and `draw()`); port it,
+then tune by eye.
+
+- **Energy.** A single curve sets how lively a line is. It rises quickly
+  under the title, peaks in the gap between the title and the first card,
+  and fades with depth. Energy sets a line's height (16px when calm, up to
+  about 62px at the peak), the spacing to the next line (25px when calm, 9px
+  at the peak) and its weight.
+- **Shape.** One long wave plus two smaller ones. Heights scale down from
+  left to right, to about a quarter at the right edge.
+- **The hand.** A line is not one stroke. It is a run of strokes, 150 to
+  480px long, as a hand would draw it. Each stroke starts thin, swells, and
+  ends in a long tail. Strokes overlap a little or leave a small gap, and
+  each sits a pixel or so off the last. Along its length a line also swells
+  and thins, wanders from its course and wobbles slightly. Pressure is
+  heavier on the left and on crests. These marks are fixed to the paper.
+  They do not move.
+- **The crest cap.** The first line below a card has its height set so that
+  its crest just reaches the card's lowest element. Every line below it is
+  capped so that its crest, plus the scroll lift, covers no more than the
+  limits above.
+
+### Motion
+
+- **Travel.** The long wave moves slowly to the right: one full cycle takes
+  about 50 seconds. The lines rise and fall together. They do not slide.
+- **Settle.** A line sits up to 6px high as it enters the bottom of the
+  screen and sinks to rest by the time it is 60% of the way up. So as the
+  reader scrolls, a little more of each card comes into view.
+- **Reduced motion.** No travel and no settle. One still frame.
+- The speeds and heights above are the prototype's values at its "full"
+  setting. They are starting points.
+
+### Other marks drawn by hand
+
+- **Link underline and current-page mark.** One stroke each, in the same
+  hand as the lines: it starts thin, swells, wanders and tails off, and rises
+  slightly to the right. The reference has the generator (`handStroke()`).
+- They are static SVG, made at build time and used as a CSS mask, so the
+  colour comes from the `wave` token. No JavaScript. A handful of stroke
+  shapes is enough; links cycle through them.
+- The current-page mark is still. When the page changes it is drawn in once,
+  left to right, in 280ms. Reduced motion shows it at once.
+- A link that wraps onto two lines needs an underline on each line. The
+  builder chooses how (see Left to the builder).
+
+### How it is built
+
+- **A small client script draws the lines on canvas.** No library. Target:
+  3KB gzipped or less. The line maths is a pure module with unit tests.
+- **Canvases sit in the document flow**, behind their cards, so the lines
+  scroll with the page with no lag. A canvas fixed to the screen and
+  redrawn on scroll would trail the content by a frame.
+- **Memory is bounded.** No canvas is taller than about one screen. Canvases
+  far from the screen are released. The explorer page is long; its cost must
+  not grow with its length.
+- **Only what is on screen is drawn.** The loop runs at 30 frames a second at
+  most. It stops when the tab is hidden.
+- **The hand is worked out once**, when the page is laid out or resized, not
+  on every frame.
+- **It starts after first paint.** Before the script runs, and with
+  JavaScript off, the page is paper and bordered cards. Nothing is missing.
+  The lines then fade in over about 600ms. They cause no layout shift, and
+  they are not the largest paint.
+- Colours come from the `wave` and `paper` tokens. A mode switch redraws.
+- The canvases are decorative: `aria-hidden="true"`, `pointer-events: none`.
+
+Measured on the prototype (headless Chromium on the dev machine, script time
+only, device pixel ratio 1): 0.5ms a frame at 372px wide and 1.7ms a frame at
+1422px wide. Layout takes 3 to 9ms, once. Production must be re-measured on
+the Lighthouse mobile profile; see Budgets.
 
 ---
 
 ## Pages
 
+Every page has the same frame: the nav and the title in the sky, then cards
+in the lines, then the footer card.
+
 ### Home (`/`)
 
 Top to bottom:
 
-1. Nav.
-2. Hero: mono label (current role and location), the name in display size,
-   the wave.
-3. Lede: one sentence.
-4. Actions: "Get contact card" (primary), "Book a call" (secondary), then
-   LinkedIn and GitHub as text links.
-5. About: the summary and interests paragraphs as plain text in the reading
-   column. No card.
-6. Route rows: Experience, Resume, Nalu.
-7. Footer.
+1. Sky: nav, mono label (current role and location), the name in display
+   size.
+2. The swell: a gap where the lines are at their liveliest. About 220px on
+   desktop, about 96px on phones.
+3. Card: the lede (one sentence), then the actions: "Get contact card"
+   (primary), "Book a call" (secondary), then LinkedIn and GitHub as text
+   links.
+4. Card: the summary and interests paragraphs.
+5. Card: route rows for Experience, Resume and Nalu.
+6. Footer card.
 
-On a 390x664 phone, the first screen holds the label, name, lede and both
-buttons. The wave starts below them.
+On a 390x664 phone, the first screen holds the label, the name, the swell,
+the lede and both buttons.
 
 Removed from home: the glass About and "Looking to Hire?" panels (their
-content becomes the about text and the Resume route row), the Nalu product
+content becomes the about card and the Resume route row), the Nalu product
 chip (becomes a route row), the contact strip (location moves to the label,
 the links move beside the buttons).
 
 ### Experience (`/resume/view`)
 
-- H1, then the search field, then the tag filter and the ledger.
-- Tag filter. From 1024px it is a left column: one tag per line with its
-  count in mono. Below 1024px it collapses behind a secondary "Filter" key
-  that shows the number of active filters and expands in place. Counts stay.
-  "Clear" appears only when a filter is active.
-- Each company: the company header (name, dates, place), then one mono line
-  per position (role and dates), then the company description if present,
-  then its bullet rows.
+- Sky: H1, then the search field.
+- Tag filter: one card. From 1024px it is a left column: one tag per line
+  with its count in mono. It keeps its place, because the reader returns to
+  it. Below 1024px it collapses behind a secondary "Filter" key that shows
+  the number of active filters and expands in place. Counts stay. "Clear"
+  appears only when a filter is active.
+- Each company is one card: the company header (name, dates, place), then
+  one mono line per position (role and dates), then the company description
+  if present, then its bullet rows. Company cards shift a little from one to
+  the next within the main column.
 - Bullets keep today's order: flattened across positions, highest priority
   first. Priority stars are removed; the order still reflects priority.
 - Shows "n of m shown" when a filter or search is active.
 
 ### Resume (`/resume`)
 
-- H1 "Resume" and a one-sentence lede. The centred name and location go.
+- Sky: H1 "Resume" and a one-sentence lede. The centred name and location
+  go.
 - The four stat tiles (years, companies, achievements, view all) go. A text
   link to Experience replaces "view all".
-- One sheet, top to bottom:
+- One card, top to bottom:
   1. Segmented control: "Role profile" or "Job description". Role profile is
      the default because it is the one-tap path. This replaces today's two
      side-by-side panels, so the mode becomes explicit state instead of
@@ -301,12 +415,11 @@ the links move beside the buttons).
      their hint. These feed the download log and stay.
   4. One primary "Download PDF" key.
 - Progress and Turnstile appear in a modal, as now.
-- "What is Resumate?" stays, as plain text in the reading column below the
-  sheet. No card, no icon.
+- "What is Resumate?" stays, as text in a second card. No icon.
 
 ### Videos (`/videos`)
 
-- H1, then each video as a figure with a caption below.
+- Sky: H1. Then each video is a card: the player, with a caption below.
 - The YouTube player is a facade: a poster image and a play key. The iframe
   loads on click.
 
@@ -316,7 +429,8 @@ the links move beside the buttons).
 - **Open question for Ollie** (see below): how far it adopts Proof. The
   recommended answer is written here. The page is a luggage tag for a
   stranger who found something, so it keeps its own object character: the
-  tag sheet with its eyelet. It adopts the system tokens (the `--found-*`
+  tag with its eyelet. The tag is the one card on the page, and it stands in
+  the lines like any other. It adopts the system tokens (the `--found-*`
   values are already Lotus and Wave), Ledger for the heading and numerals,
   key buttons in place of pills, and a 3px corner. The pink dot goes. The
   italic signature becomes Ledger roman, so Newsreader is no longer loaded.
@@ -337,8 +451,9 @@ the links move beside the buttons).
   toggle, the nav's active-link state, the explorer, and the download flow.
 - **Resume data stays off the client** except where the explorer needs it.
   Today the home page ships the whole JSON in its bundle.
-- **The hero costs nothing at runtime.** Inline static SVG, no JavaScript,
-  no animation.
+- **The layer lines stay out of the way.** One small script, started after
+  first paint. It draws only what is on screen, at 30 frames a second at
+  most. The page is complete without it.
 - **Cheap paint.** No `backdrop-filter`, no fixed gradient background, no
   blurred shadows.
 - **Fonts.** Ledger and Geist are preloaded. JetBrains Mono is not preloaded
@@ -362,6 +477,10 @@ Lighthouse, mobile emulation, production build (`next build` then
 | CLS            | ≤ 0.02                              | ≤ 0.02         |
 | TBT            | ≤ 150ms                             | ≤ 250ms        |
 
+The layer lines have their own budgets, on the same mobile profile (4x CPU
+slowdown): 4ms or less of script time a frame, no task over 50ms while
+scrolling, and a script of 3KB gzipped or less.
+
 Byte budgets are set after the baseline is measured (see Phases). The aim for
 home is under 200KB transferred, and every page must beat its baseline.
 
@@ -384,10 +503,17 @@ home is under 200KB transferred, and every page must beat its baseline.
 
 - Every route renders at 390px and 1280px with no console errors and no
   horizontal scroll.
+- Nav: the current page, and only that page, carries the drawn mark and
+  `aria-current="page"`.
 - Day/night: follows the system setting, the toggle switches it, the choice
   persists across reload, and there is no flash of the wrong mode.
 - Home: the first phone screen contains the name and the primary button.
-  The wave does not overlap the name at 390, 768, 1280 and 1920px.
+- Layer lines, on every route at 390, 768, 1280 and 1920px: the canvases
+  have ink after load; the sky above the title's foot has none; scrolling the whole page for
+  three seconds produces no task over 50ms.
+- Reduced motion: two captures of the lines, half a second apart, are
+  identical.
+- JavaScript off: every route still shows all its content.
 - Contact card: open, verify, download, with the API stubbed.
 - Explorer: search narrows results, a tag filters, clearing restores.
 - Resume: the role-profile path downloads a PDF. The job-description path
@@ -398,7 +524,9 @@ home is under 200KB transferred, and every page must beat its baseline.
   in both modes. Keyboard focus is visible on every interactive element.
 
 Component and logic changes also get Vitest tests first, as the repo's TDD
-rule requires. `just visual` remains the tool for judging layout by eye.
+rule requires. The line maths gets a property test: for any page layout, at any time and
+scroll position, no crest covers more of a card's lowest element than the
+limits in Layer lines. `just visual` remains the tool for judging layout by eye.
 
 ---
 
@@ -410,9 +538,11 @@ rule requires. `just visual` remains the tool for judging layout by eye.
    baseline, and known failures (for example axe violations in the glass
    UI) are listed, not fixed. The budget table and the axe-clean rule become
    hard gates when the overhaul branch merges.
-2. **Foundations.** Tokens, fonts, Seal, Button, Link, Field, Tag, Sheet,
+2. **Foundations.** Tokens, fonts, Seal, Button, Link, Field, Tag, Card,
    Modal, Nav, Footer, toggle, favicon.
-3. **Home.** Server component, wave, new layout.
+3. **Layer lines and Home.** Start with the lines on a long test page, and
+   measure them against their budgets before building further. Then home as
+   a server component with the new layout.
 4. **Experience.**
 5. **Resume.**
 6. **Videos and Found.**
@@ -430,8 +560,9 @@ together, so production never shows a half-converted site.
    selection weight and a reader cannot interpret it.
 2. The Nalu chip and the "Looking to Hire?" panel become route rows.
 3. Nav links are text. The icons go. "Home" goes too: the seal links home.
-4. The far peak (Fuji) and the spray dots are in the wave.
-5. Night wave lines are gold (boatYellow2). Blue stays the action colour.
+4. The layer lines are drawn by a small canvas script, not static SVG. A
+   moving wave needs it. The cost is measured and budgeted above.
+5. Night lines are gold (boatYellow2). Blue stays the action colour.
 6. `/videos` uses a click-to-load facade. This changes behaviour slightly.
 7. Phases 2 to 7 merge to `main` together.
 8. No pixel-snapshot assertions in Playwright. They flake across machines.
@@ -444,14 +575,33 @@ together, so production never shows a half-converted site.
     of the two side-by-side panels.
 14. The tag filter collapses behind a "Filter" key below 1024px.
 15. Tests and Lighthouse run on a new synthetic fixture.
-16. `/found` keeps its luggage-tag sheet and eyelet, and adopts tokens,
-    Ledger and key buttons. This is the open question below.
+16. `/found` keeps its luggage tag and eyelet, and adopts tokens, Ledger
+    and key buttons. This is the open question below.
+17. The layer lines are on every page, with the same rule. The swell is
+    always under the title.
+18. Card placements are fixed by hand per page, not random at run time.
+    Below 768px cards are full width.
+19. On Experience the filter card keeps its place and company cards shift
+    only a little. It is a tool, and the reader scans down it.
+20. With reduced motion the lines are still. With JavaScript off there are
+    no lines, only paper and cards.
+21. The lines fade in after first paint. This is the one thing that
+    animates on load.
+22. The loop is capped at 30 frames a second, to spare phone batteries.
+23. Links are ink with a drawn underline in the line colour. Blue is now
+    only for focus and selection.
+24. The current-page mark does not move. It is drawn in once when the page
+    changes.
+25. Text is covered less than buttons: descenders only. The limits are in
+    Layer lines.
+26. The scroll lift is 6px. It was 22px in an earlier prototype. A larger
+    lift would cover text as a card enters the screen.
 
 ## Open question for Ollie
 
 `/found` was built recently and has its own character: a rounded luggage tag
 with an eyelet, pill buttons, Newsreader with an italic signature. Proof says
-square sheets, keys, Ledger, and no decoration beyond the wave and the seal.
+square cards, keys, Ledger, and no decoration beyond the lines and the seal.
 The recommendation is in the Found section above: keep the tag and eyelet,
 change everything else to the system. The alternatives are to leave `/found`
 exactly as it is, or to make it a plain Proof page with no tag.
@@ -461,7 +611,13 @@ exactly as it is, or to make it a plain Proof page with no tag.
 - File layout for tokens (`@theme` in `globals.css` or a separate file).
 - Tailwind utility names for the tokens.
 - How tag hues are assigned (any stable mapping of tag to one of six).
-- Exact breakpoints between the phone and desktop wave crops.
-- Fine tuning of the wave by eye, within the composition rules above.
+- How canvases are split and released to keep memory bounded.
+- Whether drawing moves to a worker (`OffscreenCanvas`). Start on the main
+  thread; move only if the frame budget fails.
+- How cards tell the line script where they are, and where the ink of
+  their lowest element ends.
+- How a drawn underline follows a link that wraps.
+- The height of the swell gap between phone and desktop.
+- Fine tuning of the lines by eye, within the rules above.
 - How PostHog init is deferred.
 - Whether the PDF e2e test uses the real WASM or a stub.

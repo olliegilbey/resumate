@@ -113,8 +113,11 @@ body>*{max-width:728px;margin-left:auto;margin-right:auto}
 .btn--icon{width:40px;padding:0}
 .kbd{font:500 10.5px/1 var(--mono);padding:3px 5px;border:1px solid currentColor;border-radius:2px;opacity:.6}
 
-.link{color:var(--blue);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
-.link:hover{color:var(--ink)}
+.link{position:relative;display:inline-block;color:var(--ink);font-weight:500;text-decoration:none;cursor:pointer}
+.link::after,.nav-links a.on::after{content:"";position:absolute;left:-3px;right:-3px;bottom:-6px;height:8px;background:var(--wave);
+  -webkit-mask:var(--hand) center/100% 100% no-repeat;mask:var(--hand) center/100% 100% no-repeat;pointer-events:none}
+.link:hover::after{background:var(--ink)}
+.link:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
 .link .arr{font-family:var(--mono);font-size:.85em;margin-left:2px}
 
 /* ---------- forms ---------- */
@@ -168,9 +171,12 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
 .nav{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border:1px solid var(--rule);background:var(--paper)}
 .nav-name{font:400 16px/1 var(--display);letter-spacing:-0.005em}
 .nav-links{display:flex;gap:20px;margin-left:auto;font:400 12px/1 var(--mono);letter-spacing:.01em}
-.nav-links a{color:var(--ink-2);text-decoration:none;padding:6px 0;border-bottom:1px solid transparent;cursor:pointer}
+.nav-links a{position:relative;color:var(--ink-2);text-decoration:none;padding:6px 0;cursor:pointer}
 .nav-links a:hover{color:var(--ink)}
-.nav-links a.on{color:var(--ink);border-bottom-color:var(--ink)}
+.nav-links a.on{color:var(--ink)}
+.nav-links a.on::after{bottom:-3px;animation:hand-draw 280ms ease-out both}
+@keyframes hand-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.nav-links a.on::after{animation:none}}
 
 /* ---------- ledger rows ---------- */
 .co{display:flex;align-items:baseline;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--ink)}
@@ -208,21 +214,12 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
 .stack{display:flex;flex-direction:column;gap:12px}
 .hstack{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .note{font:400 12.5px/1.5 var(--sans);color:var(--ink-2);text-wrap:pretty}
-.wave{display:block;width:100%;height:auto}
-.wave path{fill:var(--wave-fill,var(--paper));stroke:var(--blue);stroke-width:1;vector-effect:non-scaling-stroke}
 
 /* ---------- v2: day and night frames, kanagawa layer wave ---------- */
 .day{--paper:#F4F0E4;--sheet:#FBF8EF;--well:#EAE5D5;--ink:#1F1F28;--ink-2:#545464;--ink-3:#6B685C;--rule:rgb(31 31 40 / .14);--rule-2:rgb(31 31 40 / .42);--blue:#4D699B;--on-blue:#FBF8EF;--seal:#C84053;--on-seal:#FBF8EF;--key-edge:#6B6B78}
 .day{--wave:#4D699B;--sunmoon:#DE9800}
 .night{--wave:#C0A36E;--sunmoon:#DCD7BA}
 .frame{background:var(--paper);color:var(--ink);border:1px solid var(--rule);overflow:hidden}
-.kwave{display:block;width:100%}
-.kwave .occ{fill:var(--paper)}
-.kwave .ln{fill:none;stroke:var(--wave);stroke-width:1;vector-effect:non-scaling-stroke}
-.kwave .edge{fill:none;stroke:var(--wave);stroke-width:1.25;vector-effect:non-scaling-stroke;stroke-linecap:round}
-.kwave .dot{fill:var(--wave)}
-.kwave .sky{fill:none;stroke:var(--sunmoon);stroke-width:1;vector-effect:non-scaling-stroke}
-.kwave .star{fill:var(--sunmoon)}
 .day .only-night,.night .only-day{display:none}
 .route{display:flex;align-items:baseline;gap:10px;padding:13px 0;border-top:1px solid var(--rule);text-decoration:none;color:inherit;cursor:pointer}
 .route:last-child{border-bottom:1px solid var(--rule)}
@@ -323,74 +320,163 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
 </div>
 
 <div style="height:24px"></div>
-<div class="proof" data-mode="light" data-display="ledger" style="background:transparent;padding:0">
- <div class="day frame" style="border-radius:var(--radius,8px)">
-  <div class="nav" style="border:0;border-bottom:1px solid var(--rule)">
-    <span class="seal">OG</span><span class="nav-name">Oliver Gilbey</span>
-    <div class="nav-links"><a>experience</a><a>resume</a><a>videos</a></div>
-    <button class="btn btn--quiet btn--sm btn--icon" style="width:32px" aria-label="Switch to night"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg></button>
+<style>
+.fx{padding:0;background:transparent}
+.fx-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0 2px 10px}
+.fx-bar .seg{grid-auto-columns:auto}
+.fx-bar .seg button{height:26px;line-height:26px;padding:0 10px;font:400 11px/26px var(--mono);white-space:nowrap}
+.lf{height:700px;overflow-y:auto;overflow-x:hidden;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:var(--radius,8px);position:relative;scrollbar-width:thin}
+.lf .ply{position:relative}
+.lf canvas{position:absolute;left:0;width:100%;pointer-events:none}
+.lf .card{position:relative;box-sizing:border-box;background:var(--sheet);border:1px solid var(--rule);--pad:28px;--w:520px;--at:0;width:min(var(--w),calc(100% - 2*var(--pad)));margin:0 0 58px calc(var(--pad) + (100% - 2*var(--pad) - min(var(--w),calc(100% - 2*var(--pad))))*var(--at));padding:22px 24px 18px}
+.lf .card--bare{background:transparent;border:0;width:fit-content;margin-left:14px}
+</style>
+<div class="proof fx" data-mode="light" data-display="ledger" data-motion="more">
+  <div class="fx-bar">
+    <div class="seg" data-set="mode"><button class="on" data-v="light">day</button><button data-v="dark">night</button></div>
+    <div class="seg" data-set="motion"><button data-v="still">still</button><button data-v="subtle">subtle</button><button class="on" data-v="more">full</button></div>
+    <span class="lbl">scroll inside the frame</span>
   </div>
-  <div style="position:relative;height:456px">
-    <svg class="kwave" style="position:absolute;left:0;bottom:0;height:300px" data-vb="0 0 712 300" preserveAspectRatio="xMinYMax slice"></svg>
-    <div style="position:relative;padding:40px 44px 0">
-      <div class="lbl">gtm engineer · london</div>
-      <h1 class="display" style="font-size:84px;margin:12px 0 0">Oliver<br>Gilbey</h1>
-    </div>
-  </div>
-  <div style="padding:34px 44px 40px;border-top:1px solid var(--rule)">
-    <p class="lede" style="max-width:540px">Your friendly neighbourhood automator. I build the agents and systems a go-to-market team runs on.</p>
-    <div class="hstack" style="margin-top:22px;gap:12px">
-      <button class="btn btn--lg"><svg viewBox="0 0 16 16"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Get contact card</button>
-      <button class="btn btn--secondary btn--lg">Book a call</button>
-      <span style="margin-left:8px;font-size:14px"><span class="link">LinkedIn</span> &nbsp; <span class="link">GitHub</span></span>
-    </div>
-    <p class="body" style="max-width:560px;margin-top:34px;font-size:16px;line-height:1.65">The about paragraph sits here as plain text on the page, in a 680px reading column. No card around it. It comes straight from the resume data, as it does today.</p>
-    <div style="margin-top:34px;max-width:560px">
-      <a class="route"><span class="route-t">Experience</span><span class="route-d">Everything I’ve done, searchable</span><span class="arr">→</span></a>
-      <a class="route"><span class="route-t">Resume</span><span class="route-d">A PDF built for your role</span><span class="arr">→</span></a>
-      <a class="route"><span class="route-t">Nalu</span><span class="route-d">My side project: Duolingo for anything</span><span class="arr">↗</span></a>
-    </div>
-    <p class="foot" style="margin-top:40px">OLLIE.GG LTD · Registered in England &amp; Wales · Company No. 17374210 · 71-75 Shelton Street, London, WC2H 9JQ</p>
-  </div>
- </div>
-
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
-  <div class="day frame" style="border-radius:var(--radius,8px)">
-    <div class="nav" style="border:0;border-bottom:1px solid var(--rule);gap:10px;padding:0 14px">
-      <span class="seal">OG</span>
-      <div class="nav-links" style="gap:14px"><a>experience</a><a>resume</a><a>videos</a></div>
-      <button class="btn btn--quiet btn--sm btn--icon" style="width:28px;margin-left:-4px" aria-label="Switch to night"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg></button>
-    </div>
-    <div style="padding:26px 20px 0">
-      <div class="lbl">gtm engineer · london</div>
-      <h1 class="display" style="font-size:60px;margin:10px 0 0">Oliver<br>Gilbey</h1>
-      <p class="lede" style="font-size:18px;margin-top:16px">Your friendly neighbourhood automator. I build the agents and systems a go-to-market team runs on.</p>
-      <div class="stack" style="gap:10px;margin-top:20px">
-        <button class="btn btn--lg btn--block">Get contact card</button>
-        <button class="btn btn--secondary btn--lg btn--block">Book a call</button>
+  <div class="lf">
+    <div class="ply"><canvas></canvas>
+      <div class="nav" style="border:0;position:relative;padding:0 32px 0 28px;background:transparent">
+        <span class="seal">OG</span><span class="nav-name">Oliver Gilbey</span>
+        <div class="nav-links"><a>experience</a><a class="on">resume</a><a>videos</a></div>
+      </div>
+      <div class="card card--bare" data-over="26" style="margin-top:26px;margin-bottom:226px;padding-bottom:6px">
+        <div class="lbl">gtm engineer · london</div>
+        <h1 class="display" style="font-size:88px;margin:12px 0 0">Oliver<br>Gilbey</h1>
       </div>
     </div>
-    <svg class="kwave" style="height:200px;margin-top:6px" data-vb="262 0 468 300" preserveAspectRatio="xMinYMax slice"></svg>
-  </div>
-  <div class="night frame" style="border-radius:var(--radius,8px)">
-    <div class="nav" style="border:0;border-bottom:1px solid var(--rule);gap:10px;padding:0 14px">
-      <span class="seal">OG</span>
-      <div class="nav-links" style="gap:14px"><a>experience</a><a>resume</a><a>videos</a></div>
-      <button class="btn btn--quiet btn--sm btn--icon" style="width:28px;margin-left:-4px" aria-label="Switch to day"><svg viewBox="0 0 16 16"><path d="M8 2.5a5.5 5.5 0 1 0 5.5 5.5A4.2 4.2 0 0 1 8 2.5z"/></svg></button>
-    </div>
-    <div style="padding:26px 20px 0">
-      <div class="lbl">gtm engineer · london</div>
-      <h1 class="display" style="font-size:60px;margin:10px 0 0">Oliver<br>Gilbey</h1>
-      <p class="lede" style="font-size:18px;margin-top:16px">Your friendly neighbourhood automator. I build the agents and systems a go-to-market team runs on.</p>
-      <div class="stack" style="gap:10px;margin-top:20px">
-        <button class="btn btn--lg btn--block">Get contact card</button>
-        <button class="btn btn--secondary btn--lg btn--block">Book a call</button>
+    <div class="ply"><canvas></canvas>
+      <div class="card" style="--w:548px;--at:.1">
+        <p class="lede">Your friendly neighbourhood automator. I build the agents and systems a go-to-market team runs on.</p>
+        <div class="hstack" style="margin-top:22px;gap:12px"><button class="btn btn--lg">Get contact card</button><button class="btn btn--secondary btn--lg">Book a call</button><span style="margin-left:10px;font-size:14.5px;display:inline-flex;gap:22px"><a class="link">LinkedIn<span class="arr">↗</span></a><a class="link">GitHub<span class="arr">↗</span></a></span></div>
       </div>
     </div>
-    <svg class="kwave" style="height:200px;margin-top:6px" data-vb="262 0 468 300" preserveAspectRatio="xMinYMax slice"></svg>
+    <div class="ply"><canvas></canvas>
+      <div class="card" data-ink="5" data-over="5" style="--w:430px;--at:1">
+        <p class="body" style="font-size:16px;line-height:1.65">The sky above the name is empty. The lines start at its foot and run to the bottom of the page. Every block is a card, and the cards sit where they like, as the boats do.</p>
+        <p class="body" style="font-size:16px;line-height:1.65;margin-top:14px">One rule draws every line, as a run of strokes: each starts thin, swells and tails off, and they overlap or leave a gap. A crest rises just far enough to touch the lowest thing on a card.</p>
+      </div>
+    </div>
+    <div class="ply"><canvas></canvas>
+      <div class="card stack" style="gap:14px;--w:400px;--at:.34">
+        <div class="seg"><button class="on">Role profile</button><button>Job description</button></div>
+        <label class="field"><span class="lbl">role profile</span><select class="select"><option>GTM Engineer</option></select></label>
+        <button class="btn btn--lg btn--block">Download PDF</button>
+      </div>
+    </div>
+    <div class="ply"><canvas></canvas>
+      <div class="card" data-ink="16" data-over="5" style="--w:380px;--at:.9">
+        <a class="route" style="border-top:0"><span class="route-t">Experience</span><span class="route-d">Everything I’ve done</span><span class="arr">→</span></a>
+        <a class="route" style="border-bottom:0"><span class="route-t">Nalu</span><span class="route-d">Duolingo for anything</span><span class="arr">↗</span></a>
+      </div>
+    </div>
+    <div class="ply"><canvas></canvas>
+      <div class="card" data-ink="3" data-over="4" style="--w:470px;--at:.16;margin-bottom:0"><p class="foot">OLLIE.GG LTD · Registered in England &amp; Wales · Company No. 17374210</p></div>
+    </div>
+    <div class="ply"><canvas></canvas><div class="card card--bare" style="height:64px;margin:0;padding:0"></div></div>
   </div>
- </div>
 </div>
+<script>
+(function () {
+  const sc = document.querySelector(".lf"), root = sc.closest(".proof"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
+  let plies = [], W = 0;
+  const XS = 5, clamp = (v) => Math.max(0, Math.min(1, v));
+  const REST = 8;    // the first line rests this far below the lowest thing on the card above
+  const OVER = 10;   // the most a crest may cover of that thing, at the top of its scroll lift (text sets less)
+  const LIFT = 6;    // how high a line rides as it enters the screen
+  const envAt = (u) => 0.2 + 0.8 * Math.exp(-Math.pow(u / 0.56, 2));
+  function layout() {
+    W = sc.clientWidth;
+    const n = Math.ceil((W + 24) / XS) + 1;
+    plies = [...sc.querySelectorAll(".ply")].map((p) => {
+      const c = p.querySelector(".card"), cs = getComputedStyle(c), cb = p.offsetTop + c.offsetTop + c.offsetHeight;
+      // ib: where the ink of the card's lowest element ends. The next lines start just below it.
+      return { p, cv: p.querySelector("canvas"), top: p.offsetTop, cb, ib: cb - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth) - (+c.dataset.ink || 0), uL: Math.max(0, c.offsetLeft / W), over: +c.dataset.over || OVER };
+    });
+    let j = 0;
+    plies.forEach((pl, k) => {
+      const pv = plies[k - 1];
+      // Lines from the foot of the block above, down to this block's foot. The first ply is sky: no lines.
+      const start = k ? pv.ib + REST : 1e9, end = k < plies.length - 1 ? pl.ib + REST - 2 : pl.top + pl.p.offsetHeight + 30;
+      pl.lines = [];
+      for (let y = start, i = 0; y < end; i++, j++) {
+        // One field for the whole page. Energy swells just under the hero and fades with depth.
+        const d = Math.max(0, y - plies[0].cb) / 95, e = d * Math.exp(1 - d), gap = 25 - 16 * e;
+        // A crest in front of a card rises to touch the lowest thing on it, and covers no more than `over` of it.
+        const cap = (y - pv.ib + pv.over - LIFT) / (1.3 * envAt(pv.uL));
+        const amp = i === 0 ? Math.min(cap, 40) : Math.min((16 + 46 * e) * (0.95 + 0.1 * hash(j * 7.7)), cap);
+        const l = { y, j, amp, a: Math.min(1, 0.72 + 0.28 * e + (i === 0 ? 0.28 : 0)), ph: (hash(j * 3.3) - 0.5) * 0.22, hand: new Float32Array(n), wd: new Float32Array(n), st: [] };
+        // The hand: fixed to the paper, so it is worked out once, not per frame.
+        for (let q = 0; q < n; q++) {
+          const x = -12 + q * XS, u = x / W;
+          // a slow wander, plus the wobble of the tool
+          l.hand[q] = (noise(x / 150 + j * 1.9) - 0.5) * gap * (i === 0 ? 0.12 : 0.3) + (noise(x / 12 + j * 3.7 + 40) - 0.5) * 0.9;
+          // width swells and thins; more pressure on the left
+          l.wd[q] = (0.95 + 0.5 * e) * (0.3 + 1.35 * noise(x / 44 + j * 9.7)) * (0.55 + 0.75 * (1 - u));
+        }
+        // A line is a run of strokes, as a hand draws it. Strokes overlap or leave a gap. The line that cuts a card never gaps.
+        for (let x = -40 - 220 * hash(j * 5.1), s = 0; x < W + 12; s++) {
+          const len = 150 + 330 * hash(j * 13.7 + s * 3.1), r = hash(j * 2.3 + s * 9.1);
+          l.st.push({ x0: x, len, off: (hash(j * 4.1 + s * 6.7) - 0.5) * 2.2, tilt: (hash(j * 8.3 + s * 2.9) - 0.5) * 2.6, a: 0.78 + 0.22 * hash(j * 6.1 + s * 4.3) });
+          x += len + (i === 0 ? -16 : r < 0.3 ? 8 + 24 * hash(s * 1.7 + j) : -6 - 24 * r);
+        }
+        pl.lines.push(l);
+        y += gap;
+      }
+      pl.cTop = k ? pv.ib - 110 : 0;
+      pl.h = pl.top + pl.p.offsetHeight - pl.cTop;
+      pl.cv.style.top = pl.cTop - pl.top + "px"; pl.cv.style.height = pl.h + "px";
+      pl.cv.width = W * dpr; pl.cv.height = pl.h * dpr;
+    });
+    Y = new Float32Array(n); H = new Float32Array(n);
+  }
+  let Y, H;
+  function draw(ms) {
+    const mo = root.dataset.motion, m = mo === "still" ? 0 : mo === "subtle" ? 0.4 : 1, t = ms / 1000;
+    const cs = getComputedStyle(root), paper = cs.getPropertyValue("--paper").trim(), ink = cs.getPropertyValue("--wave").trim();
+    const st = sc.scrollTop, vh = sc.clientHeight, n = Y.length;
+    for (const pl of plies) {
+      if (pl.cTop > st + vh + 40 || pl.cTop + pl.h < st - 40) continue;
+      const g = pl.cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, pl.h);
+      for (const l of pl.lines) {
+        if (l.y < st - 140 || l.y > st + vh + 140) continue;
+        // settle: a line rides high as it enters the screen and sinks to rest as it travels up
+        const p = clamp((vh - (l.y - st)) / (vh * 0.6)), base = l.y - pl.cTop - (1 - p) * LIFT * m;
+        for (let q = 0; q < n; q++) {
+          const u = (-12 + q * XS) / W, env = envAt(u);
+          const th = 6.2832 * (u * 1.2 - t * 0.02 * m - l.y * 0.0021) + l.ph;
+          const c = Math.pow(0.5 + 0.5 * Math.sin(th), 1.8);
+          const w = c + 0.2 * Math.sin(2.3 * th + l.y * 0.031) + 0.1 * Math.sin(5.1 * th - t * 0.08 * m);
+          Y[q] = base - l.amp * env * w + l.hand[q];
+          H[q] = l.wd[q] * (0.7 + 0.9 * c * env) / 2;   // the cut is deeper on a crest
+        }
+        // the sheet of paper below this line hides what is behind it
+        g.beginPath(); for (let q = 0; q < n; q++) g.lineTo(-12 + q * XS, Y[q]); g.lineTo(W + 12, pl.h); g.lineTo(-12, pl.h); g.closePath();
+        g.globalAlpha = 1; g.fillStyle = paper; g.fill();
+        g.fillStyle = ink;
+        for (const k of l.st) {
+          const q0 = Math.max(0, Math.ceil((k.x0 + 12) / XS)), q1 = Math.min(n - 1, Math.floor((k.x0 + k.len + 12) / XS));
+          if (q1 - q0 < 2) continue;
+          g.beginPath();
+          // out along the top edge, back along the bottom: thin at the start, a long tail at the end
+          for (let q = q0; q <= q1; q++) { const s = (-12 + q * XS - k.x0) / k.len, tp = Math.sqrt(clamp(Math.min(s / 0.05, (1 - s) / 0.3))); g.lineTo(-12 + q * XS, Y[q] + k.off + k.tilt * (s - 0.5) - H[q] * tp); }
+          for (let q = q1; q >= q0; q--) { const s = (-12 + q * XS - k.x0) / k.len, tp = Math.sqrt(clamp(Math.min(s / 0.05, (1 - s) / 0.3))); g.lineTo(-12 + q * XS, Y[q] + k.off + k.tilt * (s - 0.5) + H[q] * tp); }
+          g.closePath(); g.globalAlpha = l.a * k.a; g.fill();
+        }
+      }
+    }
+  }
+  let raf = 0; const loop = (ms) => { draw(window.__T != null ? window.__T : ms); raf = requestAnimationFrame(loop); };
+  const start = () => { layout(); if (window.__S != null) sc.scrollTop = window.__S; if (window.__MODE) root.dataset.mode = window.__MODE; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+  new ResizeObserver(() => layout()).observe(sc);
+})();
+</script>
 
 <script>
 // Spec-sheet helpers: mode toggle, display-face toggle, swatch hex readout, wave generator.
@@ -428,75 +514,27 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
   }
   readSwatches();
 
-  // Layer-line wave: a swell drawn as stacked contour lines, back to front.
-  // Deterministic. Front lines occlude the ones behind, like a sliced print.
-  document.querySelectorAll("svg.wave").forEach((svg) => {
-    const W = +svg.dataset.w || 700;
-    const H = +svg.dataset.h || 300;
-    const N = +svg.dataset.n || 30;
-    const crest = +svg.dataset.crest || 0.7;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    let out = "";
-    for (let i = 0; i < N; i++) {
-      const t = i / (N - 1);
-      const base = H * 0.34 + t * H * 0.64;
-      const amp = H * (0.07 + 0.2 * t);
-      let d = "";
-      for (let x = -12; x <= W + 12; x += 6) {
-        const u = x / W;
-        const c = crest - 0.16 * (1 - t) + 0.03 * Math.sin(t * 7);
-        const swell = Math.exp(-Math.pow(u - c, 2) / (0.018 + 0.03 * t));
-        const lead = 0.5 * Math.exp(-Math.pow(u - c + 0.3, 2) / 0.02) * t;
-        const chop = 0.1 * Math.sin(u * 9 + t * 6) + 0.05 * Math.sin(u * 23 + t * 11);
-        const y = base - amp * (1.25 * swell + lead + chop);
-        d += (x === -12 ? "M" : "L") + x + " " + y.toFixed(1);
-      }
-      d += `L${W + 12} ${H + 12}L-12 ${H + 12}Z`;
-      out += `<path d="${d}" stroke-opacity="${(0.22 + 0.78 * t).toFixed(2)}"/>`;
+  // Hand-drawn underline: one stroke that starts thin, swells, wanders and tails off.
+  // It is a mask image, so its colour comes from a token. Each link gets its own stroke.
+  const hh = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const hn = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hh(i) * (1 - u) + hh(i + 1) * u; };
+  function handStroke(seed, weight) {
+    const top = [], bot = [];
+    for (let i = 0; i <= 40; i++) {
+      const s = i / 40, y = 4.4 + (hn(s * 3 + seed) - 0.5) * 2.2 + (hn(s * 14 + seed * 3) - 0.5) * 0.6 - 0.9 * s;
+      const w = weight * (0.55 + 0.9 * hn(s * 5 + seed * 7)) * Math.sqrt(Math.max(0, Math.min(1, s / 0.05, (1 - s) / 0.25)));
+      top.push((s * 100).toFixed(1) + " " + (y - w / 2).toFixed(2)); bot.push((s * 100).toFixed(1) + " " + (y + w / 2).toFixed(2));
     }
-    svg.innerHTML = out;
-  });
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'><path d='M${top.join("L")}L${bot.reverse().join("L")}Z'/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+  document.querySelectorAll(".link, .nav-links a").forEach((el, i) => el.style.setProperty("--hand", handStroke(3.1 + i * 5.7, el.matches(".link") ? 1.5 : 1.9)));
+  // Demo only: click a nav link to move the current-page mark.
+  document.querySelectorAll(".nav-links").forEach((nav) => nav.addEventListener("click", (e) => {
+    const a = e.target.closest("a"); if (!a) return;
+    nav.querySelectorAll("a").forEach((x) => x.classList.toggle("on", x === a));
+  }));
 
-  // Kanagawa layer wave: silhouettes filled with horizontal layer lines, like a
-  // sliced print. The back rises under the name, the crest curls beside it, a far
-  // peak sits in the trough. In production this is a static SVG. No client JS.
-  let uid = 0;
-  const X1 = 2400;
-  const hatch = (y0, y1, sBottom, sTop) => {
-    let d = "", y = y1;
-    while (y > y0) { d += `M-10 ${y.toFixed(1)}H${X1}`; const t = (y1 - y) / (y1 - y0); y -= sBottom + (sTop - sBottom) * t; }
-    return d;
-  };
-  const MAIN_TOP = "M-10 152C90 144 230 132 300 106C348 88 384 40 442 30C502 22 558 44 564 94C565 107 557 117 547 118C555 98 531 74 496 74C461 74 446 102 454 136C464 180 524 230 650 242";
-  const FAR = "M540 250C640 244 720 216 820 212C920 208 1000 240 1120 246C1300 254 1500 226 1700 232C1900 238 2100 250 2400 246";
-  const NEAR = "M-10 268C70 246 160 256 250 276C340 294 430 270 530 264C610 259 660 274 740 266C860 254 960 280 1100 270C1300 256 1500 282 1700 268C1900 256 2100 276 2400 268";
-  const LAYERS = [
-    { shape: "M588 252L654 186L720 252Z", lines: hatch(200, 252, 4.5, 4.5), o: 0.5, edge: "M588 252L654 186L720 252" },
-    { shape: FAR + `L${X1} 310L540 310Z`, lines: hatch(200, 310, 4.2, 7), o: 0.55, edge: FAR },
-    { shape: MAIN_TOP + `L${X1} 246L${X1} 310L-10 310Z`, lines: hatch(22, 310, 3.4, 8.5), o: 1, edge: MAIN_TOP },
-    { shape: NEAR + `L${X1} 310L-10 310Z`, lines: hatch(240, 310, 2.6, 4), o: 1, edge: NEAR },
-  ];
-  const SPRAY = [[582,110,2],[596,128,1.6],[578,140,1.4],[610,150,1.8],[592,166,1.3],[624,178,1.5],[570,164,1.2],[606,192,1.2]];
-  const STARS = [[352,18,1],[90,100,1],[690,40,1.3],[664,128,1],[520,10,1.2],[800,60,1.2],[900,100,1],[1010,34,1.2],[1180,80,1]];
-  document.querySelectorAll("svg.kwave").forEach((svg) => {
-    const id = "kw" + uid++;
-    let out = "";
-    out += `<clipPath id="${id}sun"><circle cx="640" cy="54" r="24"/></clipPath>`;
-    out += `<g class="only-day" clip-path="url(#${id}sun)"><path class="sky" d="${hatch(26, 82, 4, 4)}"/></g>`;
-    out += `<clipPath id="${id}moon"><path d="M646 30A25 25 0 1 0 662 74A20 20 0 1 1 646 30Z"/></clipPath>`;
-    out += `<g class="only-night"><g clip-path="url(#${id}moon)"><path class="sky" d="${hatch(26, 82, 3, 3)}"/></g>`;
-    STARS.forEach(([x,y,r]) => { out += `<rect class="star" x="${x}" y="${y}" width="${r*2}" height="${r*2}"/>`; });
-    out += `</g>`;
-    LAYERS.forEach((L, i) => {
-      out += `<clipPath id="${id}c${i}"><path d="${L.shape}"/></clipPath>`;
-      out += `<path class="occ" d="${L.shape}"/>`;
-      out += `<g clip-path="url(#${id}c${i})" opacity="${L.o}"><path class="ln" d="${L.lines}"/></g>`;
-      out += `<path class="edge" d="${L.edge}" opacity="${L.o}"/>`;
-      if (i === 2) SPRAY.forEach(([x,y,r]) => { out += `<circle class="dot" cx="${x}" cy="${y}" r="${r}"/>`; });
-    });
-    svg.setAttribute("viewBox", svg.dataset.vb || "0 0 700 300");
-    svg.innerHTML = out;
-  });
 })();
 </script>
 </body>
