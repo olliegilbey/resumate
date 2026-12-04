@@ -14,4 +14,9 @@ export const FIXTURE_ENV = {
   CONTACT_PHONE: "+15550100123",
   CONTACT_EMAIL_PERSONAL: "visual-check@example.com",
   NEXT_TELEMETRY_DISABLED: "1",
+  // Empty, so a developer's .env.local cannot send test traffic to live analytics or webhooks.
+  NEXT_PUBLIC_POSTHOG_KEY: "",
+  POSTHOG_API_KEY: "",
+  N8N_WEBHOOK_URL: "",
+  N8N_WEBHOOK_SECRET: "",
 };

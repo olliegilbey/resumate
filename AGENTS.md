@@ -30,6 +30,8 @@ If a rule here conflicts with something else, this file wins.
 | Push resume data         | `just data-push`                        |
 | Dead code scan           | `bun run deadcode` (or `just deadcode`) |
 | Capture pages by eye     | `just visual <scenario or /path>`       |
+| End-to-end tests         | `just e2e`                              |
+| Lighthouse vs baseline   | `just lighthouse`                       |
 | Format everything        | `bun run format`                        |
 
 ---

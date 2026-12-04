@@ -36,11 +36,19 @@ test.setTimeout(90_000);
 
 type StageWindow = Window & { __stagesSeen?: string[] };
 
-/** The stages a job-description download shows, as text patterns. */
+/**
+ * The stages a job-description download shows, as the text of the step while it
+ * is active. The progress list also shows every inactive label ("Verify identity"),
+ * and the page has static text about compiling, so only the active wording counts.
+ * The progress UI has no role or accessible name today, so the probe reads the
+ * whole page for these specific phrases.
+ */
 const STAGES = [
-  { name: "verify", pattern: "verify" },
-  { name: "analyse", pattern: "analy[sz]" },
-  { name: "compile", pattern: "compil" },
+  { name: "verify", pattern: "verifying identity" },
+  // The pipeline sets "analyzing" and then "selecting" in the same tick, so React never
+  // paints "Analyzing job description...". The AI step the visitor sees is "Selecting".
+  { name: "analyse", pattern: "analy[sz]ing job description|selecting relevant experience" },
+  { name: "compile", pattern: "compiling pdf" },
 ] as const;
 
 /**
@@ -114,8 +122,7 @@ test("a job description shows verify, analyse and compile stages, then downloads
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
 
-  // Today's progress list shows every stage label from the start, so the order of first
-  // sighting says nothing; assert each stage was shown at some point.
+  // First sightings, in the order they happened: verify, then analyse, then compile.
   const seen = await page.evaluate(() => (window as StageWindow).__stagesSeen ?? []);
-  expect(seen).toEqual(expect.arrayContaining(STAGES.map((stage) => stage.name)));
+  expect(seen).toEqual(STAGES.map((stage) => stage.name));
 });

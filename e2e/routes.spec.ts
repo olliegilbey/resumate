@@ -1,9 +1,6 @@
 import { expect, test } from "./support/test";
 import { collectConsoleErrors, ROUTES } from "./support/routes";
 
-/** Third-party origin whose script may log in a headless browser; not the site's own code. */
-const THIRD_PARTY = /challenges\.cloudflare\.com/;
-
 for (const route of ROUTES) {
   test.describe(route, () => {
     test("responds 200, fits the screen, and has one h1", async ({ page }) => {
@@ -21,9 +18,10 @@ for (const route of ROUTES) {
     test("logs no console errors", async ({ page }) => {
       const errors = await collectConsoleErrors(page);
       await page.goto(route);
-      await page.waitForLoadState("networkidle");
-      // Turnstile (Cloudflare) may log in headless Chromium; only the site's own errors count.
-      expect(errors.filter((text) => !THIRD_PARTY.test(text))).toEqual([]);
+      // Not networkidle: third-party frames (YouTube, Turnstile) keep the network busy.
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(1_000);
+      expect(errors).toEqual([]);
     });
   });
 }

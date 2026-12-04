@@ -29,8 +29,15 @@ scripts/
 ├── update-metrics-from-logs.sh # Generate METRICS.md from test logs
 ├── validate-compendium.mjs     # Schema validation
 ├── verify-docs.sh              # Documentation system verification
+├── e2e/                        # Fixture build + server for `just e2e` and `just lighthouse`
 └── visual/                     # `just visual`: real-browser captures (see the visual-check skill)
 ```
+
+---
+
+## Browser Test Commands
+
+`just e2e`, `just lighthouse`, `just fixture-gen`. Usage, ports and the one-suite-at-a-time rule live in `docs/TESTING_STRATEGY.md`.
 
 ---
 

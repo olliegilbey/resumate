@@ -58,6 +58,16 @@ visual *ARGS:
 e2e *ARGS:
     bunx playwright test {{ARGS}}
 
+# Run Lighthouse CI against a fixture production build and check the baseline
+# Uses the system Chrome when CHROME_PATH is unset and it exists.
+lighthouse:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -z "${CHROME_PATH:-}" ] && [ -x /usr/bin/google-chrome ]; then
+      export CHROME_PATH=/usr/bin/google-chrome
+    fi
+    bunx lhci autorun
+
 # ============================================
 # Building
 # ============================================

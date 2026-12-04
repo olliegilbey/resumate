@@ -475,7 +475,7 @@ describe("/api/resume/select - Security (Integration Tests)", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-forwarded-for": "1.2.3.4",
+        "x-vercel-forwarded-for": "1.2.3.4",
       },
       body: JSON.stringify(body),
     });

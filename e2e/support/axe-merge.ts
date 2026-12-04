@@ -1,41 +1,63 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { KNOWN_FILE, PARTS_DIR, RECORDING, type KnownViolations } from "./axe";
+import { expectedParts, KNOWN_FILE, PARTS_DIR, RECORDING } from "./axe";
 
 /**
- * Playwright `globalTeardown`: in record mode, merge every part file into the
- * known list, then remove the parts.
+ * Lay the known list out the way prettier keeps it: one line per key, the id
+ * array inline, a trailing newline.
  *
- * Keys and ids are sorted, and the two projects share each key, so the file is
- * the same from run to run. A key with no part in this run keeps its old value.
- * Does nothing unless `AXE_RECORD=1`.
+ * @example
+ * formatKnown({ "/ day": ["a", "b"] }); // '{\n  "/ day": ["a", "b"]\n}\n'
+ */
+export function formatKnown(known: Record<string, string[]>): string {
+  const keys = Object.keys(known);
+  if (keys.length === 0) return "{}\n";
+  const lines = keys.map(
+    (key) =>
+      `  ${JSON.stringify(key)}: [${(known[key] ?? []).map((id) => JSON.stringify(id)).join(", ")}]`,
+  );
+  return `{\n${lines.join(",\n")}\n}\n`;
+}
+
+/**
+ * Playwright `globalTeardown`: in record mode, merge the part files into the
+ * known list, then remove the parts. All or nothing.
+ *
+ * A record run must leave every expected part (see `expectedParts`). If any is
+ * missing (a narrowed `--project` or `--grep`, or a test that failed) this
+ * throws, naming the missing parts, and leaves the known file untouched. Keys
+ * and ids are sorted, so the file is the same from run to run. Does nothing
+ * unless `AXE_RECORD=1`.
  *
  * @example
  * // playwright.config.ts: globalTeardown: "./e2e/support/axe-merge.ts"
  */
 export default function mergeAxeParts(): void {
-  if (!RECORDING || !existsSync(PARTS_DIR)) return;
-  const parts = [...readdirSync(PARTS_DIR)]
-    .sort()
-    .map(
-      (name) =>
-        JSON.parse(readFileSync(join(PARTS_DIR, name), "utf8")) as { key: string; ids: string[] },
+  if (!RECORDING) return;
+  const present = new Set(existsSync(PARTS_DIR) ? readdirSync(PARTS_DIR) : []);
+  const missing = expectedParts().filter((name) => !present.has(name));
+  if (missing.length > 0) {
+    throw new Error(
+      `AXE_RECORD: refusing to write ${KNOWN_FILE}. ${missing.length} expected part(s) missing ` +
+        `(a narrowed run or a failed test?):\n  ${missing.join("\n  ")}`,
     );
+  }
   const fresh = new Map<string, Set<string>>();
-  for (const { key, ids } of parts) {
+  for (const name of present) {
+    const { key, ids } = JSON.parse(readFileSync(join(PARTS_DIR, name), "utf8")) as {
+      key: string;
+      ids: string[];
+    };
     const set = fresh.get(key) ?? new Set<string>();
     ids.forEach((id) => set.add(id));
     fresh.set(key, set);
   }
-  const previous = existsSync(KNOWN_FILE)
-    ? (JSON.parse(readFileSync(KNOWN_FILE, "utf8")) as KnownViolations)
-    : {};
   const merged = Object.fromEntries(
-    [...new Set([...Object.keys(previous), ...fresh.keys()])]
-      .sort()
-      .map((key) => [key, [...(fresh.get(key) ?? previous[key] ?? [])].sort()] as const)
-      .filter(([, ids]) => ids.length > 0),
+    [...fresh.entries()]
+      .filter(([, ids]) => ids.size > 0)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, ids]) => [key, [...ids].sort()] as const),
   );
-  writeFileSync(KNOWN_FILE, `${JSON.stringify(merged, null, 2)}\n`);
+  writeFileSync(KNOWN_FILE, formatKnown(merged));
   rmSync(PARTS_DIR, { recursive: true, force: true });
 }
