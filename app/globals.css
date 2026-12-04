@@ -4,6 +4,7 @@
 @import "./styles/hand.css";
 @import "./styles/frame.css";
 @import "./styles/nav.css";
+@import "./styles/found.css";
 
 @variant dark (&:is(.dark *));
 
