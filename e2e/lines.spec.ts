@@ -11,6 +11,12 @@ import { expect, test } from "./support/test";
  * methods are async, and pixels are read through `window.__lines.read`.
  */
 
+/**
+ * Pages the 4x CPU timing check scrolls: the long test page, and the longest
+ * real page (the explorer, every bullet shown).
+ */
+const PERF_PATHS = ["/dev/lines", "/resume/view"];
+
 const SCREENS = [
   { width: 390, height: 664 },
   { width: 768, height: 1024 },
@@ -118,51 +124,53 @@ for (const size of SCREENS) {
     });
 
     // Tagged @perf: only the serial `perf` project runs it (playwright.config.ts), so no other test competes for the CPU.
-    test(
-      "scrolling at 4x CPU slowdown keeps the frame budget",
-      { tag: "@perf" },
-      async ({ page }) => {
-        await open(page, size);
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-        await page.evaluate(() => {
-          const w = window as unknown as { __long: number[] };
-          w.__long = [];
-          new PerformanceObserver((list) => {
-            for (const e of list.getEntries()) w.__long.push(e.duration);
-          }).observe({ type: "longtask" });
-          return window.__lines!.stats();
-        });
-        // Scroll the whole page over three seconds, a step every animation frame.
-        await page.evaluate(
-          () =>
-            new Promise<void>((done) => {
-              const max = document.documentElement.scrollHeight - innerHeight;
-              const t0 = performance.now();
-              const step = (now: number) => {
-                const p = Math.min(1, (now - t0) / 3000);
-                window.scrollTo(0, p * max);
-                if (p < 1) requestAnimationFrame(step);
-                else done();
-              };
-              requestAnimationFrame(step);
-            }),
-        );
-        const { long, stats } = await page.evaluate(async () => ({
-          long: (window as unknown as { __long: number[] }).__long,
-          stats: await window.__lines!.stats(),
-        }));
-        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-        const area = await canvasArea(page);
-        process.stdout.write(
-          `lines-perf ${size.width}x${size.height} frames=${stats.frames} meanMs=${stats.meanMs.toFixed(2)} maxMs=${stats.maxMs.toFixed(2)} workerMeanMs=${stats.workerMeanMs.toFixed(2)} workerMaxMs=${stats.workerMaxMs.toFixed(2)} longtasks=${JSON.stringify(long.map(Math.round))} area=${area}\n`,
-        );
-        // The gate is the main thread's time a frame; the worker's is recorded, not gated.
-        expect(stats.frames).toBeGreaterThan(10);
-        expect(long.filter((d) => d > 50)).toEqual([]);
-        expect(stats.meanMs).toBeLessThanOrEqual(4);
-      },
-    );
+    for (const path of PERF_PATHS) {
+      test(
+        `scrolling ${path} at 4x CPU slowdown keeps the frame budget`,
+        { tag: "@perf" },
+        async ({ page }) => {
+          await open(page, size, path);
+          const cdp = await page.context().newCDPSession(page);
+          await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+          await page.evaluate(() => {
+            const w = window as unknown as { __long: number[] };
+            w.__long = [];
+            new PerformanceObserver((list) => {
+              for (const e of list.getEntries()) w.__long.push(e.duration);
+            }).observe({ type: "longtask" });
+            return window.__lines!.stats();
+          });
+          // Scroll the whole page over three seconds, a step every animation frame.
+          await page.evaluate(
+            () =>
+              new Promise<void>((done) => {
+                const max = document.documentElement.scrollHeight - innerHeight;
+                const t0 = performance.now();
+                const step = (now: number) => {
+                  const p = Math.min(1, (now - t0) / 3000);
+                  window.scrollTo(0, p * max);
+                  if (p < 1) requestAnimationFrame(step);
+                  else done();
+                };
+                requestAnimationFrame(step);
+              }),
+          );
+          const { long, stats } = await page.evaluate(async () => ({
+            long: (window as unknown as { __long: number[] }).__long,
+            stats: await window.__lines!.stats(),
+          }));
+          await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+          const area = await canvasArea(page);
+          process.stdout.write(
+            `lines-perf ${path} ${size.width}x${size.height} frames=${stats.frames} meanMs=${stats.meanMs.toFixed(2)} maxMs=${stats.maxMs.toFixed(2)} workerMeanMs=${stats.workerMeanMs.toFixed(2)} workerMaxMs=${stats.workerMaxMs.toFixed(2)} longtasks=${JSON.stringify(long.map(Math.round))} area=${area}\n`,
+          );
+          // The gate is the main thread's time a frame; the worker's is recorded, not gated.
+          expect(stats.frames).toBeGreaterThan(10);
+          expect(long.filter((d) => d > 50)).toEqual([]);
+          expect(stats.meanMs).toBeLessThanOrEqual(4);
+        },
+      );
+    }
 
     test("a canvas moves to a new window without a jump", async ({ page }) => {
       // Card 3 is about four screens tall, so its canvas moves its window as the page scrolls.
