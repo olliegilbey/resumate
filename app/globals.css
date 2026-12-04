@@ -2,6 +2,7 @@
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/hand.css";
+@import "./styles/frame.css";
 
 @variant dark (&:is(.dark *));
 

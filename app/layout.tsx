@@ -52,7 +52,11 @@ export default function RootLayout({
           <ThemeProvider>
             <Navbar />
             {children}
-            <Footer />
+            {/* TODO(Task 14): remove once every page renders through <Page>, which
+                carries the footer in its last card. Until then unconverted pages need it. */}
+            <div className="px-6 py-6 text-center">
+              <Footer />
+            </div>
           </ThemeProvider>
           <SpeedInsights />
         </PostHogProvider>
