@@ -84,7 +84,7 @@ export function useContactCardFlow() {
     setErrorMessage(null);
   };
 
-  const handleManualDownloadClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleManualDownloadClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
     if (autoDownloadTimerRef.current) {
