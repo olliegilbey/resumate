@@ -23,7 +23,7 @@
  */
 /* eslint-disable functional/no-let, functional/immutable-data -- a DOM runtime: state lives in closures and mutates by design */
 import { installProbe } from "./probe";
-import type { DrawMsg, FromWorker, Job, LayoutMsg, PlyBox, Span } from "./protocol";
+import type { DrawMsg, FromWorker, Job, KeepMsg, LayoutMsg, PlyBox, Span } from "./protocol";
 
 /** One ply as the main thread sees it: its canvas, and where the canvas sits. */
 interface Ply {
@@ -53,8 +53,9 @@ const ids = new WeakMap<HTMLCanvasElement, number>();
  * removes `lines-on`, and logs nothing: the page is complete without lines.
  *
  * @param root The `.lines-root` element.
- * @returns A function that stops the run: it cancels the frame and removes
- *   every observer and listener. Calling it twice is harmless.
+ * @returns A function that stops the run: it cancels the frame, removes
+ *   every observer and listener, and has the worker empty every canvas.
+ *   Calling it twice is harmless.
  * @example
  * const stop = startLines(document.querySelector<HTMLElement>(".lines-root")!);
  * // later, on route change
@@ -67,7 +68,14 @@ export function startLines(root: HTMLElement): () => void {
     !HTMLCanvasElement.prototype.transferControlToOffscreen
   )
     return () => {};
-  const w = (wk ||= new Worker(new URL("./lines.worker.ts", import.meta.url))),
+  try {
+    wk ||= new Worker(new URL("./lines.worker.ts", import.meta.url));
+  } catch {
+    // No worker (a blocked script, say): no lines, silently.
+    dead = true;
+    return () => {};
+  }
+  const w = wk,
     dpr = Math.min(2, window.devicePixelRatio || 1),
     motion = matchMedia("(prefers-reduced-motion: reduce)"),
     off = new AbortController(),
@@ -151,7 +159,8 @@ export function startLines(root: HTMLElement): () => void {
       w.postMessage({ c: fresh.map((cv) => ids.get(cv)), o }, o);
     }
     plies = found;
-    if (found.length < 2) return;
+    // Too few plies to draw: still tell the worker which canvases remain, so it frees the rest.
+    if (found.length < 2) return w.postMessage({ keep } satisfies KeepMsg);
     const msg: LayoutMsg = {
       g,
       W,
@@ -203,11 +212,12 @@ export function startLines(root: HTMLElement): () => void {
       // Still, a scroll during the frame may need another.
       if (still) request();
     });
-  w.onmessage = onmessage;
-  w.onerror = () => {
+  const onerror = () => {
     dead = true;
     fail();
   };
+  w.onmessage = onmessage;
+  w.onerror = onerror;
 
   /** Work out which windows to move or redraw, and ask the worker for them. */
   const frame = (ms: number) => {
@@ -273,8 +283,11 @@ export function startLines(root: HTMLElement): () => void {
     cancelAnimationFrame(raf);
     ro.disconnect();
     mo.disconnect();
-    // The worker stays for the next run; this run stops listening to it.
+    // The worker stays for the next run; this run stops listening to it, so
+    // nothing holds this page, and asks it to empty every canvas.
     if (w.onmessage == onmessage) w.onmessage = null;
+    if (w.onerror == onerror) w.onerror = null;
+    w.postMessage({ keep: null } satisfies KeepMsg);
   };
   const record = process.env.NEXT_PUBLIC_E2E
     ? installProbe(root, {

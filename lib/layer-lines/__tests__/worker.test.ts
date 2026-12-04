@@ -1,6 +1,6 @@
 /* eslint-disable functional/no-let -- test doubles record and mutate by design */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DoneMsg, FromWorker, LayoutMsg, PlyBox, SpansMsg } from "../protocol";
+import type { DoneMsg, FromWorker, LayoutMsg, PlyBox, ReadReply, SpansMsg } from "../protocol";
 
 // The worker keeps its canvases in module scope: each test loads a fresh module.
 let paint: typeof import("../lines.worker").paint;
@@ -61,7 +61,10 @@ describe("paint", () => {
     canvases = plies.map(() => new FakeOffscreen());
     paint({ c: plies.map((p) => p.id), o: canvases as unknown as OffscreenCanvas[] }, post);
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
 
   it("answers a layout with one span per ply, for the same generation", () => {
     paint(layout, post);
@@ -110,6 +113,47 @@ describe("paint", () => {
     );
     expect([canvases[2]!.width, canvases[2]!.height]).toEqual([0, 0]);
     expect([canvases[3]!.width, canvases[3]!.height]).toEqual([0, 0]);
+  });
+
+  it("empties every canvas on a release, so the probe's area falls to 0, and keeps them", () => {
+    vi.stubEnv("NEXT_PUBLIC_E2E", "1");
+    paint(layout, post);
+    paint(
+      {
+        g: 3,
+        f: [
+          [1, 100, 800],
+          [2, 400, 600],
+        ],
+        st: 0,
+        vh: 800,
+        t: 0,
+      },
+      post,
+    );
+    paint({ q: 1, r: null }, post);
+    expect((sent.at(-1) as ReadReply).a).toBe(2560 * 1600 + 2560 * 1200 + 3 * 300 * 150);
+    paint({ keep: null }, post);
+    paint({ q: 2, r: null }, post);
+    expect((sent.at(-1) as ReadReply).a).toBe(0);
+    // Kept: the next run, on the same canvases, draws again.
+    paint({ ...layout, g: 4 }, post);
+    paint({ g: 4, f: [[1, 100, 800]], st: 0, vh: 800, t: 0 }, post);
+    expect([canvases[1]!.width, canvases[1]!.height]).toEqual([2560, 1600]);
+  });
+
+  it("lets go of canvases not in a keep list sent without a layout", () => {
+    vi.stubEnv("NEXT_PUBLIC_E2E", "1");
+    paint({ keep: [10] }, post);
+    paint({ q: 1, r: null }, post);
+    expect((sent.at(-1) as ReadReply).a).toBe(0);
+    expect(canvases.every((c) => c.width == 0 && c.height == 0)).toBe(true);
+  });
+
+  it("skips a window whose canvas it never got", () => {
+    paint({ ...layout, plies: [...plies.slice(0, 4), { ...plies[4]!, id: 99 }] }, post);
+    paint({ g: 3, f: [[4, 1300, 200]], st: 0, vh: 800, t: 0 }, post);
+    expect(sent.at(-1)).toMatchObject({ g: 3, f: [[4, 1300, 200]] });
   });
 
   it("answers fail when it cannot draw", () => {

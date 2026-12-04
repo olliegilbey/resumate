@@ -40,14 +40,28 @@ export interface PlyBox extends Box {
 }
 
 /**
- * Main to worker: the page was measured. Starts layout generation `g`. The
- * worker empties every canvas not in `plies`, and forgets those not in `keep`.
+ * Main to worker: which canvases are still on the page. The worker empties
+ * every canvas it holds that no ply draws, and forgets those not in `keep`.
+ * `keep: null` is a release, sent when a run stops: every canvas is emptied
+ * and none forgotten, since React may keep the same canvases for the next run.
+ *
+ * @example
+ * const msg: KeepMsg = { keep: [0, 1, 2] };
+ */
+export interface KeepMsg {
+  keep: number[] | null;
+}
+
+/**
+ * Main to worker: the page was measured. Starts layout generation `g`. As a
+ * {@link KeepMsg}, it empties every canvas not in `plies`, and forgets those
+ * not in `keep`.
  *
  * @example
  * const msg: LayoutMsg = { g: 1, W: 1280, still: false, dpr: 2, paper: "#f4f0e4",
  *   ink: "#4d699b", plies, keep: [0, 1, 2, 3] };
  */
-export interface LayoutMsg {
+export interface LayoutMsg extends KeepMsg {
   /** Layout generation; later messages echo it. */
   g: number;
   /** Page width in CSS px. */
@@ -163,4 +177,4 @@ export type FromWorker = SpansMsg | DoneMsg | ReadReply | { fail: 1 };
  * @example
  * const msg: ToWorker = { g: 1, f: [], st: 0, vh: 800, t: 0 };
  */
-export type ToWorker = CanvasMsg | LayoutMsg | DrawMsg | ReadMsg;
+export type ToWorker = CanvasMsg | KeepMsg | LayoutMsg | DrawMsg | ReadMsg;

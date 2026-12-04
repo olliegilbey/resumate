@@ -282,6 +282,58 @@ describe("startLines", () => {
     expect(FakeResizeObserver.all[0]?.disconnect).toHaveBeenCalled();
     expect(disconnect).toHaveBeenCalled();
     expect(worker().onmessage).toBeNull();
+    expect(worker().onerror).toBeNull();
+  });
+
+  it("stop has the worker empty every canvas, keeping them for the next run", () => {
+    const stop = startLines(page(3));
+    stop();
+    expect(worker().sent.at(-1)).toEqual({ keep: null });
+  });
+
+  it("tells the worker which canvases remain when there are too few plies to draw", () => {
+    const root = page(3);
+    startLines(root);
+    // The page changes to one with only the sky.
+    [...root.querySelectorAll(".ply")].slice(1).forEach((p) => p.remove());
+    (FakeResizeObserver.all[0] as FakeResizeObserver).fire();
+    expect(worker().layouts).toHaveLength(1);
+    expect(worker().sent.at(-1)).toEqual({ keep: [0] });
+  });
+
+  it("draws nothing, silently, when the worker cannot be made", () => {
+    vi.stubGlobal(
+      "Worker",
+      class {
+        constructor() {
+          throw new Error("blocked");
+        }
+      },
+    );
+    const root = page(3);
+    let stop: () => void = () => {};
+    expect(() => {
+      stop = startLines(root);
+    }).not.toThrow();
+    expect(() => stop()).not.toThrow();
+    expect(root.classList.contains("lines-on")).toBe(false);
+  });
+
+  it("with reduced motion, asks for one frame and then no more", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    startLines(page(3));
+    spans(worker());
+    tick(100);
+    expect(worker().draws).toHaveLength(1);
+    worker().done();
+    // The still loop asks once more after a frame, in case a scroll needs a move; nothing does.
+    tick(200);
+    tick(300);
+    expect(worker().draws).toHaveLength(1);
+    expect(frames).toHaveLength(0);
   });
 
   it("measures nothing after stop", () => {

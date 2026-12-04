@@ -32,7 +32,8 @@ const size = (cv: OffscreenCanvas, w: number, h: number) => {
 };
 
 /**
- * Handle one message from the main thread. Canvases are kept. A layout builds
+ * Handle one message from the main thread. Canvases are kept. A keep list
+ * (alone, or in a layout) empties and lets go of canvases. A layout builds
  * the field and answers with each ply's span. A draw request sizes and draws
  * each window and answers with the windows drawn. Any throw answers
  * `{ fail: 1 }`.
@@ -60,18 +61,20 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
       post({ q: d.q, d: px, a });
       return;
     }
-    if ("plies" in d) {
+    if ("keep" in d) {
+      const on = new Set("plies" in d ? d.plies.map((p) => p.id) : []);
+      // A canvas no ply draws (a sticky ply's, or any after a release) is emptied;
+      // one no longer on the page is let go.
+      for (const [id, cv] of canvases) {
+        if (!on.has(id)) size(cv, 0, 0);
+        if (d.keep && !d.keep.includes(id)) canvases.delete(id);
+      }
+      if (!("plies" in d)) return;
       // A card without data-over comes as 0: it takes the default.
       for (const p of d.plies) p.over ||= OVER;
       const { plies, W, still } = (layout = d),
         n = plies.length - 1,
-        all = buildLines({ width: W, title: plies[0]!, yEnd: plies[n]!.bottom + 30, still }),
-        on = new Set(plies.map((p) => p.id));
-      // A canvas no ply draws (a sticky ply's) is emptied; one no longer on the page is let go.
-      for (const [id, cv] of canvases) {
-        if (!on.has(id)) size(cv, 0, 0);
-        if (!d.keep.includes(id)) canvases.delete(id);
-      }
+        all = buildLines({ width: W, title: plies[0]!, yEnd: plies[n]!.bottom + 30, still });
       lines = plies.map(() => []);
       // The tail is the last card: assignPlies never passes it, so lines run on past the footer.
       assignPlies(all, plies.slice(1), W, still).forEach((k, i) => lines[k]!.push(all[i]!));
@@ -96,7 +99,9 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
       L = layout!,
       { dpr, W } = L;
     for (const [k, y, h] of d.f) {
-      const cv = canvases.get(L.plies[k]!.id)!;
+      const cv = canvases.get(L.plies[k]!.id);
+      // An id it never got (a handover that failed) is skipped, not fatal to the tab's lines.
+      if (!cv) continue;
       size(cv, h && Math.round(W * dpr), Math.round(h * dpr));
       if (!h) continue;
       const g = cv.getContext("2d")!;
