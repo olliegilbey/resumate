@@ -1,22 +1,11 @@
 import type { Metadata } from "next";
-import { Newsreader } from "next/font/google";
 
 import resumeData from "@/data/resume-data.json";
 import { foundEmailAddress, sanitizeItem } from "@/lib/found-links";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/Card";
+import { Page } from "@/components/ui/Page";
 import { FoundPanel } from "../FoundPanel";
 import { SaveContactCard } from "../SaveContactCard";
-
-/**
- * Editorial serif for the headline and step numerals. Self-hosted by
- * `next/font`, so the page's `font-src 'self'` policy still holds.
- */
-const serif = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
 
 /**
  * Metadata for the lost-and-found page. Not indexed: it is reached from a
@@ -48,7 +37,7 @@ interface FoundPageProps {
  * has nothing to type. One message, one action: no career content here.
  *
  * @param params - Optional catch-all `item` segment, e.g. `["jacket"]`.
- * @returns The page: headline, verified contact buttons, and three steps.
+ * @returns The page: headline, then one tag card with verified contact buttons and three steps.
  *
  * @example
  * // https://example.com/found          → "You found something of mine."
@@ -64,77 +53,35 @@ export default async function FoundPage({ params }: FoundPageProps) {
   const ownerName = resumeData.personal.nickname ?? resumeData.personal.name.split(" ")[0];
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] px-3 py-5 sm:px-4 md:py-16">
-      <article className="found-sheet relative mx-auto max-w-2xl rounded-[28px] px-6 py-9 sm:px-7 sm:py-12 md:px-14 md:py-16">
-        {/* Eyelet — the sheet is a luggage tag; this is the hole for the string. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute right-6 top-6 h-4 w-4 rounded-full sm:right-7 sm:top-7 md:right-10 md:top-10",
-            "bg-[var(--found-backdrop)] shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)]",
-            "ring-1 ring-[var(--found-rule-strong)]",
-          )}
-        />
+    <Page
+      label="lost & found"
+      titleSize="h1"
+      title={item ? `You found my ${item}.` : "You found something of mine."}
+      lede="Thank you. Tap a button, press send, and I will come and get it."
+    >
+      {/* The luggage tag: the one card with a 3px corner, and an eyelet for the string. */}
+      <Card width={420} at={0.5} over={5} className="card--tag">
+        <span aria-hidden="true" className="tag-eyelet" />
 
-        <p className="flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--found-aqua)]">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--found-pink)]" />
-          Lost &amp; found
-        </p>
+        <FoundPanel item={item} siteKey={siteKey} emailDomain={emailDomain} />
 
-        <h1
-          className={cn(
-            serif.className,
-            "mt-5 font-normal tracking-[-0.025em] [text-wrap:balance] sm:mt-6",
-            // 14vw fills a phone's width; the clamp keeps small and large phones sane.
-            // Size before leading: tailwind-merge drops a leading-* that precedes a text size.
-            "text-[clamp(44px,14vw,58px)] md:text-[68px]",
-            "leading-[1.02]",
-          )}
-        >
-          {item ? `You found my ${item}.` : "You found something of mine."}
-        </h1>
-
-        <p className="mt-5 max-w-[34rem] text-[18px] sm:mt-6 leading-[1.55] text-[var(--found-ink-soft)] [text-wrap:pretty] md:text-[19px]">
-          Thank you. Tap a button, press send, and I will come and get it.
-        </p>
-
-        <div className="mt-7 sm:mt-9">
-          <FoundPanel item={item} siteKey={siteKey} emailDomain={emailDomain} />
-        </div>
-
-        {/* Phone: tight rows, numeral beside the text, hairlines between.
-            From sm up: three columns, numeral above the text. */}
-        <ol className="mt-9 border-t border-[var(--found-rule)] sm:mt-12 sm:grid sm:grid-cols-3 sm:gap-6 sm:pt-8">
+        <ol className="mt-6 border-t border-rule">
           {STEPS.map((step, index) => (
-            <li
-              key={step.title}
-              className="flex items-baseline gap-4 border-b border-[var(--found-rule)] py-3.5 sm:block sm:border-b-0 sm:py-0"
-            >
-              <span
-                className={cn(
-                  serif.className,
-                  "w-4 shrink-0 text-[22px] leading-none text-[var(--found-aqua)]",
-                )}
-              >
-                {index + 1}
-              </span>
+            <li key={step.title} className="flex items-baseline gap-4 border-b border-rule py-3.5">
+              <span className="t-h2 w-5 shrink-0 text-ink-2">{index + 1}</span>
               <div>
-                <p className="text-[15px] font-medium sm:mt-1">{step.title}</p>
-                <p className="mt-0.5 text-sm leading-[1.5] text-[var(--found-ink-soft)]">
-                  {step.detail}
-                </p>
+                <p className="t-ui">{step.title}</p>
+                <p className="t-small mt-0.5 text-ink-2">{step.detail}</p>
               </div>
             </li>
           ))}
         </ol>
 
-        <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 text-sm text-[var(--found-ink-soft)] sm:mt-10 sm:border-t sm:border-[var(--found-rule)] sm:pt-6">
+        <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3">
           <SaveContactCard siteKey={siteKey} />
-          <span className={cn(serif.className, "text-[17px] italic text-[var(--found-ink)]")}>
-            {ownerName}
-          </span>
+          <span className="t-lede text-ink">{ownerName}</span>
         </div>
-      </article>
-    </main>
+      </Card>
+    </Page>
   );
 }

@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  extractAllTags,
-  getTagColorClass,
-  getSortedTags,
-  getSortedTagsWithMetrics,
-} from "@/lib/tags";
+import { extractAllTags, getSortedTags, getSortedTagsWithMetrics } from "@/lib/tags";
 import { mockResumeData } from "./fixtures/resume-data.fixture";
 
 describe("extractAllTags", () => {
@@ -41,41 +36,6 @@ describe("extractAllTags", () => {
     const tags = extractAllTags(emptyData);
 
     expect(tags).toEqual([]);
-  });
-});
-
-describe("getTagColorClass", () => {
-  it("should return consistent color classes for tags", () => {
-    const allTags = extractAllTags(mockResumeData);
-    const firstTag = allTags[0]!;
-    const colorClass = getTagColorClass(firstTag, allTags);
-
-    expect(colorClass).toMatch(/^bg-tag-\d+ text-tag-\d+$/);
-  });
-
-  it("should cycle through 20 color classes", () => {
-    const tags = Array.from({ length: 25 }, (_, i) => `tag-${i}`);
-
-    const colorClasses = tags.map((tag) => getTagColorClass(tag, tags));
-
-    // First and 21st should have same color (0 % 20 = 0, 20 % 20 = 0)
-    expect(colorClasses[0]).toBe(colorClasses[20]);
-  });
-
-  it("should return fallback class for tags not in list", () => {
-    const allTags = ["known-tag"];
-    const colorClass = getTagColorClass("unknown-tag", allTags);
-
-    expect(colorClass).toBe("bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100");
-  });
-
-  it("should return same color for same tag position", () => {
-    const allTags = ["first", "second", "third"];
-
-    const color1 = getTagColorClass("second", allTags);
-    const color2 = getTagColorClass("second", allTags);
-
-    expect(color1).toBe(color2);
   });
 });
 

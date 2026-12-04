@@ -27,6 +27,7 @@ jobs:
       - run: bun run typecheck
       - run: bun run test --run
       - run: bun run deadcode
+      - run: node scripts/check-lines-size.mjs
 
   # Regression gates for the design overhaul. Both run on the fictional fixture
   # (RESUME_DATA_FIXTURE=1, set by scripts/e2e/serve.mjs), so neither needs
@@ -50,7 +51,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - run: bunx playwright install --with-deps chromium
-      - run: bunx playwright test
+      - run: bunx playwright test --project=phone --project=desktop
+      # The 4x CPU timing checks (@perf) run alone, one at a time, after the main suite.
+      - run: bunx playwright test --project=perf --workers=1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

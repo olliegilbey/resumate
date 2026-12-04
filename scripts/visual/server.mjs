@@ -14,7 +14,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
-import { FIXTURE_ENV } from "../e2e/env.mjs";
+import { FIXTURE_ENV, PROBE_ENV } from "../e2e/env.mjs";
 
 /** Ask the OS for a free port, so captures never fight `just dev` for 3002. */
 function freePort() {
@@ -75,7 +75,7 @@ export async function startServer(root) {
   // Own process group, so stop() takes Next's worker processes down with it.
   const child = spawn("bunx", ["next", "dev", "--turbopack", "-p", String(port)], {
     cwd: root,
-    env: { ...process.env, ...FIXTURE_ENV },
+    env: { ...process.env, ...FIXTURE_ENV, ...PROBE_ENV },
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
   });

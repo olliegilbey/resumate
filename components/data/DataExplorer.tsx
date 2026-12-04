@@ -1,257 +1,122 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { ResumeData, Tag, BulletPoint } from "@/types/resume";
+/**
+ * DataExplorer: the experience explorer at `/resume/view`.
+ *
+ * @module components/data/DataExplorer
+ */
+import { useMemo } from "react";
+import type { ResumeData } from "@/types/resume";
+import { Page } from "@/components/ui/Page";
+import { Card } from "@/components/ui/Card";
+import { getSortedTags } from "@/lib/tags";
 import { SearchBar } from "./SearchBar";
 import { TagFilter } from "./TagFilter";
-import { CompanySection } from "./CompanySection";
-import { GlassPanel } from "@/components/ui/GlassPanel";
-import { cn } from "@/lib/utils";
-import { getSortedTags } from "@/lib/tags";
-import { useTrackEvent } from "@/lib/posthog-client";
+import { CompanyCard } from "./CompanyCard";
+import { useExplorerFilter } from "./useExplorerFilter";
 
-interface DataExplorerProps {
+/**
+ * Props for {@link DataExplorer}.
+ *
+ * @example
+ * const props: DataExplorerProps = { data: resumeData };
+ */
+export interface DataExplorerProps {
+  /** The full resume data. */
   data: ResumeData;
-  className?: string;
 }
 
-export function DataExplorer({ data, className }: DataExplorerProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
-  const trackEvent = useTrackEvent();
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const isInitialMount = useRef(true);
+/** Company card placements within the main column, cycled down the list. */
+const PLACEMENTS = [0.1, 0.5, 0.25, 0.4] as const;
 
-  // Extract all tags from resume data, sorted by weight (count × avgPriority)
+/*
+ * The two columns from 1024px. A card measures its `--pad` (44px from 768px)
+ * and `--at` against its ply, so inside a column each card keeps 44px of
+ * padding on both sides. For the filter card (240px) to land on the page grid,
+ * its column is 240 + 2 * 44 = 328px wide and the grid is inset by the page
+ * grid's centring margin, max(0, (100% - 1200px) / 2). The wrappers stay
+ * unpositioned: the line runtime needs `.lines-root` as each ply's offsetParent.
+ */
+const COLUMNS = "lg:grid lg:grid-cols-[328px_minmax(0,1fr)] lg:px-[max(0px,calc((100%-1200px)/2))]";
+
+/**
+ * The explorer page: the `Page` frame with the search in the sky, the tag
+ * filter card (floating beside the list from 1024px), an "n of m shown" card
+ * while a search or filter is on (with an always-mounted live region that
+ * announces the same count), then one {@link CompanyCard} per matching
+ * company, or a "No results found" card.
+ *
+ * @example
+ * // app/resume/view/page.tsx
+ * <DataExplorer data={resumeData} />
+ */
+export function DataExplorer({ data }: DataExplorerProps) {
+  const view = useExplorerFilter(data);
   const allTags = useMemo(() => getSortedTags(data), [data]);
-
-  const handleTagToggle = (tag: Tag) => {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
-    );
-  };
-
-  // Helper function to extract year from dateStart/dateEnd for sorting
-  const getYear = (dateStart: string, dateEnd?: string | null): number => {
-    // If no dateEnd, it's current (return very high value for sorting to top)
-    if (!dateEnd) {
-      return 9999;
-    }
-    // Extract year from dateEnd (format: YYYY-MM or YYYY)
-    const match = dateEnd.match(/(\d{4})/);
-    return match?.[1] ? parseInt(match[1]) : 2000;
-  };
-
-  // Filter companies directly on the JSON structure
-  const filteredData = useMemo(() => {
-    const companies = data.experience
-      .map((company) => ({
-        ...company,
-        children: company.children
-          .map((position) => ({
-            ...position,
-            children: position.children.filter((bullet) => {
-              // Search filter across all fields
-              const matchesSearch =
-                searchQuery === "" ||
-                bullet.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (company.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-                position.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                bullet.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-
-              // Tag filter (OR logic - any selected tag matches)
-              const matchesTags =
-                selectedTags.length === 0 || selectedTags.some((tag) => bullet.tags.includes(tag));
-
-              return matchesSearch && matchesTags;
-            }),
-          }))
-          .filter((position) => position.children.length > 0),
-      }))
-      .filter((company) => company.children.length > 0)
-      .sort((a, b) => getYear(b.dateStart, b.dateEnd) - getYear(a.dateStart, a.dateEnd));
-
-    return companies;
-  }, [data.experience, searchQuery, selectedTags]);
-
-  // Calculate stats from filtered data
-  const stats = useMemo(() => {
-    let bulletCount = 0;
-    const tagSet = new Set<string>();
-
-    filteredData.forEach((company) => {
-      company.children.forEach((position) => {
-        bulletCount += position.children.length;
-        position.children.forEach((bullet) => {
-          bullet.tags.forEach((tag) => tagSet.add(tag));
-        });
-      });
-    });
-
-    return {
-      totalBullets: bulletCount,
-      companies: filteredData.length,
-      tagsUsed: tagSet.size,
-    };
-  }, [filteredData]);
-
-  // Track tag filter changes with 1s debounce
-  useEffect(() => {
-    // Skip initial mount
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
-
-    // Clear existing timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    // Don't track empty tag selections (user is resetting)
-    if (selectedTags.length === 0) {
-      return;
-    }
-
-    // Set new debounced timer
-    debounceTimerRef.current = setTimeout(() => {
-      trackEvent("tag_filter_changed", {
-        tags: [...selectedTags],
-        tag_count: selectedTags.length,
-        result_count: stats.totalBullets,
-      });
-    }, 1000);
-
-    // Cleanup on unmount or before next effect
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [selectedTags, stats.totalBullets, trackEvent]);
-
-  // Handle search blur for tracking
-  const handleSearchBlur = useCallback(() => {
-    if (searchQuery.trim()) {
-      trackEvent("search_performed", {
-        query: searchQuery,
-        result_count: stats.totalBullets,
-      });
-    }
-  }, [searchQuery, stats.totalBullets, trackEvent]);
-
-  // Get all bullets from original data for TagFilter counts
-  const allBulletsForTagFilter = useMemo(() => {
-    const bullets: BulletPoint[] = [];
-    data.experience.forEach((company) => {
-      company.children.forEach((position) => {
-        bullets.push(...position.children);
-      });
-    });
-    return bullets;
-  }, [data.experience]);
+  const filtering = view.query !== "" || view.selected.length > 0;
+  const count = `${view.shown} of ${view.total} shown`;
 
   return (
-    <div className={cn("max-w-7xl mx-auto px-4 md:px-8 py-8", className)}>
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-2">
-          Full Experience Compendium
-        </h1>
-        <p className="text-slate-600 dark:text-slate-300">
-          All achievements and experience, filterable by tag and searchable by keyword.
-        </p>
-      </div>
-
-      {/* Search Bar - Full Width */}
-      <div className="mb-6">
+    <Page
+      title="Experience"
+      titleSize="h1"
+      sky={
         <SearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          onBlur={handleSearchBlur}
+          value={view.query}
+          onChange={view.setQuery}
+          onBlur={view.onSearchBlur}
           placeholder="Search experience, companies, roles, or tags..."
         />
-      </div>
-
-      {/* Main Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Sidebar */}
-        <div className="lg:col-span-1">
-          <div className="sticky top-20 space-y-6">
-            {/* Stats Card - Above Filter */}
-            <GlassPanel padding="none" className="px-6 py-3 flex items-center justify-center gap-6">
-              <div className="text-center">
-                <div className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-                  {stats.totalBullets}
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Bullets</div>
-              </div>
-              <div className="text-center">
-                <div className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-                  {stats.companies}
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Companies</div>
-              </div>
-              <div className="text-center">
-                <div className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-                  {stats.tagsUsed}
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Tags</div>
-              </div>
-            </GlassPanel>
-
-            {/* Filter by Tags */}
-            <GlassPanel padding="sm">
-              <TagFilter
-                selectedTags={selectedTags}
-                onTagToggle={handleTagToggle}
-                bullets={allBulletsForTagFilter}
-                allTags={allTags}
-              />
-            </GlassPanel>
-          </div>
+      }
+    >
+      <div className={COLUMNS}>
+        <div>
+          {/* On a short screen the card scrolls inside itself rather than run off the bottom. */}
+          <Card
+            width={240}
+            float="lg"
+            over={5}
+            className="lg:max-h-[calc(100dvh-48px)] lg:overflow-y-auto"
+          >
+            <TagFilter
+              selectedTags={view.selected}
+              onTagToggle={view.toggle}
+              onClear={view.clear}
+              bullets={view.allBullets}
+              allTags={allTags}
+            />
+          </Card>
         </div>
-
-        {/* Content */}
-        <div className="lg:col-span-3">
-          {filteredData.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="text-slate-400 mb-4">
-                <svg
-                  className="mx-auto h-12 w-12"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9.172 16.172a4 4 0 015.656 0M9 12h6m-6-4h6m2 5.291A7.962 7.962 0 0112 2C6.477 2 2 6.477 2 12s4.477 10 10 10c1.563 0 3.049-.358 4.373-.989L19 19l-3-3zM13 7a4 4 0 11-8 0 4 4 0 018 0z"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-2">
-                No results found
-              </h3>
-              <p className="text-slate-500 dark:text-slate-400">
+        <div>
+          {/* Mounted from the start, so screen readers announce each change, clearing included. */}
+          <p role="status" className="sr-only">
+            {filtering ? count : ""}
+          </p>
+          {filtering && (
+            <Card width={200} at={0} over={5} as="div">
+              <p className="font-mono text-[11.5px] leading-[1.4] text-ink-2">{count}</p>
+            </Card>
+          )}
+          {view.companies.length === 0 ? (
+            <Card width={440} at={0.1} over={5}>
+              <h2 className="t-h2">No results found</h2>
+              <p className="t-body mt-2 text-ink-2">
                 Try adjusting your search terms or selected tags.
               </p>
-            </div>
+            </Card>
           ) : (
-            <div className="space-y-8">
-              {filteredData.map((company) => (
-                <CompanySection
-                  key={company.id}
-                  company={company}
-                  allTags={allTags}
-                  onTagClick={handleTagToggle}
-                />
-              ))}
-            </div>
+            view.companies.map((company, i) => (
+              <CompanyCard
+                key={company.id}
+                company={company}
+                at={PLACEMENTS[i % PLACEMENTS.length]}
+                onTagClick={view.toggle}
+                selected={view.selected}
+              />
+            ))
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

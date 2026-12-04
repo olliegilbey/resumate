@@ -25,3 +25,23 @@ test("the experience link lands on /resume/view", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/resume\/view$/);
 });
+
+test("links fetch a page on hover or focus, not on sight", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "hover is a desktop gesture");
+  // Next asks for a page's server payload with an `_rsc` query.
+  const fetched = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.searchParams.has("_rsc")) fetched.add(url.pathname);
+  });
+
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  expect([...fetched]).toEqual([]);
+
+  const nav = page.getByRole("navigation");
+  await nav.getByRole("link", { name: "videos" }).hover();
+  await expect.poll(() => fetched.has("/videos")).toBe(true);
+  await nav.getByRole("link", { name: "resume", exact: true }).focus();
+  await expect.poll(() => fetched.has("/resume")).toBe(true);
+});

@@ -68,6 +68,64 @@ export const scenarios = {
       },
     },
   ],
+
+  // The explorer after a search mounts a card the page did not have: a query
+  // that matches nothing, then one character fewer, which matches the last
+  // company by name. From 1024px the sticky filter column holds the page's
+  // height, so only the runtime's MutationObserver remeasures.
+  "explorer-search": [
+    {
+      state: "remounted",
+      path: "/resume/view",
+      ready: async (page) => {
+        await page.locator("main.lines-on").waitFor({ state: "attached" });
+        const name = (await page.locator("main article.card h2").last().textContent()) ?? "";
+        const search = page.getByPlaceholder(/search/i);
+        await search.fill(`${name}zq`);
+        await page.getByText("No results found").waitFor();
+        await page.waitForTimeout(300);
+        await search.press("Backspace");
+        await search.press("Backspace");
+        await page.locator("main article.card").first().waitFor();
+        await page.waitForTimeout(900);
+      },
+    },
+  ],
+
+  // The resume page's download modal, held at its "select" stage: the
+  // selection API never answers, so the progress stays on step 2.
+  "resume-progress": [
+    {
+      state: "selecting",
+      path: "/resume",
+      prepare: (page) => page.route("**/api/resume/select", () => {}),
+      ready: async (page) => {
+        const role = page.getByRole("combobox", { name: /role/i });
+        const value = await role.locator("option").nth(1).getAttribute("value");
+        const download = page.getByRole("button", { name: /download pdf/i });
+        // A choice made before hydration is lost: choose again until the button wakes.
+        for (let i = 0; i < 40 && (await download.isDisabled()); i++) {
+          await role.selectOption(value ?? "");
+          await page.waitForTimeout(250);
+        }
+        await download.click();
+        await page
+          .getByRole("status")
+          .filter({ hasText: /step 2 of/ })
+          .waitFor();
+      },
+    },
+  ],
+
+  // The layer lines on the dev proof pages, once drawn and faded in (600ms).
+  lines: ["/dev/lines", "/dev/frame"].map((path) => ({
+    state: path.slice(5),
+    path,
+    ready: async (page) => {
+      await page.locator("main.lines-on").waitFor({ state: "attached" });
+      await page.waitForTimeout(900);
+    },
+  })),
 };
 
 /**

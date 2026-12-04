@@ -1,340 +1,190 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, within, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DataExplorer } from "../DataExplorer";
 import { ResumeData } from "@/types/resume";
 import { mockResumeData } from "@/lib/__tests__/fixtures/resume-data.fixture";
+// The fictional e2e fixture: 6 companies, 120 bullets, 20 tags.
+import fixture from "@/e2e/fixtures/resume-data.json";
 
-// Mock useTrackEvent hook
 const mockTrackEvent = vi.fn();
 vi.mock("@/lib/posthog-client", () => ({
   useTrackEvent: () => mockTrackEvent,
 }));
 
-// Mock lib/tags module
-vi.mock("@/lib/tags", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/tags")>();
-  return {
-    ...actual,
-    getSortedTags: vi.fn((data: ResumeData) => {
-      const tags = new Set<string>();
-      data.experience.forEach((company) => {
-        company.children.forEach((position) => {
-          position.children.forEach((bullet) => {
-            bullet.tags.forEach((tag) => tags.add(tag));
-          });
-        });
-      });
-      return Array.from(tags).sort();
-    }),
-  };
-});
+// JSON literal types do not narrow to ResumeData (optional tagWeights keys), hence via unknown.
+const big = fixture as unknown as ResumeData;
+
+const searchBox = () => screen.getByRole("textbox", { name: "search" });
+
+/** The filter card's row checkbox for a tag. */
+const tagBox = (tag: string) =>
+  screen.getByRole("checkbox", { name: new RegExp(`^${tag}\\s*\\d+$`) });
 
 describe("DataExplorer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("should render the header", () => {
+  it("renders the page frame with the h1 Experience", () => {
     render(<DataExplorer data={mockResumeData} />);
-    expect(screen.getByText("Full Experience Compendium")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "All achievements and experience, filterable by tag and searchable by keyword.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveClass("lines-root");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Experience");
   });
 
-  it("should render search bar", () => {
+  it("puts the search field in the sky, placeholder unchanged", () => {
     render(<DataExplorer data={mockResumeData} />);
-    expect(screen.getByPlaceholderText(/Search experience/i)).toBeInTheDocument();
+    const sky = screen.getByRole("heading", { level: 1 }).closest("header")!;
+    expect(within(sky).getByRole("textbox", { name: "search" })).toHaveAttribute(
+      "placeholder",
+      "Search experience, companies, roles, or tags...",
+    );
   });
 
-  it("should display stats correctly", () => {
+  it("renders every company as an article card", () => {
     render(<DataExplorer data={mockResumeData} />);
-
-    // 4 bullets total (2 from company-1, 2 from company-2)
-    expect(screen.getByText("4")).toBeInTheDocument();
-    expect(screen.getByText("Bullets")).toBeInTheDocument();
-
-    // 2 companies
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("Companies")).toBeInTheDocument();
-
-    // Check for Tags label
-    expect(screen.getByText("Tags")).toBeInTheDocument();
+    const names = screen
+      .getAllByRole("article")
+      .map((a) => within(a).getByRole("heading").textContent);
+    expect(names).toEqual(["Tech Corp", "Startup Inc"]);
   });
 
-  it("should render all companies initially", () => {
-    render(<DataExplorer data={mockResumeData} />);
-    expect(screen.getByText("Tech Corp")).toBeInTheDocument();
-    expect(screen.getByText("Startup Inc")).toBeInTheDocument();
+  it("cycles company placements 0.1, 0.5, 0.25, 0.4", () => {
+    render(<DataExplorer data={big} />);
+    const ats = screen.getAllByRole("article").map((a) => a.style.getPropertyValue("--at"));
+    expect(ats).toEqual(["0.1", "0.5", "0.25", "0.4", "0.1", "0.5"]);
   });
 
-  it("should render all bullets initially", () => {
+  it("renders all bullets initially", () => {
     render(<DataExplorer data={mockResumeData} />);
-    expect(screen.getByText("Reduced deployment time by 50%")).toBeInTheDocument();
-    expect(screen.getByText("Mentored 5 junior engineers")).toBeInTheDocument();
-    expect(screen.getByText("Launched MVP in 3 months")).toBeInTheDocument();
-    expect(screen.getByText("Scaled to 10k users")).toBeInTheDocument();
+    expect(screen.getAllByTestId("bullet")).toHaveLength(4);
   });
 
-  it("should filter bullets by search query", async () => {
+  it("the filter card floats from 1024px, 240px wide", () => {
+    render(<DataExplorer data={mockResumeData} />);
+    const card = screen.getByRole("heading", { name: "filter by tag" }).closest(".card")!;
+    expect(card.parentElement).toHaveClass("ply--float-lg");
+    expect((card as HTMLElement).style.getPropertyValue("--w")).toBe("240px");
+    expect(card).toHaveAttribute("data-over", "5");
+  });
+
+  it('shows "n of m shown" only when a search or filter is active', async () => {
+    const user = userEvent.setup();
+    render(<DataExplorer data={big} />);
+    expect(screen.queryAllByText(/ of 120 shown/)).toEqual([]);
+
+    await user.type(searchBox(), "dashboard");
+    // The visible line; the live region (sr-only) carries the same words.
+    const shown = screen.getAllByText("3 of 120 shown");
+    expect(shown.find((el) => !el.classList.contains("sr-only"))).toHaveClass("font-mono");
+    expect(screen.getAllByTestId("bullet")).toHaveLength(3);
+
+    await user.clear(searchBox());
+    expect(screen.queryAllByText(/ of 120 shown/)).toEqual([]);
+
+    await user.click(tagBox("roadmap"));
+    expect(screen.getAllByText("8 of 120 shown")).toHaveLength(2);
+  });
+
+  it("keeps one live status region mounted, empty until a search or filter is on", async () => {
+    const user = userEvent.setup();
+    render(<DataExplorer data={big} />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveClass("sr-only");
+    expect(status).toHaveTextContent(/^$/);
+
+    await user.click(tagBox("roadmap"));
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("8 of 120 shown");
+
+    await user.click(tagBox("roadmap"));
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent(/^$/);
+  });
+
+  it('the Filter key reads "Filter (2)" with two tags active', async () => {
+    const user = userEvent.setup();
+    render(<DataExplorer data={big} />);
+    await user.click(tagBox("roadmap"));
+    await user.click(tagBox("docs"));
+    expect(screen.getByRole("button", { name: "Filter (2)" })).toBeInTheDocument();
+  });
+
+  it("Clear empties the filter", async () => {
+    const user = userEvent.setup();
+    render(<DataExplorer data={big} />);
+    await user.click(tagBox("roadmap"));
+    await user.click(tagBox("docs"));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked)).toEqual(
+      [],
+    );
+    expect(screen.getAllByTestId("bullet")).toHaveLength(120);
+  });
+
+  it("a tag clicked in a bullet row toggles the filter", async () => {
     const user = userEvent.setup();
     render(<DataExplorer data={mockResumeData} />);
+    const row = screen.getByText("Scaled to 10k users").closest("[data-testid=bullet]")!;
+    await user.click(within(row as HTMLElement).getByRole("button", { name: "backend" }));
+    expect(screen.getAllByTestId("bullet")).toHaveLength(1);
+    expect(tagBox("backend")).toBeChecked();
+  });
 
-    const searchInput = screen.getByPlaceholderText(/Search experience/i);
-    await user.type(searchInput, "deployment");
+  it("no element shows a star or a priority label", () => {
+    const { container } = render(<DataExplorer data={big} />);
+    expect(screen.queryByText(/★/)).not.toBeInTheDocument();
+    expect(container.textContent).not.toContain("★");
+    container.querySelectorAll("[aria-label]").forEach((el) => {
+      expect(el.getAttribute("aria-label")).not.toMatch(/priority/i);
+    });
+  });
 
-    // Should show matching bullet
+  it("filters the list as the search is typed", async () => {
+    const user = userEvent.setup();
+    render(<DataExplorer data={mockResumeData} />);
+    await user.type(searchBox(), "deployment");
     expect(screen.getByText("Reduced deployment time by 50%")).toBeInTheDocument();
-
-    // Should hide non-matching bullets
     expect(screen.queryByText("Mentored 5 junior engineers")).not.toBeInTheDocument();
-    expect(screen.queryByText("Launched MVP in 3 months")).not.toBeInTheDocument();
-    expect(screen.queryByText("Scaled to 10k users")).not.toBeInTheDocument();
   });
 
-  it("should filter by company name", async () => {
+  it('says "No results found" in a card when search matches nothing', async () => {
     const user = userEvent.setup();
     render(<DataExplorer data={mockResumeData} />);
+    await user.type(searchBox(), "nonexistent search term xyz");
 
-    const searchInput = screen.getByPlaceholderText(/Search experience/i);
-    await user.type(searchInput, "Startup");
-
-    // Should show Startup Inc bullets
-    expect(screen.getByText("Launched MVP in 3 months")).toBeInTheDocument();
-    expect(screen.getByText("Scaled to 10k users")).toBeInTheDocument();
-
-    // Should hide Tech Corp bullets
-    expect(screen.queryByText("Reduced deployment time by 50%")).not.toBeInTheDocument();
-  });
-
-  it("should filter by role", async () => {
-    const user = userEvent.setup();
-    render(<DataExplorer data={mockResumeData} />);
-
-    const searchInput = screen.getByPlaceholderText(/Search experience/i);
-    await user.type(searchInput, "Senior Engineer");
-
-    // Should show bullets from Senior Engineer role
-    expect(screen.getByText("Reduced deployment time by 50%")).toBeInTheDocument();
-    expect(screen.getByText("Mentored 5 junior engineers")).toBeInTheDocument();
-
-    // Should hide Full Stack Developer bullets
-    expect(screen.queryByText("Launched MVP in 3 months")).not.toBeInTheDocument();
-    expect(screen.queryByText("Scaled to 10k users")).not.toBeInTheDocument();
-  });
-
-  it('should show "No results found" when search matches nothing', async () => {
-    const user = userEvent.setup();
-    render(<DataExplorer data={mockResumeData} />);
-
-    const searchInput = screen.getByPlaceholderText(/Search experience/i);
-    await user.type(searchInput, "nonexistent search term xyz");
-
-    expect(screen.getByText("No results found")).toBeInTheDocument();
+    const message = screen.getByText("No results found");
+    expect(message.closest(".card")).not.toBeNull();
     expect(
       screen.getByText("Try adjusting your search terms or selected tags."),
     ).toBeInTheDocument();
+    expect(screen.queryAllByTestId("bullet")).toHaveLength(0);
   });
 
   it("should clear search when clear button is clicked", async () => {
     const user = userEvent.setup();
     render(<DataExplorer data={mockResumeData} />);
-
-    const searchInput = screen.getByPlaceholderText(/Search experience/i);
-    await user.type(searchInput, "deployment");
-
-    // Verify filtering worked
+    await user.type(searchBox(), "deployment");
     expect(screen.queryByText("Mentored 5 junior engineers")).not.toBeInTheDocument();
 
-    // Clear search
-    const clearButton = screen.getByLabelText("Clear search");
-    await user.click(clearButton);
+    await user.click(screen.getByLabelText("Clear search"));
 
-    // All bullets should be visible again
-    expect(screen.getByText("Reduced deployment time by 50%")).toBeInTheDocument();
-    expect(screen.getByText("Mentored 5 junior engineers")).toBeInTheDocument();
-    expect(screen.getByText("Launched MVP in 3 months")).toBeInTheDocument();
-    expect(screen.getByText("Scaled to 10k users")).toBeInTheDocument();
+    expect(screen.getAllByTestId("bullet")).toHaveLength(4);
   });
 
-  it("should update stats when filtering", async () => {
+  it("tracks a search on blur", async () => {
     const user = userEvent.setup();
     render(<DataExplorer data={mockResumeData} />);
-
-    const searchInput = screen.getByPlaceholderText(/Search experience/i);
-    await user.type(searchInput, "deployment");
-
-    // After filtering to 1 bullet, stats should update
-    const bulletCounts = screen.getAllByText("1");
-    expect(bulletCounts.length).toBeGreaterThan(0); // Should show "1" for bullets and companies
-  });
-
-  it("should sort companies by date (newest first)", () => {
-    render(<DataExplorer data={mockResumeData} />);
-
-    const companyNames = screen.getAllByText(/Tech Corp|Startup Inc/);
-    // Tech Corp (2022-Present) should appear before Startup Inc (2020-2021)
-    expect(companyNames[0]).toHaveTextContent("Tech Corp");
-  });
-
-  it("should render TagFilter component", () => {
-    render(<DataExplorer data={mockResumeData} />);
-    expect(screen.getByText("Filter by Tags")).toBeInTheDocument();
-  });
-
-  it("should apply custom className", () => {
-    const { container } = render(<DataExplorer data={mockResumeData} className="custom-class" />);
-    expect(container.firstChild).toHaveClass("custom-class");
+    await user.type(searchBox(), "deployment");
+    await user.tab();
+    expect(mockTrackEvent).toHaveBeenCalledWith("search_performed", {
+      query: "deployment",
+      result_count: 1,
+    });
   });
 
   it("should handle empty experience array", () => {
-    const emptyData: ResumeData = {
-      ...mockResumeData,
-      experience: [],
-    };
-
-    render(<DataExplorer data={emptyData} />);
+    render(<DataExplorer data={{ ...mockResumeData, experience: [] }} />);
     expect(screen.getByText("No results found")).toBeInTheDocument();
-  });
-});
-
-describe("DataExplorer Analytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  // Helper to get filter section
-  const getFilterSection = () => screen.getByText("Filter by Tags").closest("div")!.parentElement!;
-
-  describe("tag filter tracking", () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    it("should track tag_filter_changed after debounce when tag selected", () => {
-      render(<DataExplorer data={mockResumeData} />);
-
-      const filterSection = getFilterSection();
-      const checkboxes = within(filterSection).getAllByRole("checkbox");
-
-      // Click first checkbox using fireEvent (synchronous)
-      fireEvent.click(checkboxes[0]!);
-
-      // Should NOT fire immediately
-      expect(mockTrackEvent).not.toHaveBeenCalled();
-
-      // Advance past debounce
-      act(() => {
-        vi.advanceTimersByTime(1100);
-      });
-
-      // Should fire with correct properties
-      expect(mockTrackEvent).toHaveBeenCalledWith("tag_filter_changed", {
-        tags: expect.any(Array),
-        tag_count: 1,
-        result_count: expect.any(Number),
-      });
-    });
-
-    it("should debounce rapid tag changes", () => {
-      render(<DataExplorer data={mockResumeData} />);
-
-      const filterSection = getFilterSection();
-      const checkboxes = within(filterSection).getAllByRole("checkbox");
-
-      // Click first checkbox
-      fireEvent.click(checkboxes[0]!);
-
-      // Wait 500ms (not enough)
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-
-      // Click second checkbox
-      fireEvent.click(checkboxes[1]!);
-
-      // Should still not have fired
-      expect(mockTrackEvent).not.toHaveBeenCalled();
-
-      // Advance past debounce from second click
-      act(() => {
-        vi.advanceTimersByTime(1100);
-      });
-
-      // Should fire only once with both tags
-      expect(mockTrackEvent).toHaveBeenCalledTimes(1);
-      expect(mockTrackEvent).toHaveBeenCalledWith("tag_filter_changed", {
-        tags: expect.any(Array),
-        tag_count: 2,
-        result_count: expect.any(Number),
-      });
-    });
-
-    it("should not track tag_filter_changed when tags cleared to empty", () => {
-      render(<DataExplorer data={mockResumeData} />);
-
-      const filterSection = getFilterSection();
-      const checkboxes = within(filterSection).getAllByRole("checkbox");
-
-      // Select first tag
-      fireEvent.click(checkboxes[0]!);
-
-      // Wait for debounce
-      act(() => {
-        vi.advanceTimersByTime(1100);
-      });
-
-      // Clear the call
-      mockTrackEvent.mockClear();
-
-      // Deselect the tag
-      fireEvent.click(checkboxes[0]!);
-
-      // Wait for debounce
-      act(() => {
-        vi.advanceTimersByTime(1100);
-      });
-
-      // Should NOT track empty tag selection (user is resetting)
-      expect(mockTrackEvent).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("search tracking", () => {
-    it("should track search_performed on blur with non-empty query", () => {
-      render(<DataExplorer data={mockResumeData} />);
-
-      const searchInput = screen.getByPlaceholderText(/Search experience/i);
-
-      // Type using fireEvent.change (synchronous)
-      fireEvent.change(searchInput, { target: { value: "deployment" } });
-
-      // Blur the input
-      fireEvent.blur(searchInput);
-
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_performed", {
-        query: "deployment",
-        result_count: expect.any(Number),
-      });
-    });
-
-    it("should not track search_performed on blur with empty query", () => {
-      render(<DataExplorer data={mockResumeData} />);
-
-      const searchInput = screen.getByPlaceholderText(/Search experience/i);
-
-      // Focus and blur without typing
-      fireEvent.focus(searchInput);
-      fireEvent.blur(searchInput);
-
-      expect(mockTrackEvent).not.toHaveBeenCalledWith("search_performed", expect.anything());
-    });
   });
 });

@@ -324,6 +324,133 @@ describe("ResumeDownload", () => {
     expect(downloadBtn).toBeEnabled();
   });
 
+  describe("Mode", () => {
+    /** Answer `/api/models`; selection calls fail fast. Returns the URLs fetched so far. */
+    function recordFetches() {
+      vi.mocked(global.fetch).mockImplementation((input: RequestInfo | URL) =>
+        Promise.resolve(
+          String(input) === "/api/models"
+            ? ({ ok: true, json: () => Promise.resolve({ models: [] }) } as Response)
+            : ({
+                ok: false,
+                json: () => Promise.resolve({ message: "Selection failed" }),
+              } as Response),
+        ),
+      );
+      return () => vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
+    }
+
+    it("defaults to role profile: the role select shows, the textarea does not", () => {
+      render(<ResumeDownload resumeData={mockResumeData} />);
+      expect(screen.getByRole("radio", { name: "Role profile" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(screen.getByRole("combobox", { name: /role profile/i })).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: /job description/i })).toBeNull();
+    });
+
+    it("switching to job description shows the textarea and hides the role select", async () => {
+      const user = userEvent.setup();
+      render(<ResumeDownload resumeData={mockResumeData} />);
+
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
+      expect(screen.getByRole("textbox", { name: /job description/i })).toBeInTheDocument();
+      expect(screen.queryByRole("combobox", { name: /role profile/i })).toBeNull();
+
+      await user.click(screen.getByRole("radio", { name: "Role profile" }));
+      expect(screen.getByRole("combobox", { name: /role profile/i })).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: /job description/i })).toBeNull();
+    });
+
+    it("keeps what was entered in each mode when switching back", async () => {
+      const user = userEvent.setup();
+      render(<ResumeDownload resumeData={mockResumeData} />);
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /role profile/i }),
+        "test-role",
+      );
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
+      await user.type(screen.getByRole("textbox", { name: /job description/i }), "Kept text");
+      await user.click(screen.getByRole("radio", { name: "Role profile" }));
+      expect(screen.getByRole("combobox", { name: /role profile/i })).toHaveValue("test-role");
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
+      expect(screen.getByRole("textbox", { name: /job description/i })).toHaveValue("Kept text");
+    });
+
+    it("in role mode ignores a filled job description and calls the select API", async () => {
+      const user = userEvent.setup();
+      const urls = recordFetches();
+      render(<ResumeDownload resumeData={mockResumeData} />);
+
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
+      await user.type(
+        screen.getByRole("textbox", { name: /job description/i }),
+        "A job description long enough to have triggered AI mode under the old rule.",
+      );
+      await user.click(screen.getByRole("radio", { name: "Role profile" }));
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /role profile/i }),
+        "test-role",
+      );
+      await user.click(screen.getByRole("button", { name: /download pdf/i }));
+
+      expect(mockAnalytics.initiated).toHaveBeenCalledWith(
+        expect.objectContaining({ generation_method: "heuristic" }),
+      );
+      await act(async () => {
+        await user.click(screen.getByTestId("turnstile-verify"));
+      });
+      await waitFor(() => expect(urls()).toContain("/api/resume/select"), { timeout: 3000 });
+      expect(urls()).not.toContain("/api/resume/ai-select");
+    });
+
+    it("in job mode calls the ai-select API", async () => {
+      const user = userEvent.setup();
+      const urls = recordFetches();
+      render(<ResumeDownload resumeData={mockResumeData} />);
+
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
+      await user.type(
+        screen.getByRole("textbox", { name: /job description/i }),
+        "A job description long enough for the AI path to run against it.",
+      );
+      await user.click(screen.getByRole("button", { name: /download pdf/i }));
+      await act(async () => {
+        await user.click(screen.getByTestId("turnstile-verify"));
+      });
+      await waitFor(() => expect(urls()).toContain("/api/resume/ai-select"), { timeout: 3000 });
+      expect(urls()).not.toContain("/api/resume/select");
+    });
+
+    it("in job mode under 50 characters shows the length error and no modal", async () => {
+      const user = userEvent.setup();
+      render(<ResumeDownload resumeData={mockResumeData} />);
+
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
+      await user.type(screen.getByRole("textbox", { name: /job description/i }), "Too short");
+      await user.click(screen.getByRole("button", { name: /download pdf/i }));
+
+      expect(
+        screen.getByText("Job description too short (minimum 50 characters)"),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId("turnstile-widget")).toBeNull();
+    });
+
+    it("disables download in job mode until a job description is entered", async () => {
+      const user = userEvent.setup();
+      render(<ResumeDownload resumeData={mockResumeData} />);
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /role profile/i }),
+        "test-role",
+      );
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
+      expect(screen.getByRole("button", { name: /download pdf/i })).toBeDisabled();
+    });
+  });
+
   /**
    * Analytics tracking tests
    * Client-side events for accurate GeoIP and funnel analysis
@@ -480,7 +607,8 @@ describe("ResumeDownload", () => {
 
       render(<ResumeDownload resumeData={mockResumeData} />);
 
-      // Enter job description (min 50 chars for AI mode)
+      // Choose the job-description mode, then enter one (min 50 chars for AI mode)
+      await user.click(screen.getByRole("radio", { name: "Job description" }));
       const jobDescInput = screen.getByPlaceholderText(/paste job description/i);
       await user.type(
         jobDescInput,
@@ -498,15 +626,17 @@ describe("ResumeDownload", () => {
       // Verify Turnstile - this will trigger the AI flow
       await user.click(screen.getByTestId("turnstile-verify"));
 
-      // Wait for AI progress indicator to appear (shows selecting state - analyzing transitions immediately)
+      // The analyse stage holds while the AI request is in flight
       await waitFor(
         () => {
-          expect(screen.getByText(/Selecting relevant experience/i)).toBeInTheDocument();
+          expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
+            /^Analyze job description$/,
+          );
         },
         { timeout: 2000 },
       );
 
-      // Cancel while AI is selecting (maps to ai_analyzing in analytics)
+      // Cancel while AI is analysing (maps to ai_analyzing in analytics)
       await user.click(screen.getByRole("button", { name: /cancel/i }));
 
       expect(mockAnalytics.cancelled).toHaveBeenCalledWith(

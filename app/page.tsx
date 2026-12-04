@@ -1,217 +1,108 @@
-"use client";
-
-import { Calendar, Download } from "lucide-react";
+/**
+ * Landing page: the name in the sky, then three cards in the lines.
+ *
+ * A server component. The contact-card button is the only client piece.
+ *
+ * @module app/page
+ */
 
 import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/Card";
+import { Page } from "@/components/ui/Page";
+import { RouteRow } from "@/components/ui/RouteRow";
+import { TextLink } from "@/components/ui/TextLink";
 import resumeData from "@/data/resume-data.json";
-import { useTheme } from "@/contexts/ThemeContext";
-import { AboutSection } from "./_sections/AboutSection";
-import { ContactCardTurnstileModal } from "./_sections/ContactCardTurnstileModal";
-import { NaluCTA } from "./_sections/NaluCTA";
-import { RecruiterCTA } from "./_sections/RecruiterCTA";
-import { useContactCardFlow } from "./_sections/useContactCardFlow";
-
-interface ContactItem {
-  label: string;
-  value: string;
-  /** When set, the value renders as an external link. */
-  href?: string;
-}
+import { currentRole } from "@/lib/resume-metrics";
+import type { ResumeData } from "@/types/resume";
+import { AboutSection, hasAbout } from "./_sections/AboutSection";
+import { ContactCardButton } from "./_sections/ContactCardButton";
 
 /**
- * Inline contact line — one horizontal row on desktop (with thin dot
- * separators), a stacked label/value list on mobile. Pulled from the design
- * system v2 landing mock.
+ * The name for the `<h1>`. Two words or more break after the first word;
+ * one word stays on one line.
  *
- * Items with an `href` render their value as an external anchor; plain
- * items render as static text.
+ * @example
+ * nameLines("Juno Halloran"); // ["Juno", "Halloran"]
  */
-function ContactStrip({ items }: { items: ReadonlyArray<ContactItem> }) {
-  const renderValue = (item: ContactItem) =>
-    item.href ? (
-      <a
-        href={item.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="tabular-nums underline decoration-slate-300 dark:decoration-slate-600 underline-offset-[3px] hover:text-aqua hover:decoration-[var(--accent-aqua)] transition-colors"
-      >
-        {item.value}
-      </a>
-    ) : (
-      <span className="tabular-nums">{item.value}</span>
-    );
-
-  return (
-    <>
-      {/* Desktop: single horizontal row, left-aligned. */}
-      <div className="hidden md:flex flex-wrap items-center text-[13px] leading-[1.4] text-slate-900 dark:text-slate-100">
-        {items.map((item, i) => (
-          <span key={item.label} className="inline-flex items-center">
-            {i > 0 && (
-              <span
-                aria-hidden
-                className="inline-block w-[3px] h-[3px] rounded-full mx-[14px] opacity-60 bg-slate-500 dark:bg-slate-400"
-              />
-            )}
-            <span>
-              <span className="text-slate-500 dark:text-slate-400 mr-2">{item.label}</span>
-              {renderValue(item)}
-            </span>
-          </span>
-        ))}
-      </div>
-      {/* Mobile: 3-line label + value stack. */}
-      <div className="flex md:hidden flex-col gap-2 text-sm leading-[1.4] text-slate-900 dark:text-slate-100">
-        {items.map((item) => (
-          <div key={item.label}>
-            <span className="text-slate-500 dark:text-slate-400 mr-3">{item.label}</span>
-            {renderValue(item)}
-          </div>
-        ))}
-      </div>
-    </>
-  );
+function nameLines(name: string): [string] | [string, string] {
+  const [first = "", ...rest] = name.trim().split(/\s+/);
+  return rest.length > 0 ? [first, rest.join(" ")] : [first];
 }
 
+/** The landing page. */
 export default function HomePage() {
-  const { theme } = useTheme();
-  const {
-    showTurnstileModal,
-    isVerifying,
-    verifiedToken,
-    errorMessage,
-    turnstileRef,
-    openModal,
-    handleTurnstileSuccess,
-    handleTurnstileError,
-    handleTurnstileExpire,
-    handleManualDownloadClick,
-    handleCloseModal,
-    handleRetry,
-  } = useContactCardFlow();
+  const data = resumeData as unknown as ResumeData;
+  const { personal } = data;
 
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  if (!siteKey) {
-    console.error("NEXT_PUBLIC_TURNSTILE_SITE_KEY is not configured");
-  }
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+  if (!siteKey) console.error("NEXT_PUBLIC_TURNSTILE_SITE_KEY is not configured");
 
-  const fullName = resumeData?.personal?.name ?? "Name Not Available";
-  // Split into two stacked words for the editorial layout. Falls back to a
-  // single line if there is no space (single-word names).
-  const [firstName, ...rest] = fullName.split(" ");
-  const lastName = rest.join(" ");
-
-  const linkedinHandle = resumeData?.personal?.linkedin;
-  const githubHandle = resumeData?.personal?.github;
-  const contactItems: ContactItem[] = [
-    {
-      label: "location",
-      value: resumeData?.personal?.location ?? "—",
-    },
-    {
-      label: "linkedin",
-      value: linkedinHandle ? `in/${linkedinHandle}` : "—",
-      href: linkedinHandle ? `https://linkedin.com/in/${linkedinHandle}` : undefined,
-    },
-    {
-      label: "github",
-      value: githubHandle ? `@${githubHandle}` : "—",
-      href: githubHandle ? `https://github.com/${githubHandle}` : undefined,
-    },
-  ];
-
-  const calendarHref = resumeData?.personal?.calendar;
+  const label =
+    [currentRole(data), personal?.location].filter(Boolean).join(" · ").toLowerCase() || undefined;
+  const [first, second] = nameLines(personal?.name || "Name Not Available");
 
   return (
-    <main className="min-h-screen">
-      {/* Hero — asymmetric: name (left) + equal-width clear-glass CTAs (right). */}
-      <section className="relative overflow-hidden">
-        <div className="max-w-5xl mx-auto px-6 md:px-14 pt-16 pb-10 md:pt-20 md:pb-16">
-          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-12 md:items-end">
-            {/* Name — large, light-weight, tight tracking, two-line stack. */}
-            <h1
-              className={cn(
-                "m-0 font-light text-slate-900 dark:text-slate-100",
-                "leading-[0.92] tracking-[-0.045em]",
-                "text-[72px] md:text-[clamp(72px,11vw,116px)]",
-              )}
+    <Page
+      label={label}
+      title={
+        second ? (
+          <>
+            {/* The space keeps the two words apart in the heading's accessible name. */}
+            {first} <br />
+            {second}
+          </>
+        ) : (
+          first
+        )
+      }
+    >
+      <Card width={530} at={0.86}>
+        {personal?.tagline && <p className="t-lede mb-5">{personal.tagline}</p>}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+          <ContactCardButton siteKey={siteKey} />
+          {personal?.calendar && (
+            <Button
+              as="a"
+              href={personal.calendar}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="secondary"
+              size="lg"
             >
-              {lastName ? (
-                <>
-                  {firstName}
-                  <br />
-                  {lastName}
-                </>
-              ) : (
-                firstName
+              Book a call
+            </Button>
+          )}
+          {(personal?.linkedin || personal?.github) && (
+            <span className="inline-flex gap-[22px] text-[14.5px] sm:ml-2.5">
+              {personal.linkedin && (
+                <TextLink href={`https://linkedin.com/in/${personal.linkedin}`} external>
+                  LinkedIn
+                </TextLink>
               )}
-            </h1>
-
-            {/* CTAs — stacked, equal width, both clear glass (variant primary). */}
-            <div className="mt-7 md:mt-0 md:pb-2 flex flex-col gap-2.5 md:w-[230px] w-full">
-              <Button
-                onClick={openModal}
-                disabled={isVerifying}
-                size="lg"
-                variant="primary"
-                className="w-full"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Get Contact Card</span>
-              </Button>
-              {calendarHref && (
-                <Button
-                  as="a"
-                  href={calendarHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  size="lg"
-                  variant="primary"
-                  className="w-full"
-                >
-                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Book in my Cal</span>
-                </Button>
+              {personal.github && (
+                <TextLink href={`https://github.com/${personal.github}`} external>
+                  GitHub
+                </TextLink>
               )}
-              {/* Third CTA — aqua "product chip" linking to my Nalu learning app. */}
-              <NaluCTA />
-            </div>
-          </div>
-
-          {/* Contact strip — full width below, single horizontal row on desktop. */}
-          <div className="mt-8 md:mt-7">
-            <ContactStrip items={contactItems} />
-          </div>
-
-          {showTurnstileModal && (
-            <ContactCardTurnstileModal
-              isVerifying={isVerifying}
-              verifiedToken={verifiedToken}
-              errorMessage={errorMessage}
-              siteKey={siteKey || ""}
-              theme={theme}
-              turnstileRef={turnstileRef}
-              onClose={handleCloseModal}
-              onSuccess={handleTurnstileSuccess}
-              onError={handleTurnstileError}
-              onExpire={handleTurnstileExpire}
-              onManualDownload={handleManualDownloadClick}
-              onRetry={handleRetry}
-            />
+            </span>
           )}
         </div>
-      </section>
-
-      {/* About + Hire panels — full content width, stacked. */}
-      <div className="max-w-5xl mx-auto px-6 md:px-14 pb-16 flex flex-col gap-8">
-        <AboutSection
-          summary={resumeData?.summary}
-          interests={resumeData?.interests}
-          location={resumeData?.personal?.location}
+      </Card>
+      {hasAbout(data) && (
+        <Card width={560} at={0.12} over={5}>
+          <AboutSection summary={data.summary} interests={data.interests} />
+        </Card>
+      )}
+      <Card width={420} at={0.7} ink={16} over={5}>
+        <RouteRow href="/resume/view" title="Experience" description="Everything I’ve done" />
+        <RouteRow href="/resume" title="Resume" description="A PDF built for the role" />
+        <RouteRow
+          href="https://nalu.ollie.gg"
+          title="Nalu"
+          description="Duolingo for anything"
+          external
         />
-        <RecruiterCTA />
-      </div>
-    </main>
+      </Card>
+    </Page>
   );
 }

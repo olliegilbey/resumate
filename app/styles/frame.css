@@ -1,0 +1,154 @@
+/* Proof page frame: plies, cards, the sky, the modal.
+   The DOM contract these style is documented in components/ui/Card.tsx and
+   read by the line runtime. Values from the design reference. */
+
+@layer components {
+  /* Offsets of plies and cards are measured from here. */
+  .lines-root {
+    position: relative;
+    display: block;
+  }
+
+  .ply {
+    position: relative;
+  }
+
+  /* From 1024px a floating ply stays put above the lines while the page scrolls. */
+  @media (min-width: 1024px) {
+    .ply--float-lg {
+      position: sticky;
+      top: 24px;
+      z-index: 1;
+    }
+  }
+
+  /* The runtime sets top and height; until then the canvas takes no room. */
+  .ply-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  .lines-on .ply-lines {
+    opacity: 1;
+  }
+
+  /* --pad: the page grid's edge. Max width 1200px; side padding 20px, 44px from 768px.
+     It holds a %, so it resolves against the ply wherever it is used. */
+  .card {
+    --pad: max(20px, calc((100% - 1200px) / 2 + 20px));
+    --w: 520px;
+    --at: 0;
+    position: relative;
+    /* A card is its own stacking context: a z-index inside it cannot paint above later plies' lines. */
+    isolation: isolate;
+    box-sizing: border-box;
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    width: calc(100% - 2 * var(--pad));
+    margin: 0 0 58px var(--pad);
+    padding: 16px 16px 18px;
+  }
+
+  @media (min-width: 768px) {
+    .card {
+      --pad: max(44px, calc((100% - 1200px) / 2 + 44px));
+      width: min(var(--w), calc(100% - 2 * var(--pad)));
+      margin-left: calc(
+        var(--pad) + (100% - 2 * var(--pad) - min(var(--w), calc(100% - 2 * var(--pad)))) *
+          var(--at)
+      );
+      padding: 24px 24px 18px;
+    }
+  }
+
+  /* Keyboard focus lifts a card out of the water, so the focus ring is never hidden. */
+  .card:has(:focus-visible) {
+    z-index: 1;
+  }
+
+  /* A card with no paper: the sky's header and the tail. */
+  .card.card--bare {
+    background: transparent;
+    border: 0;
+    width: fit-content;
+    max-width: calc(100% - var(--pad) + 14px);
+    margin-left: calc(var(--pad) - 14px);
+  }
+
+  /* The sky: the title block. The gap under it is the swell, where the lines are liveliest. */
+  .card.card--sky {
+    margin-top: 26px;
+    margin-bottom: 96px;
+    padding-bottom: 0;
+  }
+
+  @media (min-width: 768px) {
+    .card.card--sky {
+      margin-bottom: 104px;
+    }
+  }
+
+  /* The tail: empty room under the footer card for the last lines. */
+  .card.card--tail {
+    height: 64px;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Modal: a card on an ink 40% backdrop, with the system's one shadow. */
+  .modal {
+    width: min(440px, calc(100% - 40px));
+    max-width: none;
+    max-height: calc(100% - 40px);
+    margin: auto;
+    padding: 0;
+    background: var(--sheet);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    box-shadow: 0 16px 48px -12px rgb(0 0 0 / 0.28);
+  }
+
+  .modal::backdrop {
+    background: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+
+  /* By night ink is cream, which would fog the page; dim it with the darkest ground instead. */
+  :root.dark .modal::backdrop {
+    background: color-mix(in srgb, var(--well) 60%, transparent);
+  }
+
+  .modal-body {
+    padding: 24px 24px 18px;
+  }
+
+  @media (max-width: 767.98px) {
+    .modal-body {
+      padding: 16px 16px 18px;
+    }
+  }
+
+  .modal-close {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 3px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+  }
+
+  .modal-close:hover {
+    background: var(--well);
+    color: var(--ink);
+  }
+}

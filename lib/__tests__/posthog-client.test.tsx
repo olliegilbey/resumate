@@ -1,15 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import type { PostHog } from "posthog-js";
 import { useTrackEvent, usePostHogResume } from "../posthog-client";
+import { markPostHogReady } from "../posthog-ready";
 
-// Mock posthog-js/react
+// A started PostHog client: the hooks send straight to it.
 const mockCapture = vi.fn();
-vi.mock("posthog-js/react", () => ({
-  usePostHog: () => ({
-    capture: mockCapture,
-  }),
-  PostHogProvider: ({ children }: { children: React.ReactNode }) => children,
-}));
+markPostHogReady({ capture: mockCapture } as unknown as PostHog);
 
 describe("useTrackEvent", () => {
   beforeEach(() => {
@@ -484,13 +481,10 @@ describe("usePostHogResume", () => {
     );
   });
 
-  it("should not throw when PostHog client is undefined", async () => {
-    // Re-mock with undefined client
-    vi.doMock("posthog-js/react", () => ({
-      usePostHog: () => undefined,
-      PostHogProvider: ({ children }: { children: React.ReactNode }) => children,
-    }));
-
+  it("should not throw when PostHog never started", async () => {
+    // A fresh module with no key: nothing starts, and every send is dropped.
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
     const { usePostHogResume: usePostHogResumeFresh } = await import("../posthog-client");
     const { renderHook: renderHookFresh } = await import("@testing-library/react");
 
@@ -547,6 +541,7 @@ describe("usePostHogResume", () => {
         duration_ms: 300,
       });
     }).not.toThrow();
+    vi.unstubAllEnvs();
   });
 });
 
@@ -555,14 +550,14 @@ describe("useTrackEvent with missing PostHog", () => {
     vi.resetModules();
   });
 
-  it("should not throw when PostHog client is undefined", async () => {
-    // Re-mock with undefined client
-    vi.doMock("posthog-js/react", () => ({
-      usePostHog: () => undefined,
-      PostHogProvider: ({ children }: { children: React.ReactNode }) => children,
-    }));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
-    // Re-import to get fresh module with new mock
+  it("should not throw when PostHog never started", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+
+    // Re-import to get a fresh, never-started module
     const { useTrackEvent: useTrackEventFresh } = await import("../posthog-client");
     const { renderHook: renderHookFresh } = await import("@testing-library/react");
 
@@ -576,5 +571,138 @@ describe("useTrackEvent with missing PostHog", () => {
         result_count: 10,
       });
     }).not.toThrow();
+  });
+});
+
+/**
+ * PostHog starts once the page is idle, not on mount, so it stays off the
+ * first paint. Its library is imported only then, so it is not in the page's
+ * first download. Events tracked before then wait in a queue and go out after it.
+ */
+describe("PostHogProvider defers loading and init until the page is idle", () => {
+  const init = vi.fn();
+  const capture = vi.fn();
+  const requestIdle = vi.fn((_callback: () => void, _options?: IdleRequestOptions) => 1);
+  // eslint-disable-next-line functional/no-let -- set when the mocked library is first imported
+  let libraryLoaded = false;
+
+  beforeEach(() => {
+    vi.resetModules();
+    init.mockClear();
+    capture.mockClear();
+    requestIdle.mockClear();
+    libraryLoaded = false;
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
+    vi.stubGlobal("requestIdleCallback", requestIdle);
+    vi.stubGlobal("cancelIdleCallback", vi.fn());
+    vi.doMock("posthog-js", () => {
+      libraryLoaded = true;
+      return { default: { init, capture } };
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  /** Runs every idle callback the provider has scheduled. */
+  const fireIdle = () => act(() => requestIdle.mock.calls.forEach(([callback]) => callback()));
+
+  it("does not load the library or call init on mount, and does both once when idle", async () => {
+    const { PostHogProvider } = await import("../posthog-client");
+    renderHook(() => null, { wrapper: PostHogProvider });
+
+    expect(libraryLoaded).toBe(false);
+    expect(init).not.toHaveBeenCalled();
+    expect(requestIdle).toHaveBeenCalledTimes(1);
+    fireIdle();
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+    expect(libraryLoaded).toBe(true);
+    expect(init).toHaveBeenCalledWith(
+      "phc_test",
+      expect.objectContaining({ api_host: "/api/_lib" }),
+    );
+  });
+
+  it("asks the idle callback to start within the same 2 seconds as the fallback", async () => {
+    const { PostHogProvider } = await import("../posthog-client");
+    renderHook(() => null, { wrapper: PostHogProvider });
+    expect(requestIdle).toHaveBeenCalledWith(expect.any(Function), { timeout: 2000 });
+  });
+
+  it("falls back to a 2 second timer when requestIdleCallback is missing", async () => {
+    vi.stubGlobal("requestIdleCallback", undefined);
+    vi.useFakeTimers();
+    const { PostHogProvider } = await import("../posthog-client");
+    renderHook(() => null, { wrapper: PostHogProvider });
+
+    act(() => vi.advanceTimersByTime(1999));
+    expect(libraryLoaded).toBe(false);
+    act(() => vi.advanceTimersByTime(1));
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+  });
+
+  it("sends events tracked before init once init has run", async () => {
+    const { PostHogProvider, useTrackEvent, usePostHogResume } = await import("../posthog-client");
+    const { result } = renderHook(() => ({ track: useTrackEvent(), resume: usePostHogResume() }), {
+      wrapper: PostHogProvider,
+    });
+
+    result.current.track("search_performed", { query: "rust", result_count: 3 });
+    result.current.resume.initiated({
+      generation_method: "heuristic",
+      download_type: "resume_heuristic",
+      role_profile_id: "developer-relations-lead",
+      role_profile_name: "Developer Relations Lead",
+    });
+    expect(capture).not.toHaveBeenCalled();
+
+    fireIdle();
+    await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
+    expect(capture).toHaveBeenNthCalledWith(
+      1,
+      "search_performed",
+      expect.objectContaining({ query: "rust", result_count: 3 }),
+    );
+    expect(capture).toHaveBeenNthCalledWith(2, "resume_initiated", expect.anything());
+    expect(init.mock.invocationCallOrder[0]).toBeLessThan(capture.mock.invocationCallOrder[0]!);
+
+    result.current.track("search_performed", { query: "go", result_count: 1 });
+    expect(capture).toHaveBeenCalledTimes(3);
+  });
+
+  it("drops the queue if the library fails to load", async () => {
+    vi.doMock("posthog-js", () => {
+      throw new Error("offline");
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { PostHogProvider, useTrackEvent } = await import("../posthog-client");
+    const { result } = renderHook(() => useTrackEvent(), { wrapper: PostHogProvider });
+
+    result.current("search_performed", { query: "rust", result_count: 3 });
+    fireIdle();
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    expect(() =>
+      result.current("search_performed", { query: "go", result_count: 1 }),
+    ).not.toThrow();
+    expect(capture).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("never loads the library when the key is missing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { PostHogProvider, useTrackEvent } = await import("../posthog-client");
+    const { result } = renderHook(() => useTrackEvent(), { wrapper: PostHogProvider });
+
+    result.current("search_performed", { query: "rust", result_count: 3 });
+    fireIdle();
+    expect(requestIdle).not.toHaveBeenCalled();
+    expect(libraryLoaded).toBe(false);
+    expect(capture).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

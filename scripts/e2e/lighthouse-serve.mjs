@@ -12,6 +12,9 @@
  * so this front is only safe because it runs under Lighthouse alone. The
  * deployed site never goes through it.
  *
+ * The build leaves out the e2e probe (`--no-probe`), so Lighthouse measures
+ * the bytes that ship.
+ *
  * Next's "Ready in" line passes through on stdout, which is what
  * `startServerReadyPattern` in `lighthouserc.cjs` waits for. The front
  * listens first, but nothing calls it until that line appears.
@@ -47,7 +50,8 @@ function randomAddress() {
 
 const upstream = spawn(
   "node",
-  [new URL("./serve.mjs", import.meta.url).pathname, "--port", String(upstreamPort)],
+  // No e2e probe: Lighthouse measures the bytes that ship.
+  [new URL("./serve.mjs", import.meta.url).pathname, "--port", String(upstreamPort), "--no-probe"],
   { stdio: "inherit" },
 );
 

@@ -1,0 +1,25 @@
+/*
+ * Nav: the current-page mark. It draws in left to right once over 280ms;
+ * reduced motion shows it at once.
+ */
+@layer components {
+  .hand-mark.nav-on::after {
+    bottom: -3px;
+    animation: nav-draw 280ms ease-out both;
+  }
+
+  @keyframes nav-draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-on::after {
+      animation: none;
+    }
+  }
+}

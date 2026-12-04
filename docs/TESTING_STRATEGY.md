@@ -390,21 +390,21 @@ export async function loadSanitizedResumeData() {
 
 ## End-to-End and Lighthouse Suites
 
-Two browser suites guard the site's look and behaviour. They are regression gates for the design overhaul. Neither runs in pre-commit.
+Two browser suites guard the site's look and behaviour. They are hard gates: the axe-clean rule and the Lighthouse budgets fail the build. Neither runs in pre-commit.
 
-| Command                                      | What it does                                        |
-| -------------------------------------------- | --------------------------------------------------- |
-| `just e2e`                                   | Playwright specs, phone and desktop projects        |
-| `just e2e e2e/smoke.spec.ts --project=phone` | One spec, one project                               |
-| `just lighthouse`                            | Three mobile runs per route, checked against limits |
-| `just fixture-gen`                           | Regenerate the fixture                              |
-| `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`     | Re-record the known axe violations                  |
+| Command                                      | What it does                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `just e2e`                                   | Playwright specs, phone and desktop projects, then a second pass for the `perf` project (the `@perf` timing checks, alone, one at a time) |
+| `just e2e e2e/smoke.spec.ts --project=phone` | One spec, one project                                                                                                                     |
+| `just e2e --project=perf`                    | The timing checks alone                                                                                                                   |
+| `just lighthouse`                            | Three mobile runs per route, checked against budgets                                                                                      |
+| `just fixture-gen`                           | Regenerate the fixture                                                                                                                    |
 
 **What e2e covers.** Smoke and route checks, navigation, the experience explorer, theme, the resume page and its PDF download, the found-item pages, videos, no-JS rendering, the contact-card flow, and axe checks on each route in both colour modes.
 
 **Fixture.** Both suites build the site with `RESUME_DATA_FIXTURE=1`. The data is a fictional resume in `e2e/fixtures/resume-data.json`. No `data/resume-data.json` and no secrets are needed. Regenerate it with `just fixture-gen`.
 
-**Axe known list.** `e2e/baseline/axe-known.json` holds today's accepted violations. A violation whose rule id is not on the list fails. A fixed one does not fail; re-record to drop it from the list. A record run is all or nothing: run `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`, with both projects. It refuses to write if any part is missing.
+**Axe is a hard gate.** Any axe violation on any route, by day or night, fails. So does a focused element with no visible indicator, or a keyboard walk that does not return to the page start within 40 presses. There is no list of accepted violations: fix each one in the component that owns it.
 
 **Build retry.** `scripts/e2e/serve.mjs` retries a failed `next build` once, because Google Fonts downloads can fail transiently.
 

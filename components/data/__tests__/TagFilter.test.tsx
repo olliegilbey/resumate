@@ -1,8 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TagFilter } from "../TagFilter";
-import { BulletPoint } from "@/types/resume";
+import { BulletPoint, Tag } from "@/types/resume";
 
 describe("TagFilter", () => {
   const mockBullets: BulletPoint[] = [
@@ -28,166 +28,195 @@ describe("TagFilter", () => {
 
   const allTags = ["leadership", "blockchain", "machine-learning", "unused-tag"];
 
-  it("should render title", () => {
-    render(
-      <TagFilter selectedTags={[]} onTagToggle={vi.fn()} bullets={mockBullets} allTags={allTags} />,
-    );
-    expect(screen.getByText("Filter by Tags")).toBeInTheDocument();
-  });
-
-  it("should display only tags that have bullets with counts", () => {
-    render(
-      <TagFilter selectedTags={[]} onTagToggle={vi.fn()} bullets={mockBullets} allTags={allTags} />,
-    );
-
-    // Tags with bullets should be displayed
-    expect(screen.getByText("leadership")).toBeInTheDocument();
-    expect(screen.getAllByText("(2)")).toHaveLength(2); // leadership and blockchain both have count of 2
-
-    expect(screen.getByText("blockchain")).toBeInTheDocument();
-    expect(screen.getByText(/machine.learning/i)).toBeInTheDocument(); // Matches "machine-learning" or "machine learning"
-
-    // Tag without bullets should not be displayed
-    expect(screen.queryByText("unused-tag")).not.toBeInTheDocument();
-  });
-
-  it("should show correct tag counts", () => {
-    render(
-      <TagFilter selectedTags={[]} onTagToggle={vi.fn()} bullets={mockBullets} allTags={allTags} />,
-    );
-
-    // leadership: 2, blockchain: 2, machine-learning: 1
-    const counts = screen.getAllByText(/\(\d+\)/);
-    expect(counts).toHaveLength(3);
-  });
-
-  it("should render checkboxes for each tag", () => {
-    render(
-      <TagFilter selectedTags={[]} onTagToggle={vi.fn()} bullets={mockBullets} allTags={allTags} />,
-    );
-
-    const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes).toHaveLength(3); // Only tags with bullets
-  });
-
-  it("should check selected tags", () => {
+  const renderFilter = (
+    selectedTags: Tag[] = [],
+    props: Partial<Parameters<typeof TagFilter>[0]> = {},
+  ) =>
     render(
       <TagFilter
-        selectedTags={["leadership", "blockchain"]}
+        selectedTags={selectedTags}
         onTagToggle={vi.fn()}
+        onClear={vi.fn()}
         bullets={mockBullets}
         allTags={allTags}
+        {...props}
       />,
     );
 
+  /** The row for a tag: its <label>. */
+  const rowOf = (tag: string) => screen.getByText(tag).closest("label")!;
+
+  it("should render title", () => {
+    renderFilter();
+    expect(screen.getByRole("heading", { name: "filter by tag" })).toBeInTheDocument();
+  });
+
+  it("should display only tags that have bullets with counts", () => {
+    renderFilter();
+
+    expect(screen.getByText("leadership")).toBeInTheDocument();
+    // leadership and blockchain both have a count of 2
+    expect(screen.getAllByText("2")).toHaveLength(2);
+
+    expect(screen.getByText("blockchain")).toBeInTheDocument();
+    expect(screen.getByText(/machine.learning/i)).toBeInTheDocument();
+
+    // Tag without bullets should not be displayed
+    expect(screen.queryByText(/unused.tag/)).not.toBeInTheDocument();
+  });
+
+  it("should show correct tag counts, in mono", () => {
+    renderFilter();
+
+    // leadership: 2, blockchain: 2, machine-learning: 1
+    expect(within(rowOf("leadership")).getByText("2")).toHaveClass("font-mono");
+    expect(within(rowOf("blockchain")).getByText("2")).toBeInTheDocument();
+    expect(within(rowOf("machine learning")).getByText("1")).toBeInTheDocument();
+  });
+
+  it("each row is a label holding a checkbox, the tag and the count", () => {
+    renderFilter();
+    const row = rowOf("leadership");
+    expect(row.tagName).toBe("LABEL");
+    expect(within(row).getByRole("checkbox")).toBeInTheDocument();
+  });
+
+  it("should render checkboxes for each tag", () => {
+    renderFilter();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3); // Only tags with bullets
+  });
+
+  it("should check selected tags and mark their tag active", () => {
+    renderFilter(["leadership", "blockchain"]);
+
     const checkboxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
-    const checkedCheckboxes = checkboxes.filter((cb) => cb.checked);
-    expect(checkedCheckboxes).toHaveLength(2);
+    expect(checkboxes.filter((cb) => cb.checked)).toHaveLength(2);
+    expect(screen.getByText("leadership")).toHaveClass("bg-(--w)");
+    expect(screen.getByText("machine learning")).not.toHaveClass("bg-(--w)");
   });
 
   it("should call onTagToggle when checkbox is clicked", async () => {
     const user = userEvent.setup();
     const onTagToggle = vi.fn();
+    renderFilter([], { onTagToggle });
 
-    render(
-      <TagFilter
-        selectedTags={[]}
-        onTagToggle={onTagToggle}
-        bullets={mockBullets}
-        allTags={allTags}
-      />,
-    );
-
-    const leadershipLabel = screen.getByText("leadership").closest("label");
-    const checkbox = leadershipLabel?.querySelector('input[type="checkbox"]');
-
-    if (checkbox) {
-      await user.click(checkbox);
-      expect(onTagToggle).toHaveBeenCalledWith("leadership");
-    }
+    await user.click(within(rowOf("leadership")).getByRole("checkbox"));
+    expect(onTagToggle).toHaveBeenCalledWith("leadership");
   });
 
-  it("should hide Clear All button when no tags selected", () => {
-    render(
-      <TagFilter selectedTags={[]} onTagToggle={vi.fn()} bullets={mockBullets} allTags={allTags} />,
-    );
-
-    // Query the <button> element by role rather than via the inner text
-    // node — design system v2's Button wraps children in an inner <span>,
-    // so getByText would land on the span and miss the button's classes.
-    const clearButton = screen.getByRole("button", { name: /clear all/i });
-    expect(clearButton).toHaveClass("opacity-0");
-    expect(clearButton).toHaveClass("pointer-events-none");
-  });
-
-  it("should show Clear All button when tags are selected", () => {
-    render(
-      <TagFilter
-        selectedTags={["leadership"]}
-        onTagToggle={vi.fn()}
-        bullets={mockBullets}
-        allTags={allTags}
-      />,
-    );
-
-    const clearButton = screen.getByRole("button", { name: /clear all/i });
-    expect(clearButton).not.toHaveClass("opacity-0");
-  });
-
-  it("should call onTagToggle for each selected tag when Clear All is clicked", async () => {
+  it("clicking the row's label toggles too", async () => {
     const user = userEvent.setup();
     const onTagToggle = vi.fn();
+    renderFilter([], { onTagToggle });
 
-    render(
-      <TagFilter
-        selectedTags={["leadership", "blockchain"]}
-        onTagToggle={onTagToggle}
-        bullets={mockBullets}
-        allTags={allTags}
-      />,
-    );
-
-    const clearButton = screen.getByRole("button", { name: /clear all/i });
-    await user.click(clearButton);
-
-    expect(onTagToggle).toHaveBeenCalledTimes(2);
-    expect(onTagToggle).toHaveBeenCalledWith("leadership");
+    await user.click(screen.getByText("blockchain"));
     expect(onTagToggle).toHaveBeenCalledWith("blockchain");
   });
 
+  it("should hide Clear when no tags selected", () => {
+    renderFilter();
+    expect(screen.queryByRole("button", { name: /^clear$/i })).not.toBeInTheDocument();
+  });
+
+  it("should show Clear when tags are selected", () => {
+    renderFilter(["leadership"]);
+    expect(screen.getByRole("button", { name: /^clear$/i })).toBeInTheDocument();
+  });
+
+  it("should call onClear once when Clear is clicked", async () => {
+    const user = userEvent.setup();
+    const onClear = vi.fn();
+    const onTagToggle = vi.fn();
+    renderFilter(["leadership", "blockchain"], { onClear, onTagToggle });
+
+    await user.click(screen.getByRole("button", { name: /^clear$/i }));
+
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(onTagToggle).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to the first checkbox after Clear, when the rows show", async () => {
+    const user = userEvent.setup();
+    renderFilter(["leadership"]);
+    await user.click(screen.getByRole("button", { name: /^clear$/i }));
+    expect(screen.getAllByRole("checkbox")[0]).toHaveFocus();
+  });
+
+  describe("with the rows collapsed (below 1024px)", () => {
+    // jsdom has no Tailwind: give `hidden` its meaning so the rows read as collapsed.
+    const style = document.createElement("style");
+    style.textContent = ".hidden { display: none; }";
+    afterEach(() => style.remove());
+
+    it("moves focus to the Filter key after Clear", async () => {
+      document.head.appendChild(style);
+      const user = userEvent.setup();
+      renderFilter(["leadership"]);
+      await user.click(screen.getByRole("button", { name: /^clear$/i }));
+      expect(screen.getByRole("button", { name: /^Filter/ })).toHaveFocus();
+    });
+  });
+
+  it("lets a long tag wrap inside its row instead of overflowing", () => {
+    renderFilter([], {
+      bullets: [{ ...mockBullets[0]!, tags: ["developer-relations"] }],
+      allTags: ["developer-relations"],
+    });
+    const tag = screen.getByText("developer relations");
+    expect(tag).toHaveClass("whitespace-normal", "h-auto", "before:shrink-0");
+    expect(tag).not.toHaveClass("whitespace-nowrap", "h-6");
+  });
+
   it("should preserve tag order from allTags prop", () => {
-    const orderedTags = ["machine-learning", "blockchain", "leadership"];
+    renderFilter([], { allTags: ["machine-learning", "blockchain", "leadership"] });
 
-    render(
-      <TagFilter
-        selectedTags={[]}
-        onTagToggle={vi.fn()}
-        bullets={mockBullets}
-        allTags={orderedTags}
-      />,
-    );
-
-    // Get all checkboxes in order
-    const checkboxes = screen.getAllByRole("checkbox");
-    const labels = checkboxes.map((cb) => cb.closest("label"));
-
-    // Check tag order by looking at label content
+    const labels = screen.getAllByRole("checkbox").map((cb) => cb.closest("label"));
     expect(labels[0]?.textContent).toContain("machine learning");
     expect(labels[1]?.textContent).toContain("blockchain");
     expect(labels[2]?.textContent).toContain("leadership");
   });
 
-  it("should apply custom className", () => {
-    const { container } = render(
-      <TagFilter
-        selectedTags={[]}
-        onTagToggle={vi.fn()}
-        bullets={mockBullets}
-        allTags={allTags}
-        className="custom-class"
-      />,
-    );
+  describe("the Filter key (below 1024px)", () => {
+    it('reads "Filter" with nothing active', () => {
+      renderFilter();
+      expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+    });
 
+    it("counts the active filters", () => {
+      renderFilter(["leadership", "blockchain"]);
+      expect(screen.getByRole("button", { name: "Filter (2)" })).toBeInTheDocument();
+    });
+
+    it("starts collapsed and expands the rows in place", async () => {
+      const user = userEvent.setup();
+      renderFilter();
+      const key = screen.getByRole("button", { name: "Filter" });
+      const list = document.getElementById(key.getAttribute("aria-controls")!)!;
+
+      expect(key).toHaveAttribute("aria-expanded", "false");
+      expect(list).toHaveClass("hidden", "lg:block");
+
+      await user.click(key);
+      expect(key).toHaveAttribute("aria-expanded", "true");
+      expect(list).not.toHaveClass("hidden");
+      expect(list).toContainElement(rowOf("leadership"));
+
+      await user.click(key);
+      expect(key).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("is a large secondary key (phones use lg) hidden from 1024px", () => {
+      renderFilter();
+      expect(screen.getByRole("button", { name: "Filter" })).toHaveClass(
+        "lg:hidden",
+        "bg-sheet",
+        "h-12",
+      );
+    });
+  });
+
+  it("should apply custom className", () => {
+    const { container } = renderFilter([], { className: "custom-class" });
     expect(container.firstChild).toHaveClass("custom-class");
   });
 });

@@ -40,3 +40,12 @@ test("phone: the name and the contact card button sit above the fold", async ({
     expect(box!.y + box!.height).toBeLessThanOrEqual(664);
   }
 });
+
+test("home: no horizontal scroll at 320x568", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

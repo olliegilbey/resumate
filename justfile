@@ -54,9 +54,20 @@ visual *ARGS:
     node scripts/visual/capture.mjs {{ARGS}}
 
 # Run the Playwright end-to-end tests against a fixture production build
-# Examples: just e2e | just e2e e2e/smoke.spec.ts --project=phone
+# Two passes: everything else, then the @perf timing checks alone with one worker
+# (the perf project in playwright.config.ts). Each pass builds the site.
+# Examples: just e2e | just e2e e2e/smoke.spec.ts --project=phone | just e2e --project=perf
 e2e *ARGS:
-    bunx playwright test {{ARGS}}
+    #!/usr/bin/env bash
+    set -uo pipefail
+    status=0
+    bunx playwright test --grep-invert @perf --pass-with-no-tests {{ARGS}} || status=$?
+    bunx playwright test --grep @perf --workers=1 --pass-with-no-tests {{ARGS}} || status=$?
+    exit $status
+
+# Check the layer-line runtime and its worker are each at most 3072 bytes, minified and gzipped
+lines-size:
+    node scripts/check-lines-size.mjs
 
 # Run Lighthouse CI against a fixture production build and check the baseline
 # Uses the system Chrome when CHROME_PATH is unset and it exists.
@@ -544,3 +555,8 @@ docs:
 docs-rust:
     @echo "📚 Generating Rust documentation..."
     cargo doc --no-deps --workspace --open
+
+# Regenerate the hand-drawn stroke masks (app/styles/hand.css)
+hand-strokes:
+    @echo "✓ Generating hand strokes..."
+    node scripts/gen-hand-strokes.mjs

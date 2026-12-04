@@ -99,60 +99,48 @@ See root `.claude/CLAUDE.md` for complete project structure.
 
 ---
 
-## Component Architecture
+## Design System: Proof
 
-### CVA Pattern (class-variance-authority)
+Every page uses one design system, "Proof": flat paper, ink, hand-drawn marks
+and the layer lines that run behind the cards. The spec is the authority:
+[`docs/superpowers/specs/2026-12-04-design-system-overhaul-design.md`](../docs/superpowers/specs/2026-12-04-design-system-overhaul-design.md).
+Working CSS for every component, and the line code, is in the reference page
+next to it (`...-reference.html`). Search it; it is long.
 
-Use CVA for component variants:
+### Where things live
 
-```typescript
-import { cva, type VariantProps } from "class-variance-authority";
+- `app/styles/tokens.css` - colour tokens (day under `:root`, night under
+  `:root.dark`), tag hues, and the `@theme inline` block that makes them
+  Tailwind utilities: `bg-paper`, `text-ink-2`, `border-rule-2`, `rounded-key`,
+  `font-display`, ...
+- `app/styles/base.css` - body, focus outline, selection, reduced motion, and
+  the `.t-display` ... `.t-label` type classes.
+- `app/styles/hand.css` - generated hand strokes (`just hand-strokes`); do not edit.
+- `app/styles/frame.css`, `nav.css`, `found.css` - the page frame, the nav,
+  and the `/found` luggage tag.
+- `app/globals.css` - Tailwind and the imports above, nothing else.
+- `components/ui/` - `Page` and `Card` (the frame), `Button`, `TextLink`,
+  `Seal`, `Field`, `Checkbox`, `Segmented`, `Tag`, `Modal`, `Progress`, ...
+- `components/ui/LayerLines.tsx` and `lib/layer-lines/` - the line runtime.
+- `components/data/` - domain components: the experience explorer, company
+  cards, bullet rows, the resume download flow.
 
-const buttonVariants = cva("inline-flex items-center justify-center rounded-md", {
-  variants: {
-    variant: {
-      default: "bg-blue-600 text-white hover:bg-blue-700",
-      outline: "border border-slate-300 bg-transparent",
-    },
-    size: {
-      default: "h-10 px-4 py-2",
-      sm: "h-8 px-3 text-sm",
-      lg: "h-12 px-6",
-    },
-  },
-  defaultVariants: {
-    variant: "default",
-    size: "default",
-  },
-});
-```
+### Rules
 
-### Component Organization
-
-- **ui/**: Reusable, generic components (buttons, badges, etc.)
-- **data/**: Domain-specific components (resume explorer, bullet cards)
-
----
-
-## Tailwind CSS v4
-
-### Configuration
-
-```javascript
-// tailwind.config.ts
-@import "tailwindcss";
-@theme {
-  --color-primary: #2563eb;
-  --color-background: #f8fafc;
-}
-```
-
-### Usage Patterns
-
-- Use `cn()` utility for conditional classes
-- Prefer Tailwind over custom CSS
-- Use CVA for component variants
-- Follow mobile-first responsive design
+- Every route renders through `<Page>`, which draws the footer. Every block
+  below the page's sky is a `<Card>`.
+- Use the tokens, never raw Tailwind colours (`blue-600`, `gray-200`, ...).
+- Radii: `0` for cards, rows and modals; `3px` (`rounded-key`) for anything
+  pressed or typed into; the seal is `2px`.
+- No gradients, no translucency, no `backdrop-filter`, no shadows (the modal
+  has the one soft shadow).
+- Blue is for focus and selection only. `wave` is for marks drawn by hand
+  only. `seal` red appears once per page.
+- Night needs no `dark:` variants: the tokens change under `:root.dark`.
+  An inline script in `app/layout.tsx` sets that class before paint, from the
+  `theme-override` storage key; `ThemeContext` toggles it.
+- Use CVA for variants (see `components/ui/Button.tsx`) and `cn()` to merge
+  classes.
 
 ---
 
@@ -182,6 +170,9 @@ import type { ResumeData, BulletPoint, Company, RoleProfile } from "@/types/resu
 ### Client-Side (Public)
 
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` - Cloudflare Turnstile site key
+- `NEXT_PUBLIC_POSTHOG_KEY` - PostHog key. `PostHogProvider` starts PostHog
+  once the page is idle; events tracked earlier are queued and sent then
+  (`lib/posthog-ready.ts`)
 
 ### Server-Side Only
 
@@ -303,6 +294,6 @@ export async function POST(request: NextRequest) {
 - New page → `app/*/page.tsx`
 - New API → `app/api/*/route.ts`
 - New component → `components/ui/` or `components/data/`
-- Styling → Tailwind classes
+- Styling → Tailwind classes on the Proof tokens (see Design System above)
 
 **Hybrid work (Next.js + Rust):** Read `scripts/CLAUDE.md`, run `just types-sync` after Rust changes

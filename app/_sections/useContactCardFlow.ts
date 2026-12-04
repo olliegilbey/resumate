@@ -84,7 +84,7 @@ export function useContactCardFlow() {
     setErrorMessage(null);
   };
 
-  const handleManualDownloadClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleManualDownloadClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
     if (autoDownloadTimerRef.current) {
@@ -116,6 +116,8 @@ export function useContactCardFlow() {
     }, 1000);
   };
 
+  // Escape, the backdrop and the close buttons all arrive here through the Modal's `onClose`.
+  // While verifying it refuses; the Modal then shows itself again.
   const handleCloseModal = useCallback(() => {
     if (isVerifying) return;
 
@@ -210,18 +212,6 @@ export function useContactCardFlow() {
       };
     }
   }, [verifiedToken, downloadInitiated, trackEvent]);
-
-  // Handle ESC key to close modal
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && showTurnstileModal && !isVerifying) {
-        handleCloseModal();
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [showTurnstileModal, isVerifying, handleCloseModal]);
 
   return {
     showTurnstileModal,

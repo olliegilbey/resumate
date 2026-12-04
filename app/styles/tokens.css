@@ -1,0 +1,102 @@
+/* Proof design tokens. Day is the default; night applies under `:root.dark`.
+   Values come from the spec's Foundations tables. Flat colour only, with no
+   other translucency than the two `rule` hairlines (ink mixed into transparent). */
+:root {
+  --paper: #f4f0e4;
+  --sheet: #fbf8ef;
+  --well: #eae5d5;
+  --ink: #1f1f28;
+  --ink-2: #545464;
+  --ink-3: #6b685c;
+  --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+  --rule-2: color-mix(in srgb, var(--ink) 42%, transparent);
+  --blue: #4d699b;
+  --blue-wash: #c7d7e0;
+  --seal: #c84053;
+  --red: #b5384a;
+  --orange: #cc6d00;
+  --wave: #4d699b;
+
+  /* Component tokens: each serves one component and is not part of the
+     14-colour palette. */
+  --key-edge: #6b6b78; /* bottom edge of a key button */
+  --on-seal: #fbf8ef; /* text on the seal */
+  --on-blue: #fbf8ef; /* tick on a checked box */
+
+  --tag-blue: #4d699b;
+  --tag-blue-wash: #c7d7e0;
+  --tag-aqua: #597b75;
+  --tag-aqua-wash: #d7e3d8;
+  --tag-green: #6f894e;
+  --tag-green-wash: #c9dcc0;
+  --tag-carp: #836f4a;
+  --tag-carp-wash: #f5dfa8;
+  --tag-sakura: #b35b79;
+  --tag-sakura-wash: #e6c6bc;
+  --tag-violet: #624c83;
+  --tag-violet-wash: #d3d4db;
+}
+
+:root.dark {
+  --paper: #16161d;
+  --sheet: #1f1f28;
+  --well: #101015;
+  --ink: #dcd7ba;
+  --ink-2: #b1ac95;
+  --ink-3: #8d8976;
+  --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+  --rule-2: color-mix(in srgb, var(--ink) 42%, transparent);
+  --blue: #7e9cd8;
+  --blue-wash: #223249;
+  --seal: #e46876;
+  --red: #e46876;
+  --orange: #ffa066;
+  --wave: #c0a36e;
+
+  /* Component tokens (see the day block). */
+  --key-edge: #8d8976;
+  --on-seal: #16161d;
+  --on-blue: #16161d;
+
+  --tag-blue: #7e9cd8;
+  --tag-blue-wash: #223249;
+  --tag-aqua: #7aa89f;
+  --tag-aqua-wash: #22332f;
+  --tag-green: #98bb6c;
+  --tag-green-wash: #2b3328;
+  --tag-carp: #e6c384;
+  --tag-carp-wash: #49443c;
+  --tag-sakura: #d27e99;
+  --tag-sakura-wash: #43242b;
+  --tag-violet: #957fb8;
+  --tag-violet-wash: #2c2a40;
+}
+
+/* Tailwind utilities (`bg-paper`, `text-ink-2`, `border-rule-2`, `font-display`,
+   `rounded-key`, ...). `inline` makes them read the variables above, so the
+   `:root.dark` swap works without `dark:` variants. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-well: var(--well);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-2: var(--rule-2);
+  --color-blue: var(--blue);
+  --color-blue-wash: var(--blue-wash);
+  --color-seal: var(--seal);
+  --color-red: var(--red);
+  --color-orange: var(--orange);
+  --color-wave: var(--wave);
+  --color-key-edge: var(--key-edge);
+  --color-on-seal: var(--on-seal);
+  --color-on-blue: var(--on-blue);
+
+  --font-display: var(--font-ledger);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-jetbrains-mono);
+
+  --radius-key: 3px;
+}

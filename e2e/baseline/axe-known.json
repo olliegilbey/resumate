@@ -1,6 +1,0 @@
-{
-  "/ day": ["focus-not-visible"],
-  "/resume day": ["focus-not-visible"],
-  "/resume/view day": ["focus-not-visible", "focus-walk-capped"],
-  "/videos day": ["focus-not-visible"]
-}

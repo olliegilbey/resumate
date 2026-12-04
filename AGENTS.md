@@ -177,8 +177,6 @@ live in this file.
 - `lib/types/generated-resume.ts` — generated from schema, not hand-maintained
 - `types/resume.ts` — ambient type augmentation used across the app
 - `types/wasm.d.ts` — ambient module declarations for WASM imports
-- `public/theme-init.js` — loaded by `app/layout.tsx` via `<Script src=...>`,
-  not imported from TS
 - `public/wasm/resume_wasm.js` — emitted by wasm-pack, loaded dynamically at
   runtime via the WASM loader
 - `scripts/test-bullet-selection-api.ts` — manual dev harness for hitting
@@ -225,6 +223,8 @@ above.
 
 ## Useful References
 
+- `docs/superpowers/specs/2026-12-04-design-system-overhaul-design.md` — the
+  Proof design system (tokens, components, layer lines, page layouts)
 - `docs/ARCHITECTURE.md` — system design
 - `docs/BUILD_PIPELINE.md` — WASM + type-sync deep dive
 - `docs/TESTING_STRATEGY.md` — TDD approach, coverage targets

@@ -497,7 +497,8 @@ just test-ts  # Run all TypeScript tests
 
 ### Client-Side
 
-- `lib/posthog-client.tsx` - PostHog client wrapper
+- `lib/posthog-client.tsx` - PostHog client wrapper; starts PostHog once the page is idle
+- `lib/posthog-ready.ts` - queues events tracked before PostHog starts, sends them after
 - `components/data/ResumeDownload.tsx` - Download flow with analytics
 
 ### Server-Side

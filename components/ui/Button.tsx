@@ -1,17 +1,12 @@
 /**
- * Button — tinted glass pill.
+ * Button: a flat key.
  *
- * Each variant is a different colored piece of glass: a backdrop-blurred,
- * tinted, layered surface with a thin top specular and a thin bottom inner
- * shadow. Same render mechanism as `GlassPanel` (no SVG displacement —
- * cleaner against gradient backdrops).
+ * One element, no layered spans. A 2px bottom edge makes it a key; on press it
+ * moves down 2px and the edge closes. Reduced motion removes the travel. Focus
+ * uses the global blue outline from `base.css`, so no outline is set here.
  *
- * Variant mapping (design system v2):
- * - `primary`  → clear/neutral glass (the lead CTA reads as crystalline)
- * - `secondary`→ steel-blue accent glass
- * - `outline`  → steel-blue accent glass (back-compat)
- * - `gradient` → clear/neutral glass (back-compat for existing call sites)
- * - `aqua`     → waveAqua2 accent glass (Kanagawa wave accent — used by the Nalu CTA)
+ * Variants: `primary` (ink fill), `secondary` (sheet fill, `rule-2` border),
+ * `quiet` (no fill). Sizes: `md` 40px, `lg` 48px.
  *
  * @module components/ui/Button
  */
@@ -19,65 +14,44 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { AnchorHTMLAttributes, ButtonHTMLAttributes, ElementType, forwardRef } from "react";
 
-// Per-tint layer classes. Light values default, dark values override under
-// the global `.dark` variant (configured in globals.css via @variant dark).
-const tintWashClasses: Record<"neutral" | "accent" | "aqua", string> = {
-  // Clear glass — primary CTA. Light wash so the backdrop reads through.
-  neutral: cn(
-    "bg-[linear-gradient(180deg,oklch(1_0_0/0.30),oklch(0.96_0.005_240/0.22))]",
-    "dark:bg-[linear-gradient(180deg,oklch(0.42_0.012_250/0.28),oklch(0.30_0.010_250/0.32))]",
-  ),
-  // Steel-blue glass — secondary CTA, replaces previous purple gradient.
-  accent: cn(
-    "bg-[linear-gradient(180deg,oklch(0.70_0.14_240/0.18),oklch(0.62_0.14_240/0.22))]",
-    "dark:bg-[linear-gradient(180deg,oklch(0.70_0.14_240/0.24),oklch(0.62_0.14_240/0.30))]",
-  ),
-  // Aqua glass — waveAqua2 (hue 175). Stronger wash than the steel accent so the
-  // lone aqua pill stands out against the two neutral CTAs above it.
-  aqua: cn(
-    "bg-[linear-gradient(180deg,oklch(0.72_0.07_175/0.22),oklch(0.64_0.07_175/0.28))]",
-    "dark:bg-[linear-gradient(180deg,oklch(0.70_0.08_175/0.32),oklch(0.60_0.08_175/0.42))]",
-  ),
-};
-
-const tintFgClasses: Record<"neutral" | "accent" | "aqua", string> = {
-  neutral: "text-[oklch(0.22_0.012_250)] dark:text-[oklch(0.96_0.003_250)]",
-  accent: "text-[oklch(0.22_0.08_240)] dark:text-[oklch(0.96_0.04_240)]",
-  aqua: "text-[oklch(0.30_0.06_175)] dark:text-[oklch(0.97_0.03_175)]",
-};
-
+// The key edge is the `--key-edge` token, which changes under `:root.dark`, so
+// no `dark:` variant is needed (one would out-rank `disabled:shadow-none`).
+// The press travel sets the CSS `translate` property directly, so a caller that
+// positions the key with `translate` (the video play key) can restate it.
 const buttonVariants = cva(
   cn(
-    "relative isolate inline-flex items-center justify-center whitespace-nowrap rounded-full",
-    "font-semibold tracking-tight",
-    "transition-[transform,box-shadow] duration-200 ease-out",
-    "active:translate-y-px",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-    // Token-based so dark mode picks up the --accent-steel override from globals.css.
-    "focus-visible:ring-[var(--accent-steel)] focus-visible:ring-offset-transparent",
-    "disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
-    // Outer ambient drop. Kept low so it doesn't fight the inner specular.
-    "shadow-[0_5px_12px_-6px_oklch(0.30_0.04_240/0.14),0_1px_1px_oklch(0.30_0.04_240/0.08)]",
-    "dark:shadow-[0_6px_14px_-6px_oklch(0_0_0/0.30),0_1px_1px_oklch(0_0_0/0.20)]",
-    "hover:shadow-[0_7px_16px_-6px_oklch(0.30_0.04_240/0.18),0_1px_1px_oklch(0.30_0.04_240/0.10)]",
-    "dark:hover:shadow-[0_8px_18px_-6px_oklch(0_0_0/0.35),0_1px_1px_oklch(0_0_0/0.22)]",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-key border",
+    "font-sans text-sm font-medium leading-none tracking-[-0.005em] no-underline cursor-pointer",
+    "transition-[translate,box-shadow,background-color] duration-[60ms,60ms,150ms] ease-out",
+    "active:[translate:0_2px] motion-reduce:active:[translate:none]",
+    "disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed",
+    "[&_svg]:size-[15px] [&_svg]:shrink-0",
   ),
   {
     variants: {
-      // Maps to a glass tint internally — see tintForVariant().
       variant: {
-        primary: "",
-        secondary: "",
-        outline: "",
-        gradient: "",
-        aqua: "",
+        primary: cn(
+          "bg-ink text-paper border-ink",
+          "shadow-[0_2px_0_0_var(--key-edge)]",
+          "hover:bg-[color-mix(in_oklab,var(--ink)_84%,var(--paper))]",
+          "active:shadow-[0_0_0_0_var(--key-edge)]",
+          "motion-reduce:active:shadow-[0_2px_0_0_var(--key-edge)]",
+        ),
+        secondary: cn(
+          "bg-sheet text-ink border-rule-2",
+          "shadow-[0_2px_0_0_var(--rule-2)]",
+          "hover:bg-paper",
+          "active:shadow-[0_0_0_0_var(--rule-2)]",
+          "motion-reduce:active:shadow-[0_2px_0_0_var(--rule-2)]",
+        ),
+        quiet: cn(
+          "bg-transparent text-ink border-transparent shadow-none",
+          "hover:bg-well active:[translate:none]",
+        ),
       },
-      // Gap is applied to the inner content span (see render below) since the
-      // outer button's flex children are absolutely-positioned glass layers.
       size: {
-        sm: "h-[34px] px-[18px] text-[13px]",
-        md: "h-11 px-[22px] text-sm",
-        lg: "h-[54px] px-7 text-[15px]",
+        md: "h-10 px-4",
+        lg: "h-12 px-5 text-[15px]",
       },
     },
     defaultVariants: {
@@ -86,11 +60,6 @@ const buttonVariants = cva(
     },
   },
 );
-
-function tintForVariant(variant: ButtonProps["variant"]): "neutral" | "accent" | "aqua" {
-  if (variant === "aqua") return "aqua";
-  return variant === "secondary" || variant === "outline" ? "accent" : "neutral";
-}
 
 /**
  * Props accepted by {@link Button} — standard button attrs, the anchor
@@ -110,18 +79,18 @@ export interface ButtonProps
   /**
    * Element or component to render as. Defaults to `"button"`. Use `"a"` for
    * external links or a router component (e.g. Next's `Link`) for internal
-   * navigation — the glass layers render identically inside either.
+   * navigation.
    */
   as?: ElementType;
 }
 
 /**
- * Renders a tinted glass pill, as a `<button>` by default or as the element
+ * Renders a flat key button, as a `<button>` by default or as the element
  * given by `as` (e.g. `"a"` / Next `Link`) for link CTAs.
  *
  * @param className - Extra Tailwind classes merged via `cn()`.
- * @param variant - `primary` (clear glass, default) | `secondary` | `outline` | `gradient` | `aqua`.
- * @param size - `sm` | `md` (default) | `lg`.
+ * @param variant - `primary` (ink fill, default) | `secondary` | `quiet`.
+ * @param size - `md` (40px, default) | `lg` (48px).
  * @param as - Element/component to render as. Defaults to `"button"`.
  * @param type - HTML button type. Defaults to `"button"` (applied only when
  *   rendering as a native `<button>`) so an unspecified `<Button>` inside a
@@ -129,16 +98,15 @@ export interface ButtonProps
  * @param children - Button content (icons, label text).
  * @param props - Any other attributes valid on the rendered element (e.g.
  *   `onClick`, `disabled` for buttons; `href`, `target`, `rel` for links).
- * @returns Forward-ref'd glass pill rendered as `as` (default `<button>`).
+ * @returns Forward-ref'd key rendered as `as` (default `<button>`).
  *
  * @example
  * <Button variant="primary" size="lg">Get contact card</Button>
  * <Button as="a" href="https://example.com" target="_blank" rel="noopener noreferrer">Visit</Button>
- * <Button as={Link} href="/resume" variant="primary">View profile</Button>
+ * <Button as={Link} href="/resume" variant="secondary">View profile</Button>
  */
 const Button = forwardRef<HTMLElement, ButtonProps>(
   ({ className, variant, size, as, type, children, ...props }, ref) => {
-    const tint = tintForVariant(variant);
     const Comp = as ?? "button";
     // `type` is only meaningful on a native button; never leak it onto an
     // anchor/router element (would render an invalid `type` attribute).
@@ -146,40 +114,11 @@ const Button = forwardRef<HTMLElement, ButtonProps>(
     return (
       <Comp
         ref={ref}
-        className={cn(buttonVariants({ variant, size }), tintFgClasses[tint], className)}
+        className={cn(buttonVariants({ variant, size }), className)}
         {...buttonOnlyProps}
         {...props}
       >
-        {/* Layer 1 — backdrop blur. Same recipe as GlassPanel. */}
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-0 overflow-hidden rounded-full",
-            "[backdrop-filter:blur(8px)_saturate(140%)] [-webkit-backdrop-filter:blur(8px)_saturate(140%)]",
-          )}
-        />
-        {/* Layer 2 — colored glass tint, top→bottom wash. */}
-        <span
-          aria-hidden
-          className={cn("pointer-events-none absolute inset-0 rounded-full", tintWashClasses[tint])}
-        />
-        {/* Layer 3 — thin top highlight + thin bottom inset shadow (thickness). */}
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-0 rounded-full",
-            "shadow-[inset_0_1px_0_0_oklch(1_0_0/0.55),inset_0_0_0_1px_oklch(1_0_0/0.22),inset_0_-1px_0_0_oklch(0.30_0.04_240/0.10)]",
-            "dark:shadow-[inset_0_1px_0_0_oklch(1_0_0/0.18),inset_0_0_0_1px_oklch(1_0_0/0.06),inset_0_-1px_0_0_oklch(0_0_0/0.18)]",
-          )}
-        />
-        <span
-          className={cn(
-            "relative z-[1] inline-flex items-center justify-center",
-            size === "sm" ? "gap-1.5" : "gap-2",
-          )}
-        >
-          {children}
-        </span>
+        {children}
       </Comp>
     );
   },

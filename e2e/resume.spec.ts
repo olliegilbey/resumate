@@ -37,31 +37,30 @@ test.setTimeout(90_000);
 type StageWindow = Window & { __stagesSeen?: string[] };
 
 /**
- * The stages a job-description download shows, as the text of the step while it
- * is active. The progress list also shows every inactive label ("Verify identity"),
- * and the page has static text about compiling, so only the active wording counts.
- * The progress UI has no role or accessible name today, so the probe reads the
- * whole page for these specific phrases.
+ * The stages a job-description download must show, by the label of the step the
+ * progress list marks `aria-current="step"`. Each must be the current step on its
+ * own at some point: "analyse" no longer passes if only "select" was seen.
  */
 const STAGES = [
-  { name: "verify", pattern: "verifying identity" },
-  // The pipeline sets "analyzing" and then "selecting" in the same tick, so React never
-  // paints "Analyzing job description...". The AI step the visitor sees is "Selecting".
-  { name: "analyse", pattern: "analy[sz]ing job description|selecting relevant experience" },
-  { name: "compile", pattern: "compiling pdf" },
+  { name: "verify", pattern: "^verify identity" },
+  { name: "analyse", pattern: "^analy[sz]e job description" },
+  { name: "compile", pattern: "^compile pdf" },
 ] as const;
 
 /**
- * Start recording, inside the page, the first time each stage's text appears.
- * A transient label ("Verifying...") cannot be missed by a poll that starts late.
+ * Start recording, inside the page, the first time each stage is the current step
+ * of the download progress (its `ol`, beside the `role="status"` label). A
+ * transient stage cannot be missed by a poll that starts late.
  */
 async function recordStages(page: Page): Promise<void> {
   await page.evaluate((stages) => {
     // eslint-disable-next-line functional/immutable-data -- a browser-side probe, not app code
     const seen: string[] = ((window as StageWindow).__stagesSeen = []);
     const scan = () => {
+      const step = document.querySelector('ol > li[aria-current="step"]');
+      const label = step?.textContent?.trim() ?? "";
       for (const { name, pattern } of stages) {
-        if (!seen.includes(name) && new RegExp(pattern, "i").test(document.body.innerText)) {
+        if (!seen.includes(name) && new RegExp(pattern, "i").test(label)) {
           // eslint-disable-next-line functional/immutable-data -- a browser-side probe, not app code
           seen.push(name);
         }
@@ -71,6 +70,8 @@ async function recordStages(page: Page): Promise<void> {
       subtree: true,
       childList: true,
       characterData: true,
+      attributes: true,
+      attributeFilter: ["aria-current"],
     });
   }, STAGES);
 }
@@ -111,8 +112,9 @@ test("a job description shows verify, analyse and compile stages, then downloads
 
   await page.goto("/resume");
   await recordStages(page);
+  await page.getByRole("radio", { name: "Job description" }).click();
   await page
-    .getByRole("textbox", { name: /job description|ai-powered/i })
+    .getByRole("textbox", { name: /job description/i })
     .fill(
       "We need an engineer who automates internal workflows, builds data pipelines and works with sales teams.",
     );

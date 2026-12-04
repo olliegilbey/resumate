@@ -13,7 +13,7 @@
 import type { ResumeData, RoleProfile } from "@/types/resume";
 import type { AIProvider } from "@/lib/ai/providers/types";
 import type { usePostHogResume } from "@/lib/posthog-client";
-import type { AIProgressStage } from "@/components/ui/AIProgressIndicator";
+import type { AIProgressStage } from "@/components/ui/Progress";
 import {
   ensureWasmLoaded,
   fetchAIBullets,
@@ -62,9 +62,12 @@ async function fetchSelection(ctx: PipelineContext, sessionId: string): Promise<
 
   ctx.setStatus("loading_wasm");
   if (isAIMode) {
+    // One request does the analysing and the selecting on the server. Show
+    // "analyzing" while it is in flight and "selecting" once the response
+    // starts: setting both here, in one tick, let React batch them, so the
+    // analyse stage never painted.
     ctx.setAiStage("analyzing");
     console.warn(`🤖 AI Selection with ${ctx.aiProvider}...`);
-    ctx.setAiStage("selecting");
     const data = await fetchAIBullets({
       jobDescription: ctx.jobDescription.trim(),
       provider: ctx.aiProvider,
@@ -72,6 +75,7 @@ async function fetchSelection(ctx: PipelineContext, sessionId: string): Promise<
       email,
       linkedin,
       sessionId,
+      onResponse: () => ctx.setAiStage("selecting"),
       onRetryAttempt: (count) => {
         ctx.setAiRetryCount(count);
         ctx.setAiStage("retrying");
