@@ -49,15 +49,15 @@ const STAGES = [
 
 /**
  * Start recording, inside the page, the first time each stage is the current step
- * of the download progress (`role="status"`). A transient stage cannot be missed by
- * a poll that starts late.
+ * of the download progress (its `ol`, beside the `role="status"` label). A
+ * transient stage cannot be missed by a poll that starts late.
  */
 async function recordStages(page: Page): Promise<void> {
   await page.evaluate((stages) => {
     // eslint-disable-next-line functional/immutable-data -- a browser-side probe, not app code
     const seen: string[] = ((window as StageWindow).__stagesSeen = []);
     const scan = () => {
-      const step = document.querySelector('[role="status"] [aria-current="step"]');
+      const step = document.querySelector('ol > li[aria-current="step"]');
       const label = step?.textContent?.trim() ?? "";
       for (const { name, pattern } of stages) {
         if (!seen.includes(name) && new RegExp(pattern, "i").test(label)) {

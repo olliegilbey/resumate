@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, act, within } from "@testing-library/react";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ResumeDownload } from "../ResumeDownload";
 import type { ResumeData } from "@/types/resume";
@@ -629,9 +629,9 @@ describe("ResumeDownload", () => {
       // The analyse stage holds while the AI request is in flight
       await waitFor(
         () => {
-          expect(
-            within(screen.getByRole("status")).getByRole("listitem", { current: "step" }),
-          ).toHaveTextContent(/^Analyze job description$/);
+          expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
+            /^Analyze job description$/,
+          );
         },
         { timeout: 2000 },
       );

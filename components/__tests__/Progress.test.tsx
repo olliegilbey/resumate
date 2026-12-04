@@ -13,8 +13,7 @@ const STAGES = [
 
 /** The stage list items, in stage order. */
 function items() {
-  const status = screen.getByRole("status");
-  return within(within(status).getByRole("list")).getAllByRole("listitem");
+  return within(screen.getByRole("list")).getAllByRole("listitem");
 }
 
 describe("Progress", () => {
@@ -23,6 +22,14 @@ describe("Progress", () => {
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("Analyze job description");
     expect(status).toHaveTextContent("step 2 of 5");
+  });
+
+  it("keeps the list out of the status region, so a change reads one label, not five", () => {
+    render(<Progress stages={STAGES} current="analyze" />);
+    const status = screen.getByRole("status");
+    expect(within(status).queryByRole("list")).toBeNull();
+    expect(status).not.toHaveTextContent("Verify identity");
+    expect(status.contains(screen.getByRole("list"))).toBe(false);
   });
 
   it("draws one line per stage and marks the current one aria-current='step'", () => {
@@ -76,7 +83,7 @@ describe("Progress", () => {
 
   it("stacks the lines bottom-up, first stage lowest", () => {
     render(<Progress stages={STAGES} current="verify" />);
-    expect(within(screen.getByRole("status")).getByRole("list")).toHaveClass("flex-col-reverse");
+    expect(screen.getByRole("list")).toHaveClass("flex-col-reverse");
   });
 
   it("works with the three-stage quick path", () => {

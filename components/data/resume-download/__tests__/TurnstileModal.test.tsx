@@ -23,7 +23,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 
 import { TurnstileModal } from "../TurnstileModal";
@@ -144,11 +144,8 @@ describe("TurnstileModal body", () => {
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("Analyze job description");
     expect(status).toHaveTextContent("step 2 of 5");
-    expect(
-      within(status)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual([
+    // The stage lines sit beside the status region, not in it.
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "Verify identity, done",
       "Analyze job description",
       "Select relevant experience",
@@ -188,7 +185,7 @@ describe("TurnstileModal body", () => {
         turnstileRef={makeTurnstileRef()}
       />,
     );
-    const items = within(screen.getByRole("status")).getAllByRole("listitem");
+    const items = screen.getAllByRole("listitem");
     expect(items.every((li) => li.dataset.state === "complete")).toBe(true);
   });
 

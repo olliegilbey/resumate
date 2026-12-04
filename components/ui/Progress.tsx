@@ -7,10 +7,13 @@
  * label and "step n of m". The spec's Components table calls it a layer
  * print; it replaces the icon step list.
  *
- * Accessible structure: the whole block is a `role="status"` live region, so
- * a change of label is announced. The lines are an ordered list whose items
- * carry each stage's label as visually hidden text (with ", done" or
- * ", failed"), and the current item is marked `aria-current="step"`.
+ * Accessible structure: the label block (the current label, "step n of m"
+ * and any note) is a `role="status"` live region, so a change of stage is
+ * announced as one label. The lines sit beside it, outside the region (a
+ * status region is atomic: inside, every change would re-read all five
+ * labels). They are an ordered list whose items carry each stage's label as
+ * visually hidden text (with ", done" or ", failed"), and the current item is
+ * marked `aria-current="step"`.
  *
  * @module components/ui/Progress
  */
@@ -116,7 +119,7 @@ export function Progress({ stages, current, state = "running", note }: ProgressP
   const active = stages[currentIndex];
 
   return (
-    <div role="status" className="flex items-end gap-3.5">
+    <div className="flex items-end gap-3.5">
       <ol className="flex w-14 shrink-0 flex-col-reverse gap-[3px]">
         {stages.map((stage, index) => {
           const line = lineState(index, currentIndex, state, Boolean(note));
@@ -140,7 +143,7 @@ export function Progress({ stages, current, state = "running", note }: ProgressP
           );
         })}
       </ol>
-      <div className="min-w-0">
+      <div role="status" className="min-w-0">
         <p className="font-sans text-sm leading-[1.3] text-ink">{active?.label}</p>
         <p className="t-label mt-[3px] text-ink-3">
           step {currentIndex + 1} of {stages.length}

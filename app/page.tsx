@@ -47,8 +47,8 @@ export default function HomePage() {
       title={
         second ? (
           <>
-            {first}
-            <br />
+            {/* The space keeps the two words apart in the heading's accessible name. */}
+            {first} <br />
             {second}
           </>
         ) : (

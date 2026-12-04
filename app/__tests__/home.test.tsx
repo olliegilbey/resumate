@@ -43,7 +43,8 @@ describe("home page", () => {
     expect(container.querySelector("header p")).toHaveTextContent(
       "gtm engineering lead · lisbon, portugal",
     );
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("JunoHalloran");
+    // A space before the line break, so the accessible name is two words.
+    expect(screen.getByRole("heading", { level: 1, name: "Juno Halloran" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Get contact card" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Book a call" })).toHaveAttribute(
       "href",
