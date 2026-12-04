@@ -23,3 +23,6 @@ pdf-logs/
 
 # User data (PII, gitignored) — anchor to repo root so components/data/ etc. are still formatted
 /data/
+
+# Agent scratch space (local, untracked)
+.superpowers/

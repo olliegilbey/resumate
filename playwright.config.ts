@@ -12,7 +12,8 @@ const ORIGIN = `http://localhost:${PORT}`;
  */
 export default defineConfig({
   testDir: "e2e",
-  // Only does work under AXE_RECORD=1: merges the axe part files into the known list.
+  // Only under AXE_RECORD=1: clears stale axe parts first, then (teardown) merges the axe part files into the known list.
+  globalSetup: "./e2e/support/axe-clear.ts",
   globalTeardown: "./e2e/support/axe-merge.ts",
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,

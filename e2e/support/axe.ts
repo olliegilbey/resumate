@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { ROUTES } from "./routes";
 
 /** Day or night: the two colour modes every route is checked in. */
 export type Mode = "day" | "night";
@@ -43,23 +44,61 @@ export function loadKnown(): KnownViolations {
   }
 }
 
+/** The projects that run the axe scan; only `desktop` walks the keyboard. */
+export const AXE_PROJECTS = ["phone", "desktop"] as const;
+
+/**
+ * The file name of one test's part: unique per project, kind (`axe` or `focus`) and key.
+ *
+ * @example
+ * partFile("phone", "axe", "/ day"); // "phone-axe-_day.json"
+ */
+export function partFile(project: string, kind: "axe" | "focus", key: string): string {
+  return `${`${project}-${kind}-${key}`.replace(/[^a-z0-9]+/gi, "_")}.json`;
+}
+
+/**
+ * Every part a complete record run must leave: an axe part per route, mode and
+ * project, plus a keyboard part per route on desktop.
+ *
+ * @returns Sorted file names.
+ *
+ * @example
+ * expectedParts().length; // 5 routes x 2 modes x 2 projects + 5 = 25
+ */
+export function expectedParts(): string[] {
+  const modes: Mode[] = ["day", "night"];
+  const axe = ROUTES.flatMap((route) =>
+    modes.flatMap((mode) =>
+      AXE_PROJECTS.map((project) => partFile(project, "axe", knownKey(route, mode))),
+    ),
+  );
+  const focus = ROUTES.map((route) => partFile("desktop", "focus", knownKey(route, "day")));
+  return [...axe, ...focus].sort();
+}
+
 /**
  * Leave one small JSON part for the merge step in `axe-merge.ts`.
  *
  * Every test writes its own file, so parallel workers and the two projects
  * never write the same path.
  *
- * @param label - A name unique to the test (project, kind, route, mode).
+ * @param project - The Playwright project name.
+ * @param kind - `axe` for a scan, `focus` for the keyboard walk.
  * @param key - The known-list key the ids belong to.
  * @param ids - The rule ids found.
  *
  * @example
- * recordPart("phone-axe-/-day", "/ day", ["color-contrast"]);
+ * recordPart("phone", "axe", "/ day", ["color-contrast"]);
  */
-export function recordPart(label: string, key: string, ids: string[]): void {
+export function recordPart(
+  project: string,
+  kind: "axe" | "focus",
+  key: string,
+  ids: string[],
+): void {
   mkdirSync(PARTS_DIR, { recursive: true });
-  const file = `${label.replace(/[^a-z0-9]+/gi, "_")}.json`;
-  writeFileSync(join(PARTS_DIR, file), JSON.stringify({ key, ids }));
+  writeFileSync(join(PARTS_DIR, partFile(project, kind, key)), JSON.stringify({ key, ids }));
 }
 
 /**
