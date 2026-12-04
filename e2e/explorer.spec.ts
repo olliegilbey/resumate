@@ -1,17 +1,24 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 
-/**
- * Count the bullets on the page, optionally only those whose text matches.
- *
- * Written against today's markup: a bullet description is the `leading-7`
- * paragraph inside a bullet card. The visual overhaul keeps `data-testid="bullet"`
- * on every bullet (the overhaul plan adds that attribute and switches this helper
- * to it), so this is the one place the spec depends on markup.
- */
+/** Count the bullets on the page (`data-testid="bullet"`), optionally only those whose text matches. */
 const bulletCount = (page: Page, text?: RegExp) => {
-  const bullets = page.locator("main p.leading-7");
+  const bullets = page.locator('[data-testid="bullet"]');
   return (text ? bullets.filter({ hasText: text }) : bullets).count();
+};
+
+/**
+ * Below 1024px the tag rows sit behind the "Filter" key: open it. Retries the
+ * click until the key reports itself expanded, because a click that lands
+ * before hydration does nothing. From 1024px the key is hidden and the rows show.
+ */
+const openFilter = async (page: Page) => {
+  const key = page.getByRole("button", { name: /^Filter/ });
+  if (!(await key.isVisible())) return;
+  await expect(async () => {
+    if ((await key.getAttribute("aria-expanded")) !== "true") await key.click();
+    await expect(key).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+  }).toPass();
 };
 
 const searchBox = (page: Page) =>
@@ -42,6 +49,7 @@ test("a tag filter hides bullets, and clearing it restores them", async ({ page 
   const before = await bulletCount(page);
   expect(before).toBeGreaterThan(0);
 
+  await openFilter(page);
   const tag = page.getByRole("checkbox", { name: /automation/i });
   await tag.check();
   await expect.poll(() => bulletCount(page)).toBeLessThan(before);
@@ -55,4 +63,18 @@ test("a search with no match says so", async ({ page }) => {
   await searchBox(page).fill("zzzxqjk");
   await expect(page.getByText(/no results/i)).toBeVisible();
   expect(await bulletCount(page)).toBe(0);
+});
+
+test("from 1024px the filter card keeps its place while the companies scroll", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "the card floats from 1024px");
+  const card = page
+    .locator(".card")
+    .filter({ has: page.getByRole("heading", { name: "filter by tag" }) });
+  await page.mouse.wheel(0, 4000);
+  await expect.poll(async () => (await card.boundingBox())?.y).toBeCloseTo(24, 0);
+  const box = await card.boundingBox();
+  // The whole card fits on screen: nothing hides below the fold while it floats.
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()!.height);
 });

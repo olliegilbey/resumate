@@ -1,4 +1,3 @@
 {
-  "/ day": ["color-contrast"],
-  "/resume/view day": ["focus-not-visible", "focus-walk-capped"]
+  "/ day": ["color-contrast"]
 }
