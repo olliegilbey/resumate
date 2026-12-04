@@ -534,3 +534,8 @@ docs:
 docs-rust:
     @echo "📚 Generating Rust documentation..."
     cargo doc --no-deps --workspace --open
+
+# Regenerate the hand-drawn stroke masks (app/styles/hand.css)
+hand-strokes:
+    @echo "✓ Generating hand strokes..."
+    node scripts/gen-hand-strokes.mjs
