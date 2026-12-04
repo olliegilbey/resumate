@@ -393,7 +393,7 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
   const FS = 2.5;    // the hand is sampled every 2.5px, fine enough for a rough edge
   const POOL = 12, WHOLE = 3, SPARE = 600;
   // How tall the water stands across the page: tallest at the left edge, a quarter of that on the right.
-  const envAt = (u) => 0.2 + 0.8 * Math.exp(-Math.pow(u / 0.56, 2)) + 0.5 * Math.exp(-Math.pow(u / 0.26, 2));
+  const envAt = (u) => 0.3 + 0.8 * Math.exp(-Math.pow(u / 0.7, 2)) + 0.5 * Math.exp(-Math.pow(u / 0.3, 2));
 
   // The hand. A few long runs of strokes are worked out once, flat: this is the brush.
   // Each stroke is an outline: thin at the start, swelling with pressure, a long tail, and two rough edges,
@@ -454,18 +454,18 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
       pl.lines = [];
       for (let y = start, i = 0; y < end; i++, j++) {
         // One field for the whole page. The first line is the wildest. Energy fades with depth.
-        const d = Math.max(0, y - plies[0].ib - plies[0].rest) / 95, e = Math.exp(-d / 1.5);
+        const d = Math.max(0, y - plies[0].ib - plies[0].rest) / 95, e = Math.exp(-d / 2.2);
         // A crest in front of a card rises to touch the lowest thing on it, and covers no more than `over` of it.
         const cap = (y - pv.ib + pv.over - LIFT) / (1.3 * envAt(pv.uL));
-        const amp = i === 0 && k > 1 ? Math.min(cap, 40) : Math.min((18 + 44 * e) * (0.95 + 0.1 * hash(j * 7.7)), cap);
+        const amp = i === 0 && k > 1 ? Math.min(cap, 40) : Math.min((22 + 42 * e) * (0.95 + 0.1 * hash(j * 7.7)), cap);
         pl.lines.push({ y, amp, a: Math.min(1, 0.74 + 0.26 * e + (i === 0 ? 0.26 : 0)), ph: (hash(j * 3.3) - 0.5) * 0.22, wk: (1.15 + 0.55 * e) / 1.6,
-          // s0: how much of a line's height always stands, so the left is always the high side. More near the top.
-          // ch, ch2: chop. The top lines are the angriest. tr scales the moving part so the whole never passes 1.3.
-          s0: 0.55 - 0.05 * e, ch: 0.1 + 0.14 * e, ch2: 0.03 + 0.09 * e, tr: (0.75 + 0.05 * e) / (1.2 + 2.3 * (0.13 + 0.23 * e)), sk: 0.6 * e,
+          // s0: the part of a line's height that always stands. tr scales the moving water so the whole never passes 1.3.
+          // Near the top less stands and more moves, so the water swings both above and below its rest: bigger waves, same ceiling.
+          s0: 0.4 - 0.1 * e, tr: (0.9 + 0.1 * e) / 1.152, sk: 0.6 * e,
           strip: i === 0 ? POOL + k % WHOLE : j % POOL, q0: Math.floor(hash(j * 5.1) * SPARE / FS) });
         y += 25 - 16 * e;
       }
-      pl.cTop = k ? pv.ib - 150 : 0;
+      pl.cTop = k ? pv.ib - 180 : 0;
       pl.h = pl.top + pl.p.offsetHeight - pl.cTop;
       pl.cv.style.top = pl.cTop - pl.top + "px"; pl.cv.style.height = pl.h + "px";
       pl.cv.width = W * dpr; pl.cv.height = pl.h * dpr;
@@ -489,12 +489,15 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
         const p = clamp((vh - (l.y - st)) / (vh * 0.6)), base = l.y - pl.cTop - (1 - p) * LIFT * m;
         for (let b = 0; b < nb; b++) {
           const u = (-12 + b * SL) / W, env = envAt(u);
+          // Water: three trains of swell, each with sharp crests and round troughs, each at its own length, speed and slant
+          // down the page, so they cross and build like a sea. The longest leans forward near the top. The shortest is
+          // stronger on the left.
           const th = 6.2832 * (u * 1.2 - t * 0.02 * m - l.y * 0.0021) + l.ph;
-          // near the top a crest leans forward: its leading face, on the right, is the steep one
-          const c = Math.pow(0.5 + 0.5 * Math.sin(th - l.sk * Math.sin(th)), 1.8);
-          // the storm is on the left: the chop there is more than twice as strong, and fades across the page
-          const chop = (1 + 1.3 * Math.exp(-Math.pow(u / 0.3, 2))) * (l.ch * Math.sin(5.1 * th - t * 0.08 * m) + l.ch2 * Math.sin(9.7 * th + l.y * 0.05 - t * 0.05 * m));
-          Y[b] = base - l.amp * env * (l.s0 + l.tr * (c + 0.2 * Math.sin(2.3 * th + l.y * 0.031) + chop));
+          const c = Math.pow(0.5 + 0.5 * Math.sin(th - l.sk * Math.sin(th)), 2);
+          const c2 = Math.pow(0.5 + 0.5 * Math.sin(6.2832 * (u * 2.7 - t * 0.031 * m + l.y * 0.0037) + 1.3), 2);
+          const c3 = Math.pow(0.5 + 0.5 * Math.sin(6.2832 * (u * 4.3 - t * 0.047 * m - l.y * 0.006) + 4.1), 2);
+          const sea = 0.6 * (2 * c - 1) + 0.28 * (2 * c2 - 1) + 0.17 * (1 + 0.6 * Math.exp(-Math.pow(u / 0.3, 2))) * (2 * c3 - 1);
+          Y[b] = base - l.amp * env * (l.s0 + l.tr * sea);
           V[b] = l.wk * (0.55 + 0.75 * (1 - u)) * (0.7 + 0.9 * c * Math.min(1, env));   // pressure: heavier on the left and on a crest
         }
         // the sheet of paper below this line hides what is behind it

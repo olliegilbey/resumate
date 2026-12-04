@@ -291,22 +291,30 @@ reference prototype has the working code (`layout()` and `draw()`); port it,
 then tune by eye.
 
 - **Energy.** A single curve sets how lively a line is. The first line is
-  the wildest. Energy fades with depth and never reaches zero. It sets a
-  line's height (18px when calm, about 62px at the top), the spacing to the
-  next line (25px when calm, 9px at the top) and its weight.
+  the wildest. Energy halves about every 145px down the page and never
+  reaches zero. It sets a line's height (22px when calm, about 64px at the
+  top), the spacing to the next line (25px when calm, 9px at the top) and its
+  weight.
 - **Tall on the left.** Heights scale down from left to right, to about a
-  sixth at the right edge, with an extra rise at the left edge itself. So
-  even the calm lines far down the page are a little alive on the left.
-- **The left always stands.** Part of each line's height is fixed and part
-  travels. Near the top a little under half is fixed, so the left side is the
-  high side at every moment, and the rest is free to storm. The travelling part is one long wave plus three
-  smaller ones.
-- **Angriest at the top.** Near the top a crest leans forward: its leading
-  face, on the right, is the steep one. The small waves are stronger there
-  too. Both fade with depth.
-- **The storm is on the left.** The small waves are more than twice as
-  strong at the left edge as on the right, on every line. The water also
-  stands half as tall again at the left edge.
+  quarter at the right edge, with an extra rise at the left edge itself. The
+  tall part reaches past the middle of the page. So even the calm lines far
+  down the page are alive on the left.
+- **It moves like water.** The moving part of a line is three trains of
+  swell laid on top of each other. Each has sharp crests and round troughs.
+  Each has its own length (about 0.8, 0.4 and 0.2 of the page width), its own
+  speed, and its own slant down the page, so the trains cross and build like
+  a sea. Their weights are 0.6, 0.28 and 0.17.
+- **Crests and troughs.** A line swings both ways about its rest. A crest
+  stands a full height above it. A trough falls about half a height below it.
+  Near the top about a quarter of a line's height always stands, so the left
+  side stays the high side while the rest storms. Lines may cross: the lower
+  sheet then hides the line behind it, as one wave hides the next.
+- **Angriest at the top.** Near the top the crest of the longest swell leans
+  forward: its leading face, on the right, is the steep one. This fades with
+  depth.
+- **The storm is on the left.** The shortest swell is 1.6 times as strong at
+  the left edge as on the right, on every line. The water also stands half
+  as tall again at the left edge.
 - **The hand.** Each line is a single line of ink, like the key lines of a
   Hokusai print. It is drawn as a run of strokes 150 to 480px long. Strokes
   meet end to end or leave a small gap. They never double up into a sketch.
@@ -328,8 +336,9 @@ then tune by eye.
 
 ### Motion
 
-- **Travel.** The long wave moves slowly to the right: one full cycle takes
-  about 50 seconds. The lines rise and fall together. They do not slide.
+- **Travel.** All three swells move slowly to the right. A full cycle takes
+  about 50, 32 and 21 seconds, longest swell slowest. The lines rise and fall
+  together. They do not slide.
 - **Settle.** A line sits up to 6px high as it enters the bottom of the
   screen and sinks to rest by the time it is 60% of the way up. So as the
   reader scrolls, a little more of each card comes into view.
@@ -387,8 +396,9 @@ then tune by eye.
 - The canvases are decorative: `aria-hidden="true"`, `pointer-events: none`.
 
 Measured on the prototype (headless Chromium on the dev machine, script time
-only, device pixel ratio 1): 0.8ms a frame at 372px wide and 2.9ms a frame at
-1422px wide. The first frame, which builds the brush, takes 7 and 13ms.
+only, device pixel ratio 1): 0.4ms a frame at 372px wide and 1.7ms a frame at
+1422px wide (median of 300 frames; the worst frame took 2.9ms). The first
+frame, which builds the brush, took 7 and 13ms in an earlier round.
 Production must be re-measured on
 the Lighthouse mobile profile; see Budgets.
 
