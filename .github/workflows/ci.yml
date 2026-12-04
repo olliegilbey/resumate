@@ -28,6 +28,54 @@ jobs:
       - run: bun run test --run
       - run: bun run deadcode
 
+  # Regression gates for the design overhaul. Both run on the fictional fixture
+  # (RESUME_DATA_FIXTURE=1, set by scripts/e2e/serve.mjs), so neither needs
+  # data/resume-data.json, the gist, or a Rust toolchain (the WASM bundle is committed).
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - id: playwright
+        run: echo "version=$(bunx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      # Browser download only. System libraries are installed by --with-deps below on every run.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: bunx playwright install --with-deps chromium
+      - run: bunx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      # The runner's own Google Chrome is used; no browser download.
+      - run: bunx lhci autorun
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouseci-reports
+          path: .lighthouseci/
+          retention-days: 14
+
   rust:
     name: Rust
     runs-on: ubuntu-latest

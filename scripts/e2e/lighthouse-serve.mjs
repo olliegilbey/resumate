@@ -7,8 +7,10 @@
  * page makes more than ten. Three runs of a page would see a 429. So this
  * script starts `serve.mjs` on the next port up and listens on the given port
  * as a thin front. Each request it forwards carries a random private
- * `x-real-ip`, so no address ever reaches the limit. The header is only
- * trusted on Vercel in production, so a visitor sees no change.
+ * `x-real-ip`, so no address ever reaches the limit. `proxy.ts`
+ * reads `x-real-ip` in every environment (after `x-vercel-forwarded-for`),
+ * so this front is only safe because it runs under Lighthouse alone. The
+ * deployed site never goes through it.
  *
  * Next's "Ready in" line passes through on stdout, which is what
  * `startServerReadyPattern` in `lighthouserc.cjs` waits for. The front
@@ -64,6 +66,12 @@ const front = createServer((req, res) => {
     },
   );
   forwarded.on("error", () => {
+    // Headers may already be out if the upstream died mid-body; a second
+    // writeHead would throw. Cut the connection instead.
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
     res.writeHead(502);
     res.end();
   });

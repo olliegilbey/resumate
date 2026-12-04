@@ -21,8 +21,9 @@ export function addressFor(testId: string): string {
  *
  * `proxy.ts` allows 30 requests a minute per IP and, with no proxy in front,
  * files every local request under one address. A full suite would trip it and
- * see "Too Many Requests". The header is only trusted on Vercel in production,
- * so this changes nothing a visitor sees.
+ * see "Too Many Requests". `proxy.ts` reads `x-real-ip` in every environment
+ * (after `x-vercel-forwarded-for`), which is why a test can set it. The
+ * deployed site never sees these requests.
  *
  * @example
  * import { expect, test } from "./support/test";

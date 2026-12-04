@@ -29,8 +29,21 @@ scripts/
 ├── update-metrics-from-logs.sh # Generate METRICS.md from test logs
 ├── validate-compendium.mjs     # Schema validation
 ├── verify-docs.sh              # Documentation system verification
+├── e2e/                        # Fixture build + server for `just e2e` and `just lighthouse`
 └── visual/                     # `just visual`: real-browser captures (see the visual-check skill)
 ```
+
+---
+
+## Browser Test Commands
+
+| Command            | What it does                                                     |
+| ------------------ | ---------------------------------------------------------------- |
+| `just e2e`         | Playwright specs against a fixture production build on port 3100 |
+| `just lighthouse`  | Lighthouse CI against a fixture production build on port 3200    |
+| `just fixture-gen` | Regenerate `e2e/fixtures/resume-data.json`                       |
+
+Never run the first two at the same time on one machine. See `docs/TESTING_STRATEGY.md`.
 
 ---
 
