@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { createRef } from "react";
 import { render, screen } from "@testing-library/react";
 
 import { Button } from "../ui/Button";
@@ -68,5 +69,32 @@ describe("Button", () => {
   it("does not suppress the global focus outline", () => {
     render(<Button>Go</Button>);
     expect(screen.getByRole("button").className).not.toContain("outline-none");
+  });
+
+  it("passes disabled through and blocks clicks", () => {
+    render(<Button disabled>Go</Button>);
+    expect(screen.getByRole("button")).toBeDisabled();
+  });
+
+  it("renders an anchor when given href with as='a'", () => {
+    render(
+      <Button as="a" href="/x">
+        Go
+      </Button>,
+    );
+    expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("href", "/x");
+  });
+
+  it("forwards its ref to the element", () => {
+    const ref = createRef<HTMLElement>();
+    render(<Button ref={ref}>Go</Button>);
+    expect(ref.current?.tagName).toBe("BUTTON");
+  });
+
+  it("draws the key edge from the token, with no dark: shadow variant", () => {
+    render(<Button>Go</Button>);
+    const cls = screen.getByRole("button").className;
+    expect(cls).toContain("var(--key-edge)");
+    expect(cls).not.toMatch(/dark:\S*shadow/);
   });
 });

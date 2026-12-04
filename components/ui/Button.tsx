@@ -14,8 +14,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { AnchorHTMLAttributes, ButtonHTMLAttributes, ElementType, forwardRef } from "react";
 
-// The key edge colours (`--key-edge` in the reference) are not tokens yet, so
-// they are literal here: day #6B6B78, night #8D8976.
+// The key edge is the `--key-edge` token, which changes under `:root.dark`, so
+// no `dark:` variant is needed (one would out-rank `disabled:shadow-none`).
 const buttonVariants = cva(
   cn(
     "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-key border",
@@ -30,10 +30,10 @@ const buttonVariants = cva(
       variant: {
         primary: cn(
           "bg-ink text-paper border-ink",
-          "shadow-[0_2px_0_0_#6B6B78] dark:shadow-[0_2px_0_0_#8D8976]",
+          "shadow-[0_2px_0_0_var(--key-edge)]",
           "hover:bg-[color-mix(in_oklab,var(--ink)_84%,var(--paper))]",
-          "active:shadow-[0_0_0_0_#6B6B78] dark:active:shadow-[0_0_0_0_#8D8976]",
-          "motion-reduce:active:shadow-[0_2px_0_0_#6B6B78] dark:motion-reduce:active:shadow-[0_2px_0_0_#8D8976]",
+          "active:shadow-[0_0_0_0_var(--key-edge)]",
+          "motion-reduce:active:shadow-[0_2px_0_0_var(--key-edge)]",
         ),
         secondary: cn(
           "bg-sheet text-ink border-rule-2",
