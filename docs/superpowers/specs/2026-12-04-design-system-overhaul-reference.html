@@ -386,12 +386,15 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
   const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
   let plies = [], W = 0;
   const clamp = (v) => Math.max(0, Math.min(1, v));
-  const REST = 8;    // the first line rests this far below the lowest thing on the card above
-  const OVER = 10;   // the most a crest may cover of that thing, at the top of its scroll lift (text sets less)
+  const REST = 8;    // fallback for the title's own rest: where the first line of the page sits under the name
+  const OVER = 10;   // the most a crest may cover of the lowest thing on a card, at the top of its scroll lift (text sets less)
+  // How deep a card sits in the water. 1: no crest in front of it can pass its limit. 0: the water is free.
+  // In between, the tallest crests pass the limit for a moment. With motion off nothing would uncover the card, so it sits clear.
+  const DEPTH = window.__K != null ? window.__K : 0.45;
   const LIFT = 6;    // how high a line rides as it enters the screen
   const SL = 12;     // the wave is worked out every 12px and joined with straight runs
   const FS = 2.5;    // the hand is sampled every 2.5px, fine enough for a rough edge
-  const POOL = 12, WHOLE = 3, SPARE = 600;
+  const POOL = 15, SPARE = 600;
   // How tall the water stands across the page: tallest at the left edge, a quarter of that on the right.
   const envAt = (u) => 0.3 + 0.8 * Math.exp(-Math.pow(u / 0.7, 2)) + 0.5 * Math.exp(-Math.pow(u / 0.3, 2));
 
@@ -405,15 +408,15 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
     if (poolFor === W) return; poolFor = W;
     const SW = W + 24 + SPARE, QN = Math.floor(SW / FS);
     pool = [];
-    for (let k = 0; k < POOL + WHOLE; k++) {
-      const whole = k >= POOL, sd = 11 + k * 53.7, subs = [];
+    for (let k = 0; k < POOL; k++) {
+      const sd = 11 + k * 53.7, subs = [];
       // the course of the tool: a slow wander and a slight wobble
       const cy = (x) => (noise(x / 150 + sd * 1.9) - 0.5) * 2 + (noise(x / 12 + sd * 3.7) - 0.5) * 0.8;
       for (let x = -60 - 200 * hash(sd), n = 0; x < SW; n++) {
         const len = 150 + 330 * hash(sd + n * 3.1), r = hash(sd + n * 9.1);
         // parts of a stroke: [from, to, low edge, high edge, thins to its own end]. Edges run -1..1 across the width.
         let parts = [[0, 1, -1, 1, 0]];
-        if (!whole && hash(sd + n * 5.9) < 0.31) {
+        if (hash(sd + n * 5.9) < 0.31) {
           const sp = 0.48 + 0.2 * hash(sd + n * 2.7), end = (i) => sp + (1 - sp) * (0.4 + 0.6 * hash(sd + n * 6.1 + i * 3.3));
           const m = 0.1 * (hash(sd + n * 8.9) - 0.5);
           parts = [[0, sp + 0.03, -1, 1, 0], [sp, end(0), -1, -0.42 + m, 1], [sp, end(1), -0.16 + m, 0.3 + m, 1], [sp, end(2), 0.56 + m, 1, 1]];
@@ -432,8 +435,8 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
           }
           subs.push({ q0, q1, top, bot });
         }
-        // Strokes meet end to end, or leave a small gap. The line that cuts a card never gaps.
-        x += len + (whole ? -14 : r < 0.3 ? 6 + 20 * hash(sd + n * 1.7) : -8 - 8 * r);
+        // Strokes meet end to end, or leave a small gap.
+        x += len + (r < 0.3 ? 6 + 20 * hash(sd + n * 1.7) : -8 - 8 * r);
       }
       pool.push(subs);
     }
@@ -446,27 +449,32 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
       // ib: where the ink of the card's lowest element ends. The next lines start just below it.
       return { p, cv: p.querySelector("canvas"), top: p.offsetTop, cb, ib: cb - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth) - (+c.dataset.ink || 0), uL: Math.max(0, c.offsetLeft / W), over: +c.dataset.over || OVER, rest: +c.dataset.rest || REST };
     });
-    let j = 0;
+    // One field for the whole page. It does not know where the cards are. Lines step down from the foot of the name
+    // to the bottom of the page. The first line is the wildest. Energy fades with depth.
+    const depth = root.dataset.motion === "still" ? 1 : DEPTH;
+    const p0 = plies[0], last = plies.length - 1, y0 = p0.ib + p0.rest, yEnd = plies[last].top + plies[last].p.offsetHeight + 30;
+    plies.forEach((pl) => { pl.lines = []; });
+    for (let y = y0, j = 0, k = 1; y < yEnd; j++) {
+      const e = Math.exp(-Math.max(0, y - y0) / 95 / 2.2);
+      // The sea rises from the foot of the name: its first lines cover no more than `over` of the name.
+      const rise = (y - p0.ib + p0.over - LIFT) / (1.3 * envAt(p0.uL));
+      const amp = Math.min((22 + 42 * e) * (0.95 + 0.1 * hash(j * 7.7)), rise);
+      // A card is a sheet in the stack. A line passes in front of it if a crest of `depth` times its full height,
+      // where the card stands, covers no more than `over` of the card's lowest thing. Every other line passes
+      // behind it. The line itself is never changed.
+      while (k < last && y - depth * 1.3 * amp * envAt(plies[k].uL) - LIFT >= plies[k].ib - plies[k].over) k++;
+      plies[k].lines.push({ y, amp, a: Math.min(1, 0.74 + 0.26 * e), ph: (hash(j * 3.3) - 0.5) * 0.22, wk: (1.15 + 0.55 * e) / 1.6,
+        // s0: the part of a line's height that always stands. tr scales the moving water so the whole never passes 1.3.
+        // Near the top less stands and more moves, so the water swings both above and below its rest: bigger waves, same ceiling.
+        s0: 0.4 - 0.1 * e, tr: (0.9 + 0.1 * e) / 1.152, sk: 0.6 * e,
+        strip: j % POOL, q0: Math.floor(hash(j * 5.1) * SPARE / FS) });
+      y += 25 - 16 * e;
+    }
     plies.forEach((pl, k) => {
-      const pv = plies[k - 1];
-      // Lines from the foot of the block above, down to this block's foot. The first ply is sky: no lines.
-      const start = k ? pv.ib + pv.rest : 1e9, end = k < plies.length - 1 ? pl.ib + pl.rest - 2 : pl.top + pl.p.offsetHeight + 30;
-      pl.lines = [];
-      for (let y = start, i = 0; y < end; i++, j++) {
-        // One field for the whole page. The first line is the wildest. Energy fades with depth.
-        const d = Math.max(0, y - plies[0].ib - plies[0].rest) / 95, e = Math.exp(-d / 2.2);
-        // A crest in front of a card rises to touch the lowest thing on it, and covers no more than `over` of it.
-        const cap = (y - pv.ib + pv.over - LIFT) / (1.3 * envAt(pv.uL));
-        const amp = i === 0 && k > 1 ? Math.min(cap, 40) : Math.min((22 + 42 * e) * (0.95 + 0.1 * hash(j * 7.7)), cap);
-        pl.lines.push({ y, amp, a: Math.min(1, 0.74 + 0.26 * e + (i === 0 ? 0.26 : 0)), ph: (hash(j * 3.3) - 0.5) * 0.22, wk: (1.15 + 0.55 * e) / 1.6,
-          // s0: the part of a line's height that always stands. tr scales the moving water so the whole never passes 1.3.
-          // Near the top less stands and more moves, so the water swings both above and below its rest: bigger waves, same ceiling.
-          s0: 0.4 - 0.1 * e, tr: (0.9 + 0.1 * e) / 1.152, sk: 0.6 * e,
-          strip: i === 0 ? POOL + k % WHOLE : j % POOL, q0: Math.floor(hash(j * 5.1) * SPARE / FS) });
-        y += 25 - 16 * e;
-      }
-      pl.cTop = k ? pv.ib - 180 : 0;
-      pl.h = pl.top + pl.p.offsetHeight - pl.cTop;
+      // A canvas holds the lines behind its own card: from the first crest down to the last trough.
+      const f = pl.lines[0], z = pl.lines[pl.lines.length - 1], bottom = pl.top + pl.p.offsetHeight;
+      pl.cTop = f ? Math.floor(f.y - 1.3 * f.amp * 1.6 - LIFT - 8) : pl.top;
+      pl.h = (z && k < last ? Math.max(bottom, Math.ceil(z.y + z.amp * 1.6 + 8)) : bottom) - pl.cTop;
       pl.cv.style.top = pl.cTop - pl.top + "px"; pl.cv.style.height = pl.h + "px";
       pl.cv.width = W * dpr; pl.cv.height = pl.h * dpr;
     });
@@ -528,6 +536,7 @@ sup.fn{font:400 9.5px/1 var(--mono);color:var(--blue);margin-left:1px}
   const start = () => { layout(); if (window.__S != null) sc.scrollTop = window.__S; if (window.__MODE) root.dataset.mode = window.__MODE; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
   new ResizeObserver(() => layout()).observe(sc);
+  new MutationObserver(() => layout()).observe(root, { attributes: true, attributeFilter: ["data-motion"] });
 })();
 </script>
 

@@ -61,7 +61,7 @@ These would make the work a failure even if it shipped:
   metadata, ornamental ticks, unexplained statistics).
 - It is slower than today, or fonts cause layout shift.
 - Motion that the reader has to wait for.
-- Lines that cover, or compete with, anything the reader needs to read.
+- Lines that hide, for more than a moment, anything the reader needs to read.
 
 ---
 
@@ -84,7 +84,7 @@ These would make the work a failure even if it shipped:
 | Layer lines  | Lines run down every page, from the foot of the hero to the bottom. Above them is empty "sky". Simple left-to-right curves, more active on the left.                |
 | Kanagawa     | A mood, never a picture. No curling wave, no Fuji, no sun or moon. "Surfing, not a storm."                                                                          |
 | Line style   | Drawn by hand: pencil, or a wood print. One rule draws every line on the page.                                                                                      |
-| Coverage     | A line rises to touch the lowest thing on a card and covers a little of it. Going slightly over the bottom of a button is wanted.                                   |
+| Coverage     | The water does what it wants over the cards. No line is changed for a card. Going over the bottom of a button is wanted.                                            |
 | Current page | The current page in the nav is marked with a hand-drawn line.                                                                                                       |
 | Links        | Not blue underlined text. Restyled so they sit well everywhere, by day and by night.                                                                                |
 | Depth        | The page is stacked paper. Every block is a bordered card that stands in the lines. The lines below pass in front of its foot. Scrolling shows a little more of it. |
@@ -249,14 +249,28 @@ staying flat.
 - **Every block below the sky is a card:** `sheet` fill, `rule` border,
   square. A block with no border reads as a hole cut in the lines, so there
   are none.
-- **A line touches the lowest thing on the card.** The first line below a
-  card rests 8px under the card's lowest element. Its crests rise to touch
-  that element and cover a little of it. The card's own bottom edge is always
-  under the line, so the card has no visible bottom.
-- **How much may be covered.** At most 10px of a button or field, and at most
-  5px of a line of text (its descenders), at the worst moment of the motion.
-  At rest it is about 4px and 0px. Nothing above the baseline of the lowest
-  line of text is covered. This is a hard rule and it is tested.
+- **The water does what it wants over a card.** The lines are one field for
+  the whole page. It does not know where the cards are. No line is flattened,
+  moved or made heavier for a card. An earlier prototype held one line
+  straight along each card's foot, and Ollie rejected it.
+- **A card only chooses its depth in the stack.** Take the lines in order
+  down the page. A line passes in front of a card if a crest of 0.45 times
+  its full height, at the card's left edge, would cover no more than the
+  card's limit. Every other line passes behind the card. The limit is 10px of
+  a button or field and 5px of a line of text.
+- **What this gives.** Most of the time the water sits at or just under the
+  card's lowest element, and the card's bottom edge dips in and out. A tall
+  crest covers more for a few seconds. Measured on the prototype at three
+  widths, over 50 minutes of motion: half the time the water is between 21px
+  under and 2px over the lowest element; nine tenths of the time no more
+  than 11px is covered; the most ever covered is 22px. Cards differ, because
+  the lines fall where they fall.
+- **0.45 is the depth dial.** At 1 no crest ever passes the limit, and the
+  cards float almost clear of the water. At 0 the water is free and covers
+  up to 47px. Ollie tunes this by eye.
+- **With reduced motion the dial is 1.** Nothing moves, so nothing would
+  uncover the card. No content is covered beyond the limit in the still
+  frame. This is a hard rule and it is tested.
 - **The title stands in the water, and stays readable.** The first line
   rests about 22px under the title. On the left, where the water is highest,
   a crest covers the foot of the title's first letters, up to 14px above the
@@ -265,8 +279,6 @@ staying flat.
   accepts that. The name must still never read as a different word: an
   earlier prototype covered the whole "y" of "Gilbey" and it read as
   "Gilbev".
-- **The cut line is whole.** The first line below a card is the edge of the
-  next sheet of paper. It is the strongest line, and it has no gaps.
 - **Cards do not nest.** Fields, buttons and rows sit straight on the card.
 - Cards are 48 to 64px apart, so lines show between them.
 
@@ -329,10 +341,10 @@ then tune by eye.
   own course, so they rise and fall with it. This is what brush engines call
   moving grain. Nothing is laid over the lines as a fixed texture: an
   earlier prototype did that, and it read as a filter.
-- **The crest cap.** The first line below a card has its height set so that
-  its crest just reaches the card's lowest element. Every line below it is
-  capped so that its crest, plus the scroll lift, covers no more than the
-  limits above.
+- **The sea rises from the foot of the name.** This is the one place the
+  field is shaped by content, and it is where the field starts. The first
+  lines are held so that their crests, plus the scroll lift, cover no more
+  than the title's limit. The hold lets go within about 50px.
 
 ### Motion
 
@@ -370,8 +382,7 @@ then tune by eye.
   attributes, nothing more. The component lays out again when the route
   changes and when a card changes size.
 - **The brush is a small pool of stroke outlines**, worked out once per page
-  width: 15 long runs (12 for ordinary lines, 3 with no gaps for the lines
-  that cut a card), sampled every 2.5px. A line picks a run and a starting
+  width: 15 long runs, sampled every 2.5px. A line picks a run and a starting
   point in it. Memory does not grow with the length of the page.
 - **Each frame only bends the outlines.** The wave is worked out every 12px
   along a line. Each outline point then rides the wave and is scaled by the
@@ -396,8 +407,8 @@ then tune by eye.
 - The canvases are decorative: `aria-hidden="true"`, `pointer-events: none`.
 
 Measured on the prototype (headless Chromium on the dev machine, script time
-only, device pixel ratio 1): 0.4ms a frame at 372px wide and 1.7ms a frame at
-1422px wide (median of 300 frames; the worst frame took 2.9ms). The first
+only, device pixel ratio 1): 0.5ms a frame at 372px wide and 1.8ms a frame at
+1422px wide (median of 300 frames; the worst frame took 2.4ms). The first
 frame, which builds the brush, took 7 and 13ms in an earlier round.
 Production must be re-measured on
 the Lighthouse mobile profile; see Budgets.
@@ -578,9 +589,10 @@ home is under 200KB transferred, and every page must beat its baseline.
   in both modes. Keyboard focus is visible on every interactive element.
 
 Component and logic changes also get Vitest tests first, as the repo's TDD
-rule requires. The line maths gets a property test: for any page layout, at any time and
-scroll position, no crest covers more of a card's lowest element than the
-limits in Layer lines. `just visual` remains the tool for judging layout by eye.
+rule requires. The line maths gets two property tests. One: for any page layout, a line's
+shape is the same whether or not cards are present. Two: with reduced
+motion, for any page layout and scroll position, no line covers more of a
+card's lowest element than the limits in Layer lines. `just visual` remains the tool for judging layout by eye.
 
 ---
 
@@ -646,8 +658,8 @@ together, so production never shows a half-converted site.
     only for focus and selection.
 24. The current-page mark does not move. It is drawn in once when the page
     changes.
-25. Text is covered less than buttons: descenders only. The limits are in
-    Layer lines.
+25. Cards sit at depth 0.45 in the water, and at depth 1 with reduced
+    motion. Text has a lower limit than buttons. See Layer lines.
 26. The scroll lift is 6px. It was 22px in an earlier prototype. A larger
     lift would cover text as a card enters the screen.
 
