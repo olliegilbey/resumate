@@ -11,9 +11,9 @@
  *
  * @example
  * // node scripts/check-lines-size.mjs
- * // layer lines, main: 1585 bytes gzipped (2883 minified), budget 3072
- * // layer lines, worker: 2552 bytes gzipped (4911 minified), budget 3072
- * // layer lines, total: 4137 bytes gzipped
+ * // layer lines, main: 1625 bytes gzipped (3002 minified), budget 3072
+ * // layer lines, worker: 2575 bytes gzipped (4983 minified), budget 3072
+ * // layer lines, total: 4200 bytes gzipped
  */
 
 import { spawnSync } from "node:child_process";
@@ -36,7 +36,7 @@ const ENTRIES = {
  * @param {string} entry - The entry module.
  * @returns {number} Its size, minified and gzipped.
  * @example
- * measure(dir, "main", "lib/layer-lines/runtime.ts"); // 1585
+ * measure(dir, "main", "lib/layer-lines/runtime.ts"); // 1625
  */
 function measure(dir, name, entry) {
   const out = join(dir, `${name}.js`);
