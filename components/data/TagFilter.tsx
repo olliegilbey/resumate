@@ -39,8 +39,8 @@ export function TagFilter({
       <div className="flex items-center justify-between min-h-[32px]">
         <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">Filter by Tags</h3>
         <Button
-          variant="outline"
-          size="sm"
+          variant="secondary"
+          size="md"
           onClick={() => selectedTags.forEach((tag) => onTagToggle(tag))}
           className={cn(
             "transition-opacity",
