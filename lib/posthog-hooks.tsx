@@ -11,7 +11,6 @@
  * @module lib/posthog-hooks
  */
 
-import { usePostHog } from "posthog-js/react";
 import { useCallback, useMemo } from "react";
 
 import { ANALYTICS_EVENTS, getClientEnvironmentContext } from "@/lib/analytics/events";
@@ -43,7 +42,6 @@ import type {
  * All events include environment context (env, source, is_server: false).
  */
 export function usePostHogResume() {
-  const posthogClient = usePostHog();
   const envContext = useMemo(() => getClientEnvironmentContext(), []);
 
   const track = useCallback(
@@ -51,9 +49,9 @@ export function usePostHogResume() {
       event: E,
       properties: EventProperties[E],
     ) => {
-      sendWhenPostHogReady(() => posthogClient?.capture(event, { ...envContext, ...properties }));
+      sendWhenPostHogReady((client) => client.capture(event, { ...envContext, ...properties }));
     },
-    [posthogClient, envContext],
+    [envContext],
   );
 
   return {
@@ -101,7 +99,6 @@ export function usePostHogResume() {
  * All events include environment context (env, source, is_server: false).
  */
 export function usePostHogContactCard() {
-  const posthogClient = usePostHog();
   const envContext = useMemo(() => getClientEnvironmentContext(), []);
 
   const track = useCallback(
@@ -109,9 +106,9 @@ export function usePostHogContactCard() {
       event: E,
       properties: EventProperties[E],
     ) => {
-      sendWhenPostHogReady(() => posthogClient?.capture(event, { ...envContext, ...properties }));
+      sendWhenPostHogReady((client) => client.capture(event, { ...envContext, ...properties }));
     },
-    [posthogClient, envContext],
+    [envContext],
   );
 
   return {

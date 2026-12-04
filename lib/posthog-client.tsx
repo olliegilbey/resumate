@@ -3,18 +3,16 @@
 /**
  * PostHog provider + generic `useTrackEvent` hook.
  *
- * Wires the PostHog browser SDK into the React tree via the proxy path and
- * exposes a single typed `useTrackEvent` helper for ad-hoc captures. PostHog
- * starts once the page is idle; captures made before then wait in the queue
- * in `lib/posthog-ready.ts`. Product funnel hooks (`usePostHogResume`,
+ * Starts the PostHog browser SDK (via the proxy path) and exposes a single
+ * typed `useTrackEvent` helper for ad-hoc captures. The SDK is imported and
+ * started once the page is idle, so it is not in the page's first download;
+ * captures made before then wait in the queue in `lib/posthog-ready.ts`. Product funnel hooks (`usePostHogResume`,
  * `usePostHogContactCard`) live in `lib/posthog-hooks.tsx`; event type
  * definitions live in `lib/posthog-events.ts`.
  *
  * @module lib/posthog-client
  */
 
-import posthog from "posthog-js";
-import { PostHogProvider as PHProvider, usePostHog } from "posthog-js/react";
 import { useEffect, useCallback, useMemo } from "react";
 
 import { getClientEnvironmentContext } from "@/lib/analytics/events";
@@ -58,7 +56,7 @@ export { usePostHogResume, usePostHogContactCard } from "@/lib/posthog-hooks";
  * Events go direct to PostHog via Next.js proxy (/api/_lib).
  * Automatically injects environment context (env, source, is_server).
  * Events tracked before PostHog has started are sent once it has.
- * Gracefully handles missing PostHog (dev without key).
+ * Without a key (local dev, tests, the e2e build) events are dropped.
  *
  * @returns A typed `track(event, properties)` function.
  *
@@ -67,14 +65,13 @@ export { usePostHogResume, usePostHogContactCard } from "@/lib/posthog-hooks";
  * track("search_performed", { query: "rust", result_count: 3 });
  */
 export function useTrackEvent() {
-  const posthogClient = usePostHog();
   const envContext = useMemo(() => getClientEnvironmentContext(), []);
 
   return useCallback(
     <E extends ClientAnalyticsEvent>(event: E, properties: EventProperties[E]) => {
-      sendWhenPostHogReady(() => posthogClient?.capture(event, { ...envContext, ...properties }));
+      sendWhenPostHogReady((client) => client.capture(event, { ...envContext, ...properties }));
     },
-    [posthogClient, envContext],
+    [envContext],
   );
 }
 
@@ -97,12 +94,38 @@ function whenIdle(start: () => void): () => void {
 }
 
 /**
- * React context provider that initialises PostHog and wraps children.
+ * Imports the PostHog SDK, starts it, and hands it the queued sends. If the
+ * import or `init` fails, the queue is dropped.
  *
- * PostHog starts once the page is idle, so its script work stays off the
- * first paint; events tracked before then are queued and sent after it.
- * Skips initialisation (and the underlying provider) when the public key is
- * missing so local dev without PostHog keeps rendering fine.
+ * @param key - The public project key.
+ */
+async function startPostHog(key: string): Promise<void> {
+  try {
+    const { default: posthog } = await import("posthog-js");
+    posthog.init(key, {
+      api_host: "/api/_lib",
+      ui_host: "https://eu.posthog.com",
+      person_profiles: "identified_only",
+      defaults: "2025-05-24",
+      autocapture: false, // Explicit events only - no input/click noise
+      capture_pageview: true,
+      capture_pageleave: true,
+      debug: process.env.NODE_ENV === "development",
+    });
+    markPostHogReady(posthog);
+  } catch (error) {
+    console.error("[PostHog] Init failed:", error);
+    markPostHogReady(null);
+  }
+}
+
+/**
+ * Starts PostHog once the page is idle, and renders its children unchanged.
+ *
+ * The SDK is a dynamic import made at that point, so it stays out of the
+ * page's first download and off the first paint; events tracked before then
+ * are queued and sent after it. Does nothing when the public key is missing,
+ * so local dev without PostHog keeps rendering fine.
  *
  * @example
  * <PostHogProvider>
@@ -118,32 +141,8 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
       console.warn("[PostHog] Key missing, analytics disabled");
       return;
     }
-
-    return whenIdle(() => {
-      try {
-        posthog.init(posthogKey, {
-          api_host: "/api/_lib",
-          ui_host: "https://eu.posthog.com",
-          person_profiles: "identified_only",
-          defaults: "2025-05-24",
-          autocapture: false, // Explicit events only - no input/click noise
-          capture_pageview: true,
-          capture_pageleave: true,
-          debug: process.env.NODE_ENV === "development",
-        });
-      } catch (error) {
-        console.error("[PostHog] Init failed:", error);
-      }
-      // Send the queue even if init failed: the SDK then drops each capture,
-      // which is what it would have done without the queue.
-      markPostHogReady();
-    });
+    return whenIdle(() => void startPostHog(posthogKey));
   }, [posthogKey]);
 
-  // Skip provider wrapper if key is missing
-  if (!posthogKey) {
-    return <>{children}</>;
-  }
-
-  return <PHProvider client={posthog}>{children}</PHProvider>;
+  return <>{children}</>;
 }
