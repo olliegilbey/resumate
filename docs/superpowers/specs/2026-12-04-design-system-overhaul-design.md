@@ -289,13 +289,19 @@ then tune by eye.
   at the peak) and its weight.
 - **Shape.** One long wave plus two smaller ones. Heights scale down from
   left to right, to about a quarter at the right edge.
-- **The hand.** A line is not one stroke. It is a run of strokes, 150 to
-  480px long, as a hand would draw it. Each stroke starts thin, swells, and
-  ends in a long tail. Strokes overlap a little or leave a small gap, and
-  each sits a pixel or so off the last. Along its length a line also swells
+- **The hand.** Each line is a single line, drawn as a run of strokes 150 to
+  480px long. Each stroke starts thin, swells, and ends in a long tail.
+  Strokes meet end to end or leave a small gap. They never double up into a
+  sketch. Along its length a line also swells
   and thins, wanders from its course and wobbles slightly. Pressure is
   heavier on the left and on crests. These marks are fixed to the paper.
   They do not move.
+- **The grain.** The ink does not take evenly. Specks of bare paper are
+  knocked out of every stroke, so a line crumbles like soft pencil, or like
+  a wood block printed a little dry. The grain has fine specks, small missed
+  patches, and long dry streaks that run along the line. There are three
+  weights: light for the line that cuts a card, medium, and dry. About four
+  strokes in ten are dry. The grain is fixed to the paper and does not move.
 - **The crest cap.** The first line below a card has its height set so that
   its crest just reaches the card's lowest element. Every line below it is
   capped so that its crest, plus the scroll lift, covers no more than the
@@ -329,6 +335,15 @@ then tune by eye.
 
 - **A small client script draws the lines on canvas.** No library. Target:
   3KB gzipped or less. The line maths is a pure module with unit tests.
+- **In Next.js it is one client component, mounted once in the root
+  layout.** It renders nothing. It finds the canvases, measures the cards and
+  runs the loop outside React, so no frame causes a render. Pages and cards
+  stay server components: a card renders an empty `<canvas>` and data
+  attributes, nothing more. The component lays out again when the route
+  changes and when a card changes size.
+- **The grain is a small tiled image**, built once per mode (256 by 128
+  pixels, three weights). Each stroke is filled twice: once with ink, once
+  with the grain. No full-canvas pass.
 - **Canvases sit in the document flow**, behind their cards, so the lines
   scroll with the page with no lag. A canvas fixed to the screen and
   redrawn on scroll would trail the content by a frame.
@@ -347,8 +362,8 @@ then tune by eye.
 - The canvases are decorative: `aria-hidden="true"`, `pointer-events: none`.
 
 Measured on the prototype (headless Chromium on the dev machine, script time
-only, device pixel ratio 1): 0.5ms a frame at 372px wide and 1.7ms a frame at
-1422px wide. Layout takes 3 to 9ms, once. Production must be re-measured on
+only, device pixel ratio 1), with strokes and grain: 0.7ms a frame at 372px
+wide and 1.8ms a frame at 1422px wide. Layout takes 3 to 5ms, once. Production must be re-measured on
 the Lighthouse mobile profile; see Budgets.
 
 ---
