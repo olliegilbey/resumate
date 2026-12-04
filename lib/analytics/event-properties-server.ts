@@ -16,7 +16,7 @@ import type {
   SalaryPeriod,
 } from "./events";
 import type { DownloadErrorCode } from "./errors/types";
-import type { DownloadBase } from "./types-base";
+import type { AnalyticsBase, DownloadBase } from "./types-base";
 
 // ============================================================================
 // CONTACT CARD EVENTS (Server)
@@ -33,6 +33,21 @@ export interface ContactCardServedProperties extends DownloadBase {
   has_linkedin: boolean;
   has_github: boolean;
   has_location: boolean;
+}
+
+// ============================================================================
+// LOST AND FOUND EVENTS (Server)
+// ============================================================================
+
+/**
+ * Fired when `/api/found` hands a verified finder the contact deep links.
+ * In practice: someone is holding a tagged item and is about to get in touch.
+ */
+export interface FoundContactRevealedProperties extends AnalyticsBase {
+  is_server: true;
+  /** Item named by the tag's `?item=` parameter, or `null` for a generic tag. */
+  item: string | null;
+  client_ip: string;
 }
 
 // ============================================================================

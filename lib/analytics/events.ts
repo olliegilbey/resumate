@@ -22,6 +22,9 @@ export const ANALYTICS_EVENTS = {
   CONTACT_CARD_CANCELLED: "contact_card_cancelled",
   CONTACT_CARD_SERVED: "contact_card_served",
 
+  // Lost and found (server)
+  FOUND_CONTACT_REVEALED: "found_contact_revealed",
+
   // Resume - Client
   RESUME_INITIATED: "resume_initiated",
   RESUME_VERIFIED: "resume_verified",
