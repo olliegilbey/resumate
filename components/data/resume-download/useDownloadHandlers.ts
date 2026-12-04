@@ -15,8 +15,8 @@ import type { TurnstileInstance } from "@marsidev/react-turnstile";
 
 import type { AIProvider } from "@/lib/ai/providers/types";
 import type { usePostHogResume } from "@/lib/posthog-client";
-import type { AIProgressStage } from "@/components/ui/AIProgressIndicator";
-import { MIN_JOB_DESCRIPTION_LENGTH, type DownloadStatus } from "./types";
+import type { AIProgressStage } from "@/components/ui/Progress";
+import type { DownloadStatus } from "./types";
 
 type Analytics = ReturnType<typeof usePostHogResume>;
 type CancelStage = "turnstile" | "verified" | "compiling" | "ai_analyzing";
@@ -26,7 +26,6 @@ interface UseDownloadHandlersParams {
   status: DownloadStatus;
   aiStage: AIProgressStage;
   verifiedToken: string | null;
-  jobDescription: string;
   selectedRoleId: string;
   aiProvider: AIProvider;
   isJobDescriptionMode: boolean;
@@ -103,7 +102,6 @@ export function useDownloadHandlers(params: UseDownloadHandlersParams) {
     status,
     aiStage,
     verifiedToken,
-    jobDescription,
     selectedRoleId,
     aiProvider,
     isJobDescriptionMode,
@@ -140,7 +138,7 @@ export function useDownloadHandlers(params: UseDownloadHandlersParams) {
       setStatus("idle");
       setErrorMessage(null);
 
-      if (jobDescription.trim().length >= MIN_JOB_DESCRIPTION_LENGTH) {
+      if (isJobDescriptionMode) {
         setAiStage("verifying");
       }
 
@@ -156,7 +154,6 @@ export function useDownloadHandlers(params: UseDownloadHandlersParams) {
       status,
       analytics,
       selectedRoleId,
-      jobDescription,
       isJobDescriptionMode,
       aiProvider,
       flowStartRef,

@@ -221,7 +221,42 @@ describe("runDownloadPipeline", () => {
       );
     });
 
+    it("holds the analyzing stage while the AI request is in flight", async () => {
+      // A request that never answers: the visitor must see "analyzing", not a
+      // stage the pipeline has not reached. Setting two stages in one tick lets
+      // React batch them, so the first would never paint.
+      mockFetchAIBullets.mockReturnValueOnce(new Promise(() => {}));
+      const setAiStage = vi.fn();
+      const ctx = makeCtx({ isAIMode: true, jobDescription: "JD", setAiStage });
+
+      void runDownloadPipeline(ctx);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(setAiStage.mock.calls.map((c) => c[0])).toEqual(["analyzing"]);
+    });
+
+    it("moves to selecting when the AI response starts", async () => {
+      // The response has started (headers in) but its body has not been read.
+      mockFetchAIBullets.mockImplementationOnce(
+        (params: { onResponse?: () => void }) =>
+          new Promise(() => {
+            params.onResponse?.();
+          }),
+      );
+      const setAiStage = vi.fn();
+      const ctx = makeCtx({ isAIMode: true, jobDescription: "JD", setAiStage });
+
+      void runDownloadPipeline(ctx);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(setAiStage.mock.calls.map((c) => c[0])).toEqual(["analyzing", "selecting"]);
+    });
+
     it("drives the AI stage state machine: analyzing → selecting → validating → compiling → complete", async () => {
+      mockFetchAIBullets.mockImplementationOnce(async (params: { onResponse?: () => void }) => {
+        params.onResponse?.();
+        return selectResponse;
+      });
       const setAiStage = vi.fn();
       const ctx = makeCtx({
         isAIMode: true,

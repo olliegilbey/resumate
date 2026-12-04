@@ -88,7 +88,9 @@ async function readErrorBody(response: Response): Promise<SelectionErrorBody> {
  *
  * @param params - Request parameters (job description, provider, Turnstile
  *   token, optional contact info, session id) plus an `onRetryAttempt`
- *   callback invoked when the server reports server-side retries.
+ *   callback invoked when the server reports server-side retries, and an
+ *   optional `onResponse` callback invoked once the response has started
+ *   (status and headers in), before its body is read.
  * @returns The decoded `SelectApiResponse`.
  * @throws Error with the server's `userMessage`/`message` on non-2xx.
  */
@@ -100,6 +102,7 @@ export async function fetchAIBullets(params: {
   linkedin?: string;
   sessionId: string;
   onRetryAttempt: (count: number) => void;
+  onResponse?: () => void;
 }): Promise<SelectApiResponse> {
   const response = await fetch("/api/resume/ai-select", {
     method: "POST",
@@ -113,6 +116,7 @@ export async function fetchAIBullets(params: {
       sessionId: params.sessionId,
     }),
   });
+  params.onResponse?.();
   if (!response.ok) {
     const error = await readErrorBody(response);
     if (error.retriesAttempted && error.retriesAttempted > 0) {

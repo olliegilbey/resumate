@@ -17,10 +17,10 @@ import type { ResumeData, RoleProfile } from "@/types/resume";
 import type { AIProvider } from "@/lib/ai/providers/types";
 import type { usePostHogResume } from "@/lib/posthog-client";
 import type { DownloadErrorCode } from "@/lib/analytics/errors/types";
-import type { AIProgressStage } from "@/components/ui/AIProgressIndicator";
+import type { AIProgressStage } from "@/components/ui/Progress";
 import { postLogEvent } from "./pipeline";
 import { runDownloadPipeline, type ErrorStageRef } from "./runDownloadPipeline";
-import { MIN_JOB_DESCRIPTION_LENGTH, type DownloadErrorStage, type DownloadStatus } from "./types";
+import type { DownloadErrorStage, DownloadStatus } from "./types";
 
 type Analytics = ReturnType<typeof usePostHogResume>;
 
@@ -28,6 +28,8 @@ interface UseDownloadExecutionParams {
   verifiedToken: string | null;
   downloadInitiated: boolean;
   status: DownloadStatus;
+  /** The visitor chose "Job description" (`mode === "job"`): run the AI path. */
+  isJobDescriptionMode: boolean;
   jobDescription: string;
   aiProvider: AIProvider;
   selectedRoleId: string;
@@ -72,12 +74,18 @@ function mapErrorToTaxonomy(stage: DownloadErrorStage): {
  * Runs exactly once per verified token (guarded by `downloadInitiated`). On
  * error it records telemetry, resets the Turnstile widget, and surfaces the
  * failure via the provided setters so the UI can show a retry.
+ *
+ * @example
+ * ```tsx
+ * useDownloadExecution({ verifiedToken, downloadInitiated, status, isJobDescriptionMode: mode === "job", ...rest });
+ * ```
  */
 export function useDownloadExecution(params: UseDownloadExecutionParams) {
   const {
     verifiedToken,
     downloadInitiated,
     status,
+    isJobDescriptionMode,
     jobDescription,
     aiProvider,
     selectedRoleId,
@@ -105,7 +113,9 @@ export function useDownloadExecution(params: UseDownloadExecutionParams) {
 
     console.warn("Auto-triggering PDF download...");
 
-    const isAIMode = jobDescription.trim().length >= MIN_JOB_DESCRIPTION_LENGTH;
+    // The explicit mode decides the path; a job description left in the
+    // textarea while in role mode is ignored.
+    const isAIMode = isJobDescriptionMode;
     const currentProvider = aiProvider;
     const currentJobDescription = jobDescription.trim();
     errorStageRef.current.current = isAIMode ? "ai_selection" : "bullet_selection";
@@ -218,6 +228,7 @@ export function useDownloadExecution(params: UseDownloadExecutionParams) {
     email,
     linkedin,
     analytics,
+    isJobDescriptionMode,
     jobDescription,
     aiProvider,
     flowStartRef,

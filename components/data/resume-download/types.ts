@@ -13,6 +13,20 @@ import type { ResumeData } from "@/types/resume";
 /** Minimum job-description length that unlocks AI-mode selection. */
 export const MIN_JOB_DESCRIPTION_LENGTH = 50;
 
+/**
+ * Which path the visitor chose with the segmented control: `role` scores
+ * bullets against a role profile (heuristic), `job` against a pasted job
+ * description (AI). Explicit state, so a job description left in the
+ * textarea does not switch the path.
+ *
+ * @example
+ * ```ts
+ * const mode: DownloadMode = "role";
+ * const isJobDescriptionMode = mode === "job";
+ * ```
+ */
+export type DownloadMode = "role" | "job";
+
 /** High-level status of the resume download flow. */
 export type DownloadStatus = "idle" | "verifying" | "loading_wasm" | "generating" | "error";
 
