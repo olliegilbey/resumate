@@ -1,8 +1,8 @@
 ---
-Generated: 2026-06-25T15:35
+Generated: 2026-12-04T21:45
 Generator: scripts/update-metrics-from-logs.sh
 Source: Parsed from test execution logs
-Valid Until: 2026-06-26T15:35 (24h expiry)
+Valid Until: 2026-12-05T21:45 (24h expiry)
 ---
 
 # Project Metrics (Auto-Generated)
@@ -15,9 +15,9 @@ To update: Run `just test` again
 
 ## Test Counts
 
-**Rust:** 69 tests (0 ignored) in 0.29s ✅ Passing
-**TypeScript:** 434 tests in 4.36s ✅ Passing
-**TOTAL:** 503 tests ✅ All Passing
+**Rust:** 69 tests (0 ignored) in 0.22s ✅ Passing
+**TypeScript:** 737 tests in 11.10s ✅ Passing
+**TOTAL:** 806 tests ✅ All Passing
 
 ### Rust Tests (By Crate)
 
@@ -27,9 +27,9 @@ To update: Run `just test` again
 
 ### TypeScript Tests
 
-- Total tests: 434
-- Test files: 29
-- Execution: 4.36s
+- Total tests: 737
+- Test files: 60
+- Execution: 11.10s
 
 **Test files breakdown available in log:** `.logs/ts-tests.log`
 
@@ -40,7 +40,7 @@ To update: Run `just test` again
 **WASM Binary:**
 
 - Raw size: 15.18MB (limit: ≤17MB) ✅ Pass
-- Gzipped size: 6.33MB (limit: ≤6.5MB) ✅ Pass
+- Gzipped size: 6.34MB (limit: ≤6.5MB) ✅ Pass
 
 **Limits configured in:** justfile (wasm_max_raw_mb, wasm_max_gzip_mb)
 **Enforcement:** Pre-commit hook blocks commits if limits exceeded
@@ -51,7 +51,7 @@ To update: Run `just test` again
 
 ### Rust Coverage
 
-**Line Coverage:** 83.51%
+**Line Coverage:** 82.66%
 
 **Command to generate detailed report:**
 
@@ -86,15 +86,15 @@ just coverage-ts-open     # Open in browser
 
 - Command: `cargo test --all`
 - Log: `.logs/rust-tests.log`
-- Duration: 0.29s
+- Duration: 0.22s
 - Suites: Multiple (core, typst, wasm, shared-types, integration, doc-tests)
 
 **TypeScript Tests:**
 
 - Command: `bun run test --run`
 - Log: `.logs/ts-tests.log`
-- Duration: 4.36s
-- Files: 29 test files
+- Duration: 11.10s
+- Files: 60 test files
 
 ---
 
@@ -127,7 +127,7 @@ cat .logs/ts-tests.log       # View TypeScript test output
 
 ## Verification
 
-**Last Generated:** 2026-06-25T15:35
+**Last Generated:** 2026-12-04T21:45
 **Next Update:** Automatically on next `just test` run
 **Logs Valid For:** Current session (stored in .logs/)
 

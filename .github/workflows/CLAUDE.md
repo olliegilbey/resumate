@@ -38,12 +38,19 @@ Both have a 15 minute timeout. Playwright retries a failed test once in CI. The 
 
 ### Re-baselining Lighthouse
 
-The limits come from CI: the median of 6 samples (3 runs in each of 2 CI jobs). Re-derive them the same way when the site or the runner changes:
+The limits in `lighthouserc.cjs` are the design spec's budgets, written as literals (spec: `docs/superpowers/specs/2026-12-04-design-system-overhaul-design.md`, "Budgets"). They are hard gates. Two limits differ from the spec, and `docs/perf/baseline-2026-12.md` says why:
+
+- `/videos` LCP only warns, at 2750 ms. Its LCP is an image, and Lighthouse's simulated LCP for it swings between about 2110 and 2655 ms from run to run. Its Performance budget still fails the build.
+- Home total byte weight is its post-overhaul median plus 2 KB, not the 200 KB aim.
+
+Every other route's byte limit is its pre-overhaul baseline. The `BASELINE` comment table keeps the CI medians the site started from. Re-derive it the same way when the site or the runner changes:
 
 1. Open the run's Lighthouse job and download the `lighthouseci-reports` artifact.
 2. For each route, take the median of the three runs for each number.
-3. Update the baseline literals at the top of `lighthouserc.cjs` and the limits under them.
-4. Update the table in `docs/perf/baseline-2026-12.md` to match.
+3. Update the `BASELINE` comment table at the top of `lighthouserc.cjs`.
+4. Update the tables in `docs/perf/baseline-2026-12.md` to match.
+
+Never loosen a budget to pass. Fix the cause.
 
 A throwaway median script in `/tmp` is fine. Do not commit it.
 
