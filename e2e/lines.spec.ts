@@ -20,8 +20,8 @@ const SCREENS = [
 
 test.beforeEach(({}, testInfo) => {
   test.skip(
-    testInfo.project.name !== "desktop",
-    "desktop project only; viewports are set per test",
+    testInfo.project.name !== "desktop" && testInfo.project.name !== "perf",
+    "desktop and perf projects only; viewports are set per test",
   );
 });
 
@@ -117,47 +117,52 @@ for (const size of SCREENS) {
       }
     });
 
-    test("scrolling at 4x CPU slowdown keeps the frame budget", async ({ page }) => {
-      await open(page, size);
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-      await page.evaluate(() => {
-        const w = window as unknown as { __long: number[] };
-        w.__long = [];
-        new PerformanceObserver((list) => {
-          for (const e of list.getEntries()) w.__long.push(e.duration);
-        }).observe({ type: "longtask" });
-        return window.__lines!.stats();
-      });
-      // Scroll the whole page over three seconds, a step every animation frame.
-      await page.evaluate(
-        () =>
-          new Promise<void>((done) => {
-            const max = document.documentElement.scrollHeight - innerHeight;
-            const t0 = performance.now();
-            const step = (now: number) => {
-              const p = Math.min(1, (now - t0) / 3000);
-              window.scrollTo(0, p * max);
-              if (p < 1) requestAnimationFrame(step);
-              else done();
-            };
-            requestAnimationFrame(step);
-          }),
-      );
-      const { long, stats } = await page.evaluate(async () => ({
-        long: (window as unknown as { __long: number[] }).__long,
-        stats: await window.__lines!.stats(),
-      }));
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-      const area = await canvasArea(page);
-      process.stdout.write(
-        `lines-perf ${size.width}x${size.height} frames=${stats.frames} meanMs=${stats.meanMs.toFixed(2)} maxMs=${stats.maxMs.toFixed(2)} workerMeanMs=${stats.workerMeanMs.toFixed(2)} workerMaxMs=${stats.workerMaxMs.toFixed(2)} longtasks=${JSON.stringify(long.map(Math.round))} area=${area}\n`,
-      );
-      // The gate is the main thread's time a frame; the worker's is recorded, not gated.
-      expect(stats.frames).toBeGreaterThan(10);
-      expect(long.filter((d) => d > 50)).toEqual([]);
-      expect(stats.meanMs).toBeLessThanOrEqual(4);
-    });
+    // Tagged @perf: only the serial `perf` project runs it (playwright.config.ts), so no other test competes for the CPU.
+    test(
+      "scrolling at 4x CPU slowdown keeps the frame budget",
+      { tag: "@perf" },
+      async ({ page }) => {
+        await open(page, size);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+        await page.evaluate(() => {
+          const w = window as unknown as { __long: number[] };
+          w.__long = [];
+          new PerformanceObserver((list) => {
+            for (const e of list.getEntries()) w.__long.push(e.duration);
+          }).observe({ type: "longtask" });
+          return window.__lines!.stats();
+        });
+        // Scroll the whole page over three seconds, a step every animation frame.
+        await page.evaluate(
+          () =>
+            new Promise<void>((done) => {
+              const max = document.documentElement.scrollHeight - innerHeight;
+              const t0 = performance.now();
+              const step = (now: number) => {
+                const p = Math.min(1, (now - t0) / 3000);
+                window.scrollTo(0, p * max);
+                if (p < 1) requestAnimationFrame(step);
+                else done();
+              };
+              requestAnimationFrame(step);
+            }),
+        );
+        const { long, stats } = await page.evaluate(async () => ({
+          long: (window as unknown as { __long: number[] }).__long,
+          stats: await window.__lines!.stats(),
+        }));
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+        const area = await canvasArea(page);
+        process.stdout.write(
+          `lines-perf ${size.width}x${size.height} frames=${stats.frames} meanMs=${stats.meanMs.toFixed(2)} maxMs=${stats.maxMs.toFixed(2)} workerMeanMs=${stats.workerMeanMs.toFixed(2)} workerMaxMs=${stats.workerMaxMs.toFixed(2)} longtasks=${JSON.stringify(long.map(Math.round))} area=${area}\n`,
+        );
+        // The gate is the main thread's time a frame; the worker's is recorded, not gated.
+        expect(stats.frames).toBeGreaterThan(10);
+        expect(long.filter((d) => d > 50)).toEqual([]);
+        expect(stats.meanMs).toBeLessThanOrEqual(4);
+      },
+    );
 
     test("a canvas moves to a new window without a jump", async ({ page }) => {
       // Card 3 is about four screens tall, so its canvas moves its window as the page scrolls.
@@ -265,7 +270,11 @@ for (const size of SCREENS) {
           return `${px.width}x${px.height}:${h}`;
         });
       const first = await capture();
+      // Equal pixels alone would only show that the worker drew still; no frame may be
+      // drawn either. stats() resets its count, so the second call counts the wait.
+      await page.evaluate(() => window.__lines!.stats());
       await page.waitForTimeout(500);
+      expect((await page.evaluate(() => window.__lines!.stats())).frames).toBe(0);
       expect(first).not.toBe("");
       expect(await capture()).toBe(first);
     });
@@ -293,11 +302,21 @@ for (const size of SCREENS) {
       await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
       await expect(button).toHaveAttribute("data-presses", "1");
 
+      // Focus can lift the card only if its ply makes no stacking context: then
+      // the card's z-index (`.card:has(:focus-visible)`) stacks it above the later plies' canvases.
+      const ply = await button.evaluate((b) => {
+        const s = getComputedStyle(b.closest(".ply")!);
+        return { isolation: s.isolation, zIndex: s.zIndex, transform: s.transform };
+      });
+      expect(ply).toEqual({ isolation: "auto", zIndex: "auto", transform: "none" });
+
       // Back off by one and Tab in, so the focus is keyboard focus.
       await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Tab");
       await expect(button).toBeFocused();
       expect(await button.evaluate((b) => b.matches(":focus-visible"))).toBe(true);
+      // inkOver answers 0 for a card with z-index above 0, so this checks that the
+      // `.card:has(:focus-visible) { z-index: 1 }` rule applied, not a pixel read.
       expect(await button.evaluate((b) => window.__lines!.inkOver(b))).toBe(0);
       const outline = await button.evaluate((b) => {
         const s = getComputedStyle(b);
