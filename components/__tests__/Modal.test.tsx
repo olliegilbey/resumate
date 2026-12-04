@@ -110,6 +110,31 @@ describe("Modal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("shows itself again when the browser closes it and the parent keeps it open", async () => {
+    // A parent busy verifying refuses to close: `open` stays true.
+    const onClose = vi.fn();
+    render(
+      <Modal open onClose={onClose} title="Busy">
+        <p>Body</p>
+      </Modal>,
+    );
+    const dialog = screen.getByRole("dialog");
+    // A second Escape is not cancelable: the browser closes the dialog anyway.
+    act(() => (dialog as HTMLDialogElement).close());
+    await flushCloseEvents();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(dialog).toHaveAttribute("open");
+  });
+
+  it("stays closed when the browser closes it and the parent agrees", async () => {
+    render(<Opener />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const dialog = screen.getByRole("dialog");
+    act(() => (dialog as HTMLDialogElement).close());
+    await flushCloseEvents();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("returns focus to the opener when it unmounts while open", async () => {
     render(<Opener />);
     const opener = screen.getByRole("button", { name: "Open" });

@@ -7,12 +7,14 @@
  * keeps focus inside it, makes the page behind it inert, and returns focus to
  * the element that opened it when it closes. The parent owns the state:
  * Escape, a click on the backdrop and the close button all ask `onClose`, and
- * the dialog closes when `open` turns false. Styles live in
+ * the dialog closes when `open` turns false. If the browser closes it anyway
+ * (a second Escape cannot be cancelled) and the parent keeps `open` true, it
+ * shows itself again. Styles live in
  * `app/styles/frame.css` (`.modal`).
  *
  * @module components/ui/Modal
  */
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, type ReactNode } from "react";
 
 /**
  * Props for {@link Modal}.
@@ -46,13 +48,16 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
   const titleId = useId();
   // A press that starts inside and ends on the backdrop (selecting text) is not a backdrop click.
   const pressedBackdrop = useRef(false);
+  // Re-renders after the browser closes the dialog, so the sync below runs even if the parent changes nothing.
+  const [, recheck] = useReducer((n: number) => n + 1, 0);
 
+  // Every render, not only when `open` changes: the browser can close the dialog on its own.
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  });
 
   // Unmounting while open: close first, so focus still returns to the opener. A layout
   // effect, because its cleanup runs before React removes the node; a passive cleanup
@@ -77,8 +82,12 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
       onClose={(event) => {
         // The browser closed it anyway (a second Escape is not cancelable); tell the parent.
         // `close` fires late, so skip it if the dialog has been shown again since
-        // (React's strict mode closes and reopens it on mount).
-        if (open && !event.currentTarget.open) onClose();
+        // (React's strict mode closes and reopens it on mount). If the parent keeps
+        // `open` true (busy, say), the re-render shows the dialog again.
+        if (open && !event.currentTarget.open) {
+          onClose();
+          recheck();
+        }
       }}
       onPointerDown={(event) => {
         // eslint-disable-next-line functional/immutable-data -- a ref is React's mutable box for values that must not re-render
