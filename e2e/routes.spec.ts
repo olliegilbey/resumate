@@ -18,11 +18,7 @@ for (const route of ROUTES) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     });
 
-    // FIXME: today's site logs "Failed to load resource: 404" on every route. The cause is
-    // /_vercel/speed-insights/script.js, which only exists when served by Vercel, so any
-    // other host (this production build included) 404s on it. Site code, not a third party.
-    // Listed in the baseline doc (Task 6); the redesign should make the script conditional.
-    test.fixme("logs no console errors", async ({ page }) => {
+    test("logs no console errors", async ({ page }) => {
       const errors = await collectConsoleErrors(page);
       await page.goto(route);
       await page.waitForLoadState("networkidle");
