@@ -182,101 +182,101 @@ describe("Rate Limiting", () => {
   });
 
   describe("getClientIP", () => {
-    it("extracts IP from cf-connecting-ip (Cloudflare)", () => {
+    it("extracts IP from x-vercel-forwarded-for", () => {
+      const request = new Request("https://example.com", {
+        headers: {
+          "x-vercel-forwarded-for": "1.2.3.4",
+        },
+      });
+
+      expect(getClientIP(request)).toBe("1.2.3.4");
+    });
+
+    it("extracts IP from x-real-ip", () => {
+      const request = new Request("https://example.com", {
+        headers: {
+          "x-real-ip": "5.6.7.8",
+        },
+      });
+
+      expect(getClientIP(request)).toBe("5.6.7.8");
+    });
+
+    it("takes first IP from an x-vercel-forwarded-for list", () => {
+      const request = new Request("https://example.com", {
+        headers: {
+          "x-vercel-forwarded-for": "1.2.3.4, 5.6.7.8, 9.10.11.12",
+        },
+      });
+
+      expect(getClientIP(request)).toBe("1.2.3.4");
+    });
+
+    it("trims whitespace", () => {
+      const request = new Request("https://example.com", {
+        headers: {
+          "x-vercel-forwarded-for": "  1.2.3.4  ",
+        },
+      });
+
+      expect(getClientIP(request)).toBe("1.2.3.4");
+    });
+
+    it("prefers x-vercel-forwarded-for over x-real-ip", () => {
+      const request = new Request("https://example.com", {
+        headers: {
+          "x-vercel-forwarded-for": "1.2.3.4",
+          "x-real-ip": "5.6.7.8",
+        },
+      });
+
+      expect(getClientIP(request)).toBe("1.2.3.4");
+    });
+
+    it("ignores cf-connecting-ip (spoofable without the Cloudflare proxy)", () => {
       const request = new Request("https://example.com", {
         headers: {
           "cf-connecting-ip": "1.2.3.4",
         },
       });
 
-      const ip = getClientIP(request);
-      expect(ip).toBe("1.2.3.4");
+      expect(getClientIP(request)).toBe("unknown");
     });
 
-    it("extracts IP from x-real-ip (Vercel)", () => {
-      const request = new Request("https://example.com", {
-        headers: {
-          "x-real-ip": "5.6.7.8",
-        },
-      });
-
-      const ip = getClientIP(request);
-      expect(ip).toBe("5.6.7.8");
-    });
-
-    it("extracts IP from x-forwarded-for", () => {
+    it("ignores x-forwarded-for (client-controlled)", () => {
       const request = new Request("https://example.com", {
         headers: {
           "x-forwarded-for": "9.10.11.12",
         },
       });
 
-      const ip = getClientIP(request);
-      expect(ip).toBe("9.10.11.12");
+      expect(getClientIP(request)).toBe("unknown");
     });
 
-    it("takes first IP from x-forwarded-for chain", () => {
+    it("ignores spoofable headers when a trusted one is present", () => {
       const request = new Request("https://example.com", {
         headers: {
-          "x-forwarded-for": "1.2.3.4, 5.6.7.8, 9.10.11.12",
-        },
-      });
-
-      const ip = getClientIP(request);
-      expect(ip).toBe("1.2.3.4");
-    });
-
-    it("trims whitespace from x-forwarded-for", () => {
-      const request = new Request("https://example.com", {
-        headers: {
-          "x-forwarded-for": "  1.2.3.4  ",
-        },
-      });
-
-      const ip = getClientIP(request);
-      expect(ip).toBe("1.2.3.4");
-    });
-
-    it("prioritizes cf-connecting-ip over x-real-ip", () => {
-      const request = new Request("https://example.com", {
-        headers: {
-          "cf-connecting-ip": "1.2.3.4",
+          "cf-connecting-ip": "6.6.6.6",
+          "x-forwarded-for": "7.7.7.7",
           "x-real-ip": "5.6.7.8",
         },
       });
 
-      const ip = getClientIP(request);
-      expect(ip).toBe("1.2.3.4");
-    });
-
-    it("prioritizes x-real-ip over x-forwarded-for", () => {
-      const request = new Request("https://example.com", {
-        headers: {
-          "x-real-ip": "5.6.7.8",
-          "x-forwarded-for": "9.10.11.12",
-        },
-      });
-
-      const ip = getClientIP(request);
-      expect(ip).toBe("5.6.7.8");
+      expect(getClientIP(request)).toBe("5.6.7.8");
     });
 
     it('returns "unknown" when no IP headers present', () => {
-      const request = new Request("https://example.com");
-
-      const ip = getClientIP(request);
-      expect(ip).toBe("unknown");
+      expect(getClientIP(new Request("https://example.com"))).toBe("unknown");
     });
 
     it("handles IPv6 addresses", () => {
       const request = new Request("https://example.com", {
         headers: {
-          "cf-connecting-ip": "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+          "x-vercel-forwarded-for": "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
         },
       });
 
-      const ip = getClientIP(request);
-      expect(ip).toBe("2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+      expect(getClientIP(request)).toBe("2001:0db8:85a3:0000:0000:8a2e:0370:7334");
     });
 
     it("handles localhost addresses", () => {
@@ -286,8 +286,7 @@ describe("Rate Limiting", () => {
         },
       });
 
-      const ip = getClientIP(request);
-      expect(ip).toBe("127.0.0.1");
+      expect(getClientIP(request)).toBe("127.0.0.1");
     });
   });
 

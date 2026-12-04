@@ -116,7 +116,7 @@ function createRequest(body: Record<string, unknown>, ip: string = "1.2.3.4"): N
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-forwarded-for": ip,
+      "x-vercel-forwarded-for": ip,
     },
     body: JSON.stringify(body),
   });
