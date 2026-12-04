@@ -254,7 +254,7 @@ staying flat.
   moved or made heavier for a card. An earlier prototype held one line
   straight along each card's foot, and Ollie rejected it.
 - **A card only chooses its depth in the stack.** Take the lines in order
-  down the page. A line passes in front of a card if a crest of 0.45 times
+  down the page. A line passes in front of a card if a crest of 0.3 times
   its full height, at the card's left edge, would cover no more than the
   card's limit. Every other line passes behind the card. The limit is 10px of
   a button or field and 5px of a line of text.
@@ -262,23 +262,31 @@ staying flat.
   card's lowest element, and the card's bottom edge dips in and out. A tall
   crest covers more for a few seconds. Measured on the prototype at three
   widths, over 50 minutes of motion: half the time the water is between 21px
-  under and 2px over the lowest element; nine tenths of the time no more
-  than 11px is covered; the most ever covered is 22px. Cards differ, because
+  under and 7px over the lowest element; nine tenths of the time no more
+  than 17px is covered; the most ever covered is 31px. Cards differ, because
   the lines fall where they fall.
-- **0.45 is the depth dial.** At 1 no crest ever passes the limit, and the
+- **0.3 is the depth dial.** At 1 no crest ever passes the limit, and the
   cards float almost clear of the water. At 0 the water is free and covers
-  up to 47px. Ollie tunes this by eye.
+  up to 47px. Ollie set it by eye: 0.45 was a little too shy.
 - **With reduced motion the dial is 1.** Nothing moves, so nothing would
   uncover the card. No content is covered beyond the limit in the still
   frame. This is a hard rule and it is tested.
-- **The title stands in the water, and stays readable.** The first line
-  rests about 22px under the title. On the left, where the water is highest,
-  a crest covers the foot of the title's first letters, up to 14px above the
-  baseline. The water falls away to the right, so a descender further along
-  the title is crossed near its tip when a crest passes, and no higher. Ollie
-  accepts that. The name must still never read as a different word: an
-  earlier prototype covered the whole "y" of "Gilbey" and it read as
-  "Gilbev".
+- **Clicks pass through the water.** The canvases take no pointer events. A
+  button, link or field under a crest is clicked, hovered and touched as if
+  the water were not there, over its whole box.
+- **Keyboard focus lifts a card out of the water.** While something on a
+  card has visible focus, the card is in front of every line
+  (`.card:has(:focus-visible) { z-index: 1 }`). So the focus ring is never
+  hidden.
+- **The title stands in the water.** The first line rests about 22px under
+  the title. The same dial applies to the title, set to 0.5: its first lines
+  are held back only half as much as a full guarantee would need. Half the
+  time the water covers the descender and the feet of the nearest letters,
+  about 20px. One tenth of the time it covers more than 55px somewhere along
+  the name, which is half the height of the letters. The most is about 85px,
+  at the left end. Ollie asked for this: "let the waves do their thing". The
+  name is also in the nav, always clear. With reduced motion the dial is 1
+  and the cover is at most 34px.
 - **Cards do not nest.** Fields, buttons and rows sit straight on the card.
 - Cards are 48 to 64px apart, so lines show between them.
 
@@ -343,8 +351,8 @@ then tune by eye.
   earlier prototype did that, and it read as a filter.
 - **The sea rises from the foot of the name.** This is the one place the
   field is shaped by content, and it is where the field starts. The first
-  lines are held so that their crests, plus the scroll lift, cover no more
-  than the title's limit. The hold lets go within about 50px.
+  lines are held back a little, by the title's dial above. The hold lets go
+  within about 25px.
 
 ### Motion
 
@@ -576,6 +584,9 @@ home is under 200KB transferred, and every page must beat its baseline.
 - Layer lines, on every route at 390, 768, 1280 and 1920px: the canvases
   have ink after load; the sky above the title's foot has none; scrolling the whole page for
   three seconds produces no task over 50ms.
+- Layer lines and input: with the lines frozen at a moment when a crest
+  covers part of a button, a click on the covered part still activates it.
+  Tabbing to that button shows its whole focus ring.
 - Reduced motion: two captures of the lines, half a second apart, are
   identical.
 - JavaScript off: every route still shows all its content.
@@ -658,8 +669,8 @@ together, so production never shows a half-converted site.
     only for focus and selection.
 24. The current-page mark does not move. It is drawn in once when the page
     changes.
-25. Cards sit at depth 0.45 in the water, and at depth 1 with reduced
-    motion. Text has a lower limit than buttons. See Layer lines.
+25. Cards sit at depth 0.3 in the water, the title at 0.5, and both at 1
+    with reduced motion. Text has a lower limit than buttons. See Layer lines.
 26. The scroll lift is 6px. It was 22px in an earlier prototype. A larger
     lift would cover text as a card enters the screen.
 
