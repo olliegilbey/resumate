@@ -56,7 +56,7 @@ export function NaluCTA() {
         href={NALU_URL}
         target="_blank"
         rel="noopener noreferrer"
-        variant="aqua"
+        variant="secondary"
         size="lg"
         className="w-full h-12 text-sm"
         aria-label="Try Nalu — Duolingo for Anything (opens in a new tab)"
