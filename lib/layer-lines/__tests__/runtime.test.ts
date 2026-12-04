@@ -1,21 +1,9 @@
 /* eslint-disable functional/no-let, functional/immutable-data -- test doubles record and mutate by design */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Box } from "../field";
+import type { CanvasMsg, DoneMsg, DrawMsg, FromWorker, LayoutMsg, SpansMsg } from "../protocol";
 
-// Spy on the field's ply assignment, keeping the real maths.
-const assignSpy = vi.hoisted(() => vi.fn());
-vi.mock("../field", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../field")>();
-  return {
-    ...real,
-    assignPlies: (...args: Parameters<typeof real.assignPlies>) => {
-      assignSpy(...args);
-      return real.assignPlies(...args);
-    },
-  };
-});
-
-import { startLines } from "../runtime";
+// The runtime keeps one worker per tab in module scope: each test loads a fresh module.
+let startLines: typeof import("../runtime").startLines;
 
 /** ResizeObserver stand-in: records every instance so a test can fire its callback. */
 class FakeResizeObserver {
@@ -35,15 +23,38 @@ class FakeResizeObserver {
   }
 }
 
-/** A 2D context that accepts every call and draws nothing. */
-const fakeContext = () =>
-  new Proxy({} as Record<string | symbol, unknown>, {
-    get: (target, key) => (key in target ? target[key] : () => undefined),
-    set: (target, key, value) => {
-      target[key] = value;
-      return true;
-    },
-  }) as unknown as CanvasRenderingContext2D;
+/** Worker stand-in: records what the runtime posts; `reply` answers as the worker would. */
+class FakeWorker {
+  static all: FakeWorker[] = [];
+  sent: unknown[] = [];
+  onmessage: ((e: MessageEvent<FromWorker>) => void) | null = null;
+  onerror: (() => void) | null = null;
+  terminate = vi.fn();
+  constructor(public url: URL) {
+    FakeWorker.all.push(this);
+  }
+  postMessage(m: unknown) {
+    this.sent.push(m);
+  }
+  reply(data: FromWorker) {
+    this.onmessage?.({ data } as MessageEvent<FromWorker>);
+  }
+  get layouts() {
+    return this.sent.filter((m): m is LayoutMsg => "plies" in (m as object));
+  }
+  get draws() {
+    return this.sent.filter((m): m is DrawMsg => "f" in (m as object));
+  }
+  get handed() {
+    return this.sent.filter((m): m is CanvasMsg => "o" in (m as object));
+  }
+  /** Answer the latest draw request as done. */
+  done(ms = 1) {
+    const d = this.draws.at(-1)!;
+    this.reply({ g: d.g, f: d.f, ms } satisfies DoneMsg);
+    return d;
+  }
+}
 
 /** Give an element fixed layout numbers, since jsdom does no layout. */
 const layout = (el: HTMLElement, n: { top?: number; left?: number; height?: number }) => {
@@ -87,58 +98,171 @@ function page(cards: number, opts: { sticky?: number } = {}): HTMLElement {
   return root;
 }
 
+let frames: FrameRequestCallback[] = [];
+/** Run the pending animation frame at `ms`. */
+const tick = (ms: number) => frames.splice(0).forEach((cb) => cb(ms));
+const worker = () => FakeWorker.all[0] as FakeWorker;
+/** Answer the latest layout with one span per ply, each covering the whole first screens. */
+const spans = (w: FakeWorker) => {
+  const l = w.layouts.at(-1)!;
+  w.reply({ g: l.g, s: l.plies.map((p) => [p.top - 50, p.bottom + 50]) } satisfies SpansMsg);
+};
+
 describe("startLines", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     FakeResizeObserver.all = [];
-    assignSpy.mockClear();
+    FakeWorker.all = [];
+    frames = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.stubGlobal("Worker", FakeWorker);
+    vi.stubGlobal("OffscreenCanvas", class {});
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     vi.stubGlobal(
       "requestAnimationFrame",
-      vi.fn(() => 7),
+      vi.fn((cb: FrameRequestCallback) => frames.push(cb)),
     );
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => fakeContext() as never,
-    );
+    vi.stubGlobal("innerHeight", 800);
+    // jsdom has no transferControlToOffscreen: hand back a token per canvas.
+    HTMLCanvasElement.prototype.transferControlToOffscreen = vi.fn(function () {
+      return { offscreen: true } as unknown as OffscreenCanvas;
+    });
+    vi.resetModules();
+    ({ startLines } = await import("../runtime"));
   });
 
   afterEach(() => {
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    delete (HTMLCanvasElement.prototype as Partial<HTMLCanvasElement>).transferControlToOffscreen;
   });
 
-  it("returns a callable stop and throws nothing when canvases have no 2D context", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => null);
+  it("draws nothing, silently, without OffscreenCanvas", () => {
+    vi.stubGlobal("OffscreenCanvas", undefined);
     const root = page(3);
-    let stop: () => void = () => {};
-    expect(() => {
-      stop = startLines(root);
-    }).not.toThrow();
-    expect(typeof stop).toBe("function");
+    const stop = startLines(root);
+    expect(FakeWorker.all).toHaveLength(0);
     expect(() => stop()).not.toThrow();
     expect(root.classList.contains("lines-on")).toBe(false);
   });
 
-  it("adds lines-on once the page is measured", () => {
+  it("draws nothing, silently, without transferControlToOffscreen", () => {
+    delete (HTMLCanvasElement.prototype as Partial<HTMLCanvasElement>).transferControlToOffscreen;
     const root = page(3);
     startLines(root);
+    expect(FakeWorker.all).toHaveLength(0);
+    expect(root.classList.contains("lines-on")).toBe(false);
+  });
+
+  it("loads the worker from its own module", () => {
+    startLines(page(1));
+    expect(String(worker().url)).toMatch(/lines\.worker\.ts/);
+  });
+
+  it("hands each canvas to the worker once, before the layout", () => {
+    const root = page(3);
+    startLines(root);
+    expect(worker().handed).toHaveLength(1);
+    expect(worker().handed[0]!.c).toEqual([0, 1, 2, 3, 4]);
+    expect(worker().sent.indexOf(worker().handed[0])).toBeLessThan(
+      worker().sent.indexOf(worker().layouts[0]),
+    );
+    (FakeResizeObserver.all[0] as FakeResizeObserver).fire();
+    expect(worker().handed).toHaveLength(1);
+    expect(HTMLCanvasElement.prototype.transferControlToOffscreen).toHaveBeenCalledTimes(5);
+  });
+
+  it("keeps one worker, and the canvases it holds, for the next run", () => {
+    const root = page(3);
+    startLines(root)();
+    startLines(root);
+    expect(FakeWorker.all).toHaveLength(1);
+    expect(worker().handed).toHaveLength(1);
+    expect(worker().layouts.map((l) => l.g)).toEqual([1, 2]);
+  });
+
+  it("sends the worker every ply's box, leaving a sticky ply out", () => {
+    const root = page(4, { sticky: 1 });
+    startLines(root);
+    const { plies, W, g, keep } = worker().layouts[0]!;
+    expect(W).toBe(1280);
+    expect(g).toBe(1);
+    // the sky, 4 cards less the sticky one, and the tail
+    expect(plies).toHaveLength(5);
+    // card i has its ink bottom at 300 + i * 360 + 300; card 1 (ink bottom 960) is missing
+    expect(plies.slice(1).map((p) => p.inkBottom)).toEqual([600, 1320, 1680, 1804]);
+    expect(plies[0]).toMatchObject({ top: 0, bottom: 200, over: 34, rest: 22, id: 0 });
+    // the sticky ply's canvas is kept, but no ply draws it
+    expect(keep).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(plies.map((p) => p.id)).toEqual([0, 1, 3, 4, 5]);
+  });
+
+  it("measures each card's box: offsets, ink and over", () => {
+    const root = page(2);
+    const card = root.querySelectorAll<HTMLElement>(".card")[1] as HTMLElement;
+    card.dataset.ink = "3";
+    card.dataset.over = "4";
+    card.style.paddingBottom = "18px";
+    card.style.borderBottomWidth = "1px";
+    card.style.borderBottomStyle = "solid";
+    startLines(root);
+    expect(worker().layouts[0]!.plies[1]).toMatchObject({
+      left: 100,
+      inkBottom: 300 + 300 - 18 - 1 - 3,
+      over: 4,
+    });
+  });
+
+  it("asks for no frame until the worker has sent the spans", () => {
+    startLines(page(3));
+    tick(100);
+    expect(worker().draws).toHaveLength(0);
+    spans(worker());
+    tick(200);
+    expect(worker().draws).toHaveLength(1);
+  });
+
+  it("moves a canvas only once the worker has drawn its new window, then fades the lines in", () => {
+    const root = page(3);
+    startLines(root);
+    spans(worker());
+    tick(100);
+    const [k, y, h] = worker().draws[0]!.f[0]!;
+    const cv = root.querySelectorAll("canvas")[k] as HTMLCanvasElement;
+    // Asked, not yet drawn: the canvas has not moved.
+    expect(cv.style.top).toBe("");
+    expect(root.classList.contains("lines-on")).toBe(false);
+    worker().done();
+    expect(cv.style.top).toBe(`${y - [0, 300, 660, 1020, 1380][k]!}px`);
+    expect(cv.style.height).toBe(`${h}px`);
     expect(root.classList.contains("lines-on")).toBe(true);
   });
 
-  it("stop disconnects the observers and cancels the pending frame", () => {
-    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+  it("keeps one frame in flight", () => {
+    startLines(page(3));
+    spans(worker());
+    tick(100);
+    tick(200);
+    tick(300);
+    expect(worker().draws).toHaveLength(1);
+    worker().done();
+    tick(400);
+    expect(worker().draws).toHaveLength(2);
+  });
+
+  it("does not move canvases for a frame drawn for an older layout", () => {
     const root = page(3);
-    const stop = startLines(root);
-    expect(requestAnimationFrame).toHaveBeenCalled();
-    stop();
-    expect(cancelAnimationFrame).toHaveBeenCalledWith(7);
-    expect(FakeResizeObserver.all[0]?.disconnect).toHaveBeenCalled();
-    expect(disconnect).toHaveBeenCalled();
+    startLines(root);
+    spans(worker());
+    tick(100);
+    (FakeResizeObserver.all[0] as FakeResizeObserver).fire();
+    worker().done();
+    expect([...root.querySelectorAll("canvas")].map((c) => c.style.top)).toEqual(Array(5).fill(""));
+    expect(root.classList.contains("lines-on")).toBe(false);
   });
 
   it("observes the root and every card", () => {
@@ -149,60 +273,49 @@ describe("startLines", () => {
     expect(ro.observed.slice(1)).toEqual([...root.querySelectorAll(".card")]);
   });
 
-  it("measures again when the ResizeObserver reports", () => {
-    const root = page(3);
-    const width = vi.fn(() => 1280);
-    Object.defineProperty(root, "clientWidth", { configurable: true, get: width });
-    startLines(root);
-    expect(width).toHaveBeenCalledTimes(1);
-    (FakeResizeObserver.all[0] as FakeResizeObserver).fire();
-    expect(width).toHaveBeenCalledTimes(2);
-    expect(assignSpy).toHaveBeenCalledTimes(2);
+  it("stop disconnects the observers, cancels the frame and stops listening", () => {
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+    const stop = startLines(page(3));
+    spans(worker());
+    stop();
+    expect(cancelAnimationFrame).toHaveBeenCalled();
+    expect(FakeResizeObserver.all[0]?.disconnect).toHaveBeenCalled();
+    expect(disconnect).toHaveBeenCalled();
+    expect(worker().onmessage).toBeNull();
   });
 
   it("measures nothing after stop", () => {
-    const root = page(3);
-    const stop = startLines(root);
+    const stop = startLines(page(3));
     stop();
     (FakeResizeObserver.all[0] as FakeResizeObserver).fire();
-    expect(assignSpy).toHaveBeenCalledTimes(1);
+    expect(worker().layouts).toHaveLength(1);
   });
 
-  it("leaves a sticky ply out of the cards passed to assignPlies", () => {
-    const root = page(4, { sticky: 1 });
+  it("takes the lines away, for good, when the worker cannot draw", () => {
+    const root = page(3);
     startLines(root);
-    const cards = assignSpy.mock.calls[0]?.[1] as Box[];
-    // 4 cards + the tail, less the sticky one
-    expect(cards).toHaveLength(4);
-    // card i has its ink bottom at 300 + i * 360 + 300; card 1 (ink bottom 960) is missing
-    expect(cards.map((c) => c.inkBottom)).toEqual([600, 1320, 1680, 1804]);
+    root.classList.add("lines-on");
+    worker().reply({ fail: 1 });
+    expect(root.classList.contains("lines-on")).toBe(false);
+    expect(FakeResizeObserver.all[0]?.disconnect).toHaveBeenCalled();
+    startLines(root);
+    expect(worker().layouts).toHaveLength(1);
   });
 
-  it("passes each card's box: offsets, ink and over", () => {
-    const root = page(2);
-    const card = root.querySelectorAll<HTMLElement>(".card")[1] as HTMLElement;
-    card.dataset.ink = "3";
-    card.dataset.over = "4";
-    card.style.paddingBottom = "18px";
-    card.style.borderBottomWidth = "1px";
-    card.style.borderBottomStyle = "solid";
+  it("takes the lines away when the worker throws", () => {
+    const root = page(3);
     startLines(root);
-    const [first] = assignSpy.mock.calls[0]?.[1] as Box[];
-    expect(first).toMatchObject({ left: 100, inkBottom: 300 + 300 - 18 - 1 - 3, over: 4 });
+    root.classList.add("lines-on");
+    worker().onerror?.();
+    expect(root.classList.contains("lines-on")).toBe(false);
+    expect(FakeResizeObserver.all[0]?.disconnect).toHaveBeenCalled();
   });
 
   it("stops and takes the lines away when a frame throws", () => {
-    let tick: FrameRequestCallback = () => {};
-    vi.stubGlobal(
-      "requestAnimationFrame",
-      vi.fn((cb: FrameRequestCallback) => {
-        tick = cb;
-        return 7;
-      }),
-    );
     const root = page(3);
     startLines(root);
-    expect(root.classList.contains("lines-on")).toBe(true);
+    spans(worker());
+    root.classList.add("lines-on");
     root.getBoundingClientRect = () => {
       throw new Error("boom");
     };

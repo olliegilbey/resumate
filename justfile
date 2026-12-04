@@ -58,7 +58,7 @@ visual *ARGS:
 e2e *ARGS:
     bunx playwright test {{ARGS}}
 
-# Check the layer-line runtime is at most 3072 bytes, minified and gzipped
+# Check the layer-line runtime and its worker are each at most 3072 bytes, minified and gzipped
 lines-size:
     node scripts/check-lines-size.mjs
 

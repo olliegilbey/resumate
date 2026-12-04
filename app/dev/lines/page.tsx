@@ -1,8 +1,9 @@
 /**
  * Dev-only proof of the layer lines: a page of 40 cards, about 20 screens
  * long, for the e2e line tests and for judging the lines by eye. `?short=1`
- * renders one card, so the page is shorter than the screen. Not linked from
- * anywhere.
+ * renders one card, so the page is shorter than the screen. `?tall=1` makes
+ * card 3 about four screens tall, so its canvas must move its window as the
+ * page scrolls. Not linked from anywhere.
  *
  * Served by `next dev` and by builds with `NEXT_PUBLIC_E2E` set; any other
  * production build answers 404.
@@ -17,6 +18,8 @@ import { PressButton } from "./PressButton";
 const WIDTHS = [520, 430, 600, 380, 680, 470, 560];
 /** Extra height under the text, so cards differ in height. */
 const EXTRA = [0, 120, 40, 200, 80, 0, 160, 60];
+/** Card 3's extra height with `?tall=1`. */
+const TALL = 3200;
 
 /** Card `i`'s width, placement and extra height. Fixed, so every load is the same page. */
 const cardAt = (i: number) => ({
@@ -35,15 +38,17 @@ const cardAt = (i: number) => ({
 export default async function LinesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ short?: string }>;
+  searchParams: Promise<{ short?: string; tall?: string }>;
 }) {
   if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_E2E) notFound();
-  const count = (await searchParams).short ? 1 : 40;
+  const params = await searchParams;
+  const count = params.short ? 1 : 40;
 
   return (
     <Page label="dev · lines" title="Lines" lede="Forty cards in the water, for the line tests.">
       {Array.from({ length: count }, (_, i) => {
-        const { width, at, extra } = cardAt(i);
+        const { width, at } = cardAt(i);
+        const extra = params.tall && i == 2 ? TALL : cardAt(i).extra;
         return (
           <Card key={i} width={width} at={at}>
             <p className="t-label text-ink-3">card {i + 1}</p>
