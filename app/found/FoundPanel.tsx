@@ -133,7 +133,11 @@ export function FoundPanel({ item, siteKey, emailDomain }: FoundPanelProps) {
           No WhatsApp?{" "}
           <a
             href={links.sms}
-            className="underline decoration-wave decoration-[1.5px] underline-offset-4 hover:decoration-ink"
+            className={cn(
+              "inline-block whitespace-nowrap font-medium text-ink",
+              "hand-mark",
+              `hand-${strokeFor("Send a text instead")}`,
+            )}
           >
             Send a text instead
           </a>

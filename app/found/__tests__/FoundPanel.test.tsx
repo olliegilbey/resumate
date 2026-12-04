@@ -132,7 +132,7 @@ describe("FoundPanel", () => {
     expect(screen.queryByTestId("turnstile-widget")).not.toBeInTheDocument();
   });
 
-  it("uses square-cornered keys and no pills in every state", async () => {
+  it("renders no pill-shaped (rounded-full) element in the checking, ready and failed states", async () => {
     mockApi({ ok: true, body: LINKS });
     const { container } = renderPanel();
     expect(container.querySelector('[class*="rounded-full"]')).toBeNull();
@@ -141,6 +141,7 @@ describe("FoundPanel", () => {
     await screen.findByRole("link", { name: /whatsapp/i });
     expect(container.querySelector('[class*="rounded-full"]')).toBeNull();
 
+    // siteKey="" skips Turnstile, so this render is the failed state.
     const failed = render(<FoundPanel item={null} siteKey="" emailDomain="example.com" />);
     expect(failed.container.querySelector('[class*="rounded-full"]')).toBeNull();
   });

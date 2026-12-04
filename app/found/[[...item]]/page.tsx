@@ -79,7 +79,7 @@ export default async function FoundPage({ params }: FoundPageProps) {
 
         <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3">
           <SaveContactCard siteKey={siteKey} />
-          <span className="font-display text-[17px] text-ink">{ownerName}</span>
+          <span className="t-lede text-ink">{ownerName}</span>
         </div>
       </Card>
     </Page>
