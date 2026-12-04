@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { getTotalBullets, getTotalPositions, getResumeMetrics } from "../resume-metrics";
+import {
+  getTotalBullets,
+  getTotalPositions,
+  getResumeMetrics,
+  currentRole,
+} from "../resume-metrics";
 import type { Company, ResumeData, Position, BulletPoint } from "@/types/resume";
 
 // Test helpers - create minimal valid objects
@@ -423,5 +428,33 @@ describe("resume-metrics", () => {
       expect(metrics.totalPositions).toBe(30); // 10 companies × 3 positions
       expect(metrics.totalBullets).toBe(150); // 30 positions × 5 bullets
     });
+  });
+});
+
+describe("currentRole", () => {
+  const withExperience = (experience: Company[]) => ({ experience }) as ResumeData;
+  const pos = (name: string) => createPosition(name, name, "2020");
+
+  it("is the first position of the company without an end date", () => {
+    const old = { ...createCompany("a", "Old", "2010", [pos("Analyst")]), dateEnd: "2015-01" };
+    const now = createCompany("b", "Now", "2020", [pos("Lead"), pos("Engineer")]);
+    expect(currentRole(withExperience([old, now]))).toBe("Lead");
+  });
+
+  it("orders ended companies by end year, newest first", () => {
+    const a = { ...createCompany("a", "A", "2010", [pos("First")]), dateEnd: "2014-06" };
+    const b = { ...createCompany("b", "B", "2015", [pos("Second")]), dateEnd: "2019" };
+    expect(currentRole(withExperience([a, b]))).toBe("Second");
+  });
+
+  it("keeps data order on a tie", () => {
+    const a = createCompany("a", "A", "2010", [pos("First")]);
+    const b = createCompany("b", "B", "2012", [pos("Second")]);
+    expect(currentRole(withExperience([a, b]))).toBe("First");
+  });
+
+  it("is null with no experience or no positions", () => {
+    expect(currentRole(withExperience([]))).toBeNull();
+    expect(currentRole(withExperience([createCompany("a", "A", "2010")]))).toBeNull();
   });
 });
