@@ -28,7 +28,8 @@ scripts/
 ├── gen-ts-from-schemas.ts      # JSON Schema → TypeScript types
 ├── update-metrics-from-logs.sh # Generate METRICS.md from test logs
 ├── validate-compendium.mjs     # Schema validation
-└── verify-docs.sh              # Documentation system verification
+├── verify-docs.sh              # Documentation system verification
+└── visual/                     # `just visual`: real-browser captures (see the visual-check skill)
 ```
 
 ---

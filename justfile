@@ -48,6 +48,11 @@ dev:
     @echo "🚀 Starting dev server on port 3002..."
     PORT=3002 bun dev
 
+# Capture pages in a real browser to judge UI changes by eye (see .claude/skills/visual-check)
+# Examples: just visual found | just visual /videos --dark | just visual found --base origin/main
+visual *ARGS:
+    node scripts/visual/capture.mjs {{ARGS}}
+
 # ============================================
 # Building
 # ============================================
