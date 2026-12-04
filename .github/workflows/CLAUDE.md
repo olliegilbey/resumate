@@ -19,8 +19,31 @@
 
 ```
 .github/workflows/
+├── ci.yml                      # Pull request and main checks
 └── gist-deploy-trigger.yml     # Hourly auto-deploy on gist updates
 ```
+
+---
+
+## ci.yml: browser jobs
+
+`ci.yml` also has `Check (TS)`, `Rust` and `Commitlint`. Two jobs are regression gates until the design overhaul merges. Both run on the fictional fixture, so they need no gist, no secrets and no Rust toolchain.
+
+| Job          | Name       | Runs                                                | Artifact                                          |
+| ------------ | ---------- | --------------------------------------------------- | ------------------------------------------------- |
+| `e2e`        | E2E        | `bunx playwright test` after installing Chromium    | `playwright-report/`, on failure only             |
+| `lighthouse` | Lighthouse | `bunx lhci autorun` with the runner's Google Chrome | `lighthouseci-reports` (`.lighthouseci/`), always |
+
+Both have a 15 minute timeout. Playwright retries a failed test once in CI. The Playwright browser download is cached by Playwright version.
+
+### Re-baselining Lighthouse
+
+The timing limits (Performance, LCP, TBT) came from a busy developer machine. Re-derive them from CI:
+
+1. Open the run's Lighthouse job and download the `lighthouseci-reports` artifact.
+2. For each route, take the median of the three runs for each number.
+3. Update the baseline literals at the top of `lighthouserc.cjs` and the limits under them.
+4. Update the table in `docs/perf/baseline-2026-12.md` to match.
 
 ---
 

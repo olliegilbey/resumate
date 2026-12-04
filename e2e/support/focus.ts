@@ -1,4 +1,9 @@
-/** The computed paint of one element that could show a focus indicator. */
+/**
+ * The computed paint of one element that could show a focus indicator.
+ *
+ * @example
+ * const style: IndicatorStyle = { outlineStyle: "solid", outlineWidth: "2px", outlineColor: "rgb(0, 0, 0)", boxShadow: "none" };
+ */
 export interface IndicatorStyle {
   outlineStyle: string;
   outlineWidth: string;
