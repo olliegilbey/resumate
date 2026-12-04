@@ -14,16 +14,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
-
-/** Environment for a capture server. Test values only; nothing here is secret. */
-const FIXTURE_ENV = {
-  // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
-  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
-  CONTACT_PHONE: "+15550100123",
-  CONTACT_EMAIL_PERSONAL: "visual-check@example.com",
-  NEXT_TELEMETRY_DISABLED: "1",
-};
+import { FIXTURE_ENV } from "../e2e/env.mjs";
 
 /** Ask the OS for a free port, so captures never fight `just dev` for 3002. */
 function freePort() {

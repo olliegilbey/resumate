@@ -261,14 +261,14 @@ crates/resume-core/tests/
 
 ### Target Coverage by Category
 
-| Category                | Target | Rationale                                              |
-| ----------------------- | ------ | ------------------------------------------------------ |
-| **Core Business Logic** | 100%   | Scoring, selection - mission critical                  |
-| **API Routes**          | 80%+   | User-facing, security critical                         |
-| **Utilities**           | 75%+   | Reusable, high leverage                                |
-| **Components**          | 60%+   | UI will be tested via E2E (planned - Phase 5.9) + unit |
-| **Generated Code**      | 0%     | Don't test generated files                             |
-| **Scripts**             | 0%     | Deployment tools, not production                       |
+| Category                | Target | Rationale                                            |
+| ----------------------- | ------ | ---------------------------------------------------- |
+| **Core Business Logic** | 100%   | Scoring, selection - mission critical                |
+| **API Routes**          | 80%+   | User-facing, security critical                       |
+| **Utilities**           | 75%+   | Reusable, high leverage                              |
+| **Components**          | 60%+   | UI is covered by E2E (see End-to-End section) + unit |
+| **Generated Code**      | 0%     | Don't test generated files                           |
+| **Scripts**             | 0%     | Deployment tools, not production                     |
 
 ### What NOT to Test
 
@@ -280,7 +280,7 @@ crates/resume-core/tests/
 - Build scripts (`scripts/**`)
 - WASM display components (browser tested)
 
-**Rationale:** Not all code needs unit tests. UI components will be better tested with E2E (Phase 5.9 - Playwright). Deployment scripts tested in production.
+**Rationale:** Not all code needs unit tests. UI components are better tested with E2E (Playwright). Deployment scripts tested in production.
 
 ---
 
@@ -387,6 +387,32 @@ export async function loadSanitizedResumeData() {
 **Current Performance:** See [METRICS.md](./METRICS.md) for measured speeds
 
 ---
+
+## End-to-End and Lighthouse Suites
+
+Two browser suites guard the site's look and behaviour. They are regression gates for the design overhaul. Neither runs in pre-commit.
+
+| Command                                      | What it does                                        |
+| -------------------------------------------- | --------------------------------------------------- |
+| `just e2e`                                   | Playwright specs, phone and desktop projects        |
+| `just e2e e2e/smoke.spec.ts --project=phone` | One spec, one project                               |
+| `just lighthouse`                            | Three mobile runs per route, checked against limits |
+| `just fixture-gen`                           | Regenerate the fixture                              |
+| `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`     | Re-record the known axe violations                  |
+
+**What e2e covers.** Smoke and route checks, navigation, the experience explorer, theme, the resume page and its PDF download, the found-item pages, videos, no-JS rendering, the contact-card flow, and axe checks on each route in both colour modes.
+
+**Fixture.** Both suites build the site with `RESUME_DATA_FIXTURE=1`. The data is a fictional resume in `e2e/fixtures/resume-data.json`. No `data/resume-data.json` and no secrets are needed. Regenerate it with `just fixture-gen`.
+
+**Axe known list.** `e2e/baseline/axe-known.json` holds today's accepted violations. A violation whose rule id is not on the list fails. A fixed one does not fail; re-record to drop it from the list. A record run is all or nothing: run `AXE_RECORD=1 just e2e e2e/a11y.spec.ts`, with both projects. It refuses to write if any part is missing.
+
+**Build retry.** `scripts/e2e/serve.mjs` retries a failed `next build` once, because Google Fonts downloads can fail transiently.
+
+**Lighthouse baseline.** The numbers live in `docs/perf/baseline-2026-12.md` and as literals at the top of `lighthouserc.cjs`.
+
+**One suite at a time.** The suites use fixed ports: 3100 for e2e, and 3200 and 3201 for Lighthouse. Do not run `just e2e` and `just lighthouse` together, or two of the same, on one machine. On a shared machine, wrap each in `flock`.
+
+**Network.** The contact-card flow calls Cloudflare Turnstile with its always-pass test keys. One spec is `test.fixme` for the case where Turnstile is unreachable. The build also downloads Google fonts.
 
 ## Mocking Strategy
 
@@ -537,6 +563,7 @@ pub fn load_resume_data() -> ResumeData
 - Coverage thresholds met
 - Type drift detection
 - Build succeeds
+- `E2E` and `Lighthouse` jobs pass (see `.github/workflows/CLAUDE.md`)
 
 ---
 
@@ -544,23 +571,13 @@ pub fn load_resume_data() -> ResumeData
 
 ### Planned Additions
 
-1. **E2E Tests** (Playwright)
-   - Full resume generation flow
-   - CAPTCHA verification
-   - PDF download
-   - Error states
-
-2. **Visual Regression**
+1. **Visual Regression**
    - PDF output comparison
    - Component snapshot testing
 
-3. **Performance Benchmarks**
+2. **Performance Benchmarks**
    - PDF generation time tracking
    - WASM load time monitoring
-
-4. **Accessibility Testing**
-   - axe-core for component accessibility
-   - Keyboard navigation tests
 
 ---
 

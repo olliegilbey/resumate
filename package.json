@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "deadcode": "bun --bun x knip",
     "precommit": "lint-staged",
+    "fixture:gen": "node scripts/e2e/gen-fixture.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:watch": "vitest --watch",
@@ -58,9 +59,11 @@
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "^20.5.0",
     "@commitlint/config-conventional": "^20.5.0",
     "@eslint/eslintrc": "^3",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.56.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
