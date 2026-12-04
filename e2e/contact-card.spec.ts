@@ -6,11 +6,12 @@ test.setTimeout(60_000);
 test("the contact card downloads a .vcf once Turnstile passes", async ({ page }) => {
   await freshTurnstileTokens(page);
   await page.goto("/");
+  // Listen before the click: the always-pass keys verify on their own and the download can start at once.
+  const downloadPromise = page.waitForEvent("download", { timeout: 20_000 });
   await page.getByRole("button", { name: /get contact card/i }).click();
   await expect(page.getByText(/verify you.re human/i)).toBeVisible();
 
-  // The always-pass test keys verify on their own; the page then starts the download.
-  const download = await page.waitForEvent("download", { timeout: 20_000 });
+  const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.vcf$/i);
 });
 

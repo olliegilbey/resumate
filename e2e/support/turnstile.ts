@@ -1,6 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 
+/** Parse a JSON object body, or `null` when it is not JSON. */
+function parseJsonObject(raw: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Give every Turnstile token this page sends to the site its own value.
  *
@@ -8,8 +17,8 @@ import type { Page } from "@playwright/test";
  * and each API route remembers used tokens to block replays. So the second
  * visitor in a run (the other project, or a second test) is refused with "Token
  * already used". Cloudflare's test secret accepts any token, so rewriting it
- * in flight (with `fallback`, so `support/test.ts` still adds its `x-real-ip`) keeps real server-side verification working without changing the
- * site.
+ * in flight keeps real server-side verification working without changing the
+ * site. It uses `fallback`, so `support/test.ts` still adds its `x-real-ip`.
  *
  * @param page - The page whose requests to `/api/contact-card`, `/api/resume/select`
  *   and `/api/found` get a fresh token.
@@ -29,7 +38,8 @@ export async function freshTurnstileTokens(page: Page): Promise<void> {
     }
     const raw = request.postData();
     if (raw) {
-      const body = JSON.parse(raw) as Record<string, unknown>;
+      const body = parseJsonObject(raw);
+      if (!body) return route.fallback();
       const swapped = Object.fromEntries(
         Object.entries(body).map(([key, value]) => [
           key,

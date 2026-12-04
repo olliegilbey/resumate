@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { freshTurnstileTokens } from "./support/turnstile";
 
@@ -33,13 +34,47 @@ function selectedFromFixture() {
 
 test.setTimeout(90_000);
 
+type StageWindow = Window & { __stagesSeen?: string[] };
+
+/** The stages a job-description download shows, as text patterns. */
+const STAGES = [
+  { name: "verify", pattern: "verify" },
+  { name: "analyse", pattern: "analy[sz]" },
+  { name: "compile", pattern: "compil" },
+] as const;
+
+/**
+ * Start recording, inside the page, the first time each stage's text appears.
+ * A transient label ("Verifying...") cannot be missed by a poll that starts late.
+ */
+async function recordStages(page: Page): Promise<void> {
+  await page.evaluate((stages) => {
+    // eslint-disable-next-line functional/immutable-data -- a browser-side probe, not app code
+    const seen: string[] = ((window as StageWindow).__stagesSeen = []);
+    const scan = () => {
+      for (const { name, pattern } of stages) {
+        if (!seen.includes(name) && new RegExp(pattern, "i").test(document.body.innerText)) {
+          // eslint-disable-next-line functional/immutable-data -- a browser-side probe, not app code
+          seen.push(name);
+        }
+      }
+    };
+    new MutationObserver(scan).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  }, STAGES);
+}
+
 test("a role profile compiles a real PDF with the WASM compiler", async ({ page }) => {
   await freshTurnstileTokens(page);
   await page.goto("/resume");
   await page.getByRole("combobox", { name: /role/i }).selectOption({ label: "GTM Engineer" });
+  const downloadPromise = page.waitForEvent("download", { timeout: 60_000 });
   await page.getByRole("button", { name: /download pdf/i }).click();
 
-  const download = await page.waitForEvent("download", { timeout: 60_000 });
+  const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
 
   const path = await download.path();
@@ -67,29 +102,20 @@ test("a job description shows verify, analyse and compile stages, then downloads
   });
 
   await page.goto("/resume");
+  await recordStages(page);
   await page
     .getByRole("textbox", { name: /job description|ai-powered/i })
     .fill(
       "We need an engineer who automates internal workflows, builds data pipelines and works with sales teams.",
     );
+  const downloadPromise = page.waitForEvent("download", { timeout: 60_000 });
   await page.getByRole("button", { name: /download pdf/i }).click();
 
-  const downloadPromise = page.waitForEvent("download", { timeout: 60_000 });
-  for (const stage of [/verify/i, /analy[sz]/i, /compil/i]) {
-    await expect
-      .poll(
-        () =>
-          page
-            .getByText(stage)
-            .first()
-            .isVisible()
-            .catch(() => false),
-        {
-          timeout: 30_000,
-        },
-      )
-      .toBe(true);
-  }
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
+
+  // Today's progress list shows every stage label from the start, so the order of first
+  // sighting says nothing; assert each stage was shown at some point.
+  const seen = await page.evaluate(() => (window as StageWindow).__stagesSeen ?? []);
+  expect(seen).toEqual(expect.arrayContaining(STAGES.map((stage) => stage.name)));
 });
