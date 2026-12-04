@@ -289,19 +289,20 @@ then tune by eye.
   at the peak) and its weight.
 - **Shape.** One long wave plus two smaller ones. Heights scale down from
   left to right, to about a quarter at the right edge.
-- **The hand.** Each line is a single line, drawn as a run of strokes 150 to
-  480px long. Each stroke starts thin, swells, and ends in a long tail.
-  Strokes meet end to end or leave a small gap. They never double up into a
-  sketch. Along its length a line also swells
-  and thins, wanders from its course and wobbles slightly. Pressure is
-  heavier on the left and on crests. These marks are fixed to the paper.
-  They do not move.
-- **The grain.** The ink does not take evenly. Specks of bare paper are
-  knocked out of every stroke, so a line crumbles like soft pencil, or like
-  a wood block printed a little dry. The grain has fine specks, small missed
-  patches, and long dry streaks that run along the line. There are three
-  weights: light for the line that cuts a card, medium, and dry. About four
-  strokes in ten are dry. The grain is fixed to the paper and does not move.
+- **The hand.** Each line is a single line of ink, like the key lines of a
+  Hokusai print. It is drawn as a run of strokes 150 to 480px long. Strokes
+  meet end to end or leave a small gap. They never double up into a sketch.
+  A stroke has four marks of the hand:
+  - It starts thin, swells, and ends in a long tail.
+  - Its weight changes with pressure along its length. Pressure is also
+    heavier on the left of the page and on crests.
+  - Its two edges are rough, each in its own way.
+  - About one stroke in three runs dry: from about halfway, the ink splits
+    into three streaks that thin and stop at different points.
+- **The marks belong to the line.** They are shape, measured from the line's
+  own course, so they rise and fall with it. This is what brush engines call
+  moving grain. Nothing is laid over the lines as a fixed texture: an
+  earlier prototype did that, and it read as a filter.
 - **The crest cap.** The first line below a card has its height set so that
   its crest just reaches the card's lowest element. Every line below it is
   capped so that its crest, plus the scroll lift, covers no more than the
@@ -341,9 +342,17 @@ then tune by eye.
   stay server components: a card renders an empty `<canvas>` and data
   attributes, nothing more. The component lays out again when the route
   changes and when a card changes size.
-- **The grain is a small tiled image**, built once per mode (256 by 128
-  pixels, three weights). Each stroke is filled twice: once with ink, once
-  with the grain. No full-canvas pass.
+- **The brush is a small pool of stroke outlines**, worked out once per page
+  width: 15 long runs (12 for ordinary lines, 3 with no gaps for the lines
+  that cut a card), sampled every 2.5px. A line picks a run and a starting
+  point in it. Memory does not grow with the length of the page.
+- **Each frame only bends the outlines.** The wave is worked out every 12px
+  along a line. Each outline point then rides the wave and is scaled by the
+  pressure at that point. One fill for the paper below a line, one fill for
+  its ink.
+- **Rejected: painting strokes as images and bending the images.** It looks
+  the same and cost seven times more in the same test (21ms a frame at
+  1422px wide).
 - **Canvases sit in the document flow**, behind their cards, so the lines
   scroll with the page with no lag. A canvas fixed to the screen and
   redrawn on scroll would trail the content by a frame.
@@ -352,8 +361,6 @@ then tune by eye.
   not grow with its length.
 - **Only what is on screen is drawn.** The loop runs at 30 frames a second at
   most. It stops when the tab is hidden.
-- **The hand is worked out once**, when the page is laid out or resized, not
-  on every frame.
 - **It starts after first paint.** Before the script runs, and with
   JavaScript off, the page is paper and bordered cards. Nothing is missing.
   The lines then fade in over about 600ms. They cause no layout shift, and
@@ -362,8 +369,9 @@ then tune by eye.
 - The canvases are decorative: `aria-hidden="true"`, `pointer-events: none`.
 
 Measured on the prototype (headless Chromium on the dev machine, script time
-only, device pixel ratio 1), with strokes and grain: 0.7ms a frame at 372px
-wide and 1.8ms a frame at 1422px wide. Layout takes 3 to 5ms, once. Production must be re-measured on
+only, device pixel ratio 1): 0.8ms a frame at 372px wide and 2.9ms a frame at
+1422px wide. The first frame, which builds the brush, takes 7 and 13ms.
+Production must be re-measured on
 the Lighthouse mobile profile; see Budgets.
 
 ---
