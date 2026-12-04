@@ -50,6 +50,9 @@ export interface YouTubeEmbedProps {
  */
 export function YouTubeEmbed({ videoId, title, className, preload = false }: YouTubeEmbedProps) {
   const [playing, setPlaying] = useState(false);
+  // `maxresdefault` (1280x720) is sharp at desktop widths but YouTube does not
+  // make one for every video; `hqdefault` (480x360, letterboxed) always exists.
+  const [smallPoster, setSmallPoster] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
 
   // Hand focus to the player once it mounts, so the pressed key does not vanish under the user.
@@ -74,12 +77,13 @@ export function YouTubeEmbed({ videoId, title, className, preload = false }: You
         ) : (
           <>
             <Image
-              src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
+              src={`https://i.ytimg.com/vi/${videoId}/${smallPoster ? "hqdefault" : "maxresdefault"}.jpg`}
               alt=""
-              width={480}
-              height={360}
-              // The card is at most 680px wide, less its padding.
-              sizes="(min-width: 720px) 640px, 100vw"
+              width={1280}
+              height={720}
+              // The card is at most 680px wide, less its padding; on phones it is inset 37px a side.
+              sizes="(min-width: 720px) 640px, calc(100vw - 74px)"
+              onError={() => setSmallPoster(true)}
               preload={preload}
               fetchPriority={preload ? "high" : undefined}
               decoding={preload ? "sync" : "async"}

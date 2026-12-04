@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { YouTubeEmbed } from "../ui/YouTubeEmbed";
@@ -12,11 +12,20 @@ describe("YouTubeEmbed facade", () => {
     const poster = container.querySelector("img");
     expect(poster).toHaveAttribute("alt", "");
     // Served through Next's image optimiser, so from our own origin.
-    const src = poster?.getAttribute("src") ?? "";
-    expect(src.startsWith("/_next/image?")).toBe(true);
-    expect(new URLSearchParams(src.split("?")[1]).get("url")).toBe(
-      "https://i.ytimg.com/vi/abc123/hqdefault.jpg",
+    const src = new URL(poster?.getAttribute("src") ?? "", "http://localhost");
+    expect(src.pathname).toBe("/_next/image");
+    expect(src.searchParams.get("url")).toBe("https://i.ytimg.com/vi/abc123/maxresdefault.jpg");
+  });
+
+  it("falls back to the always-present 480px thumbnail when the large one is missing", () => {
+    const { container } = render(<YouTubeEmbed videoId="abc123" title="My talk" />);
+    const poster = container.querySelector("img")!;
+    fireEvent.error(poster);
+    const src = new URL(
+      container.querySelector("img")?.getAttribute("src") ?? "",
+      "http://localhost",
     );
+    expect(src.searchParams.get("url")).toBe("https://i.ytimg.com/vi/abc123/hqdefault.jpg");
   });
 
   it("lazy-loads the poster by default", () => {
