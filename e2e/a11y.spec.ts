@@ -1,13 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import {
-  knownKey,
-  loadKnown,
-  RECORDING,
-  recordPart,
-  settle,
-  THIRD_PARTY_FRAMES,
-  type Mode,
-} from "./support/axe";
+import { settle, THIRD_PARTY_FRAMES, type Mode } from "./support/axe";
 import { focusShowsIndicator, indicatorOf } from "./support/focus";
 import { ROUTES } from "./support/routes";
 import { expect, test } from "./support/test";
@@ -28,8 +20,7 @@ for (const { mode, colorScheme } of MODES) {
     test.use({ colorScheme });
 
     for (const route of ROUTES) {
-      test(`${route} has no new violations`, async ({ page }, testInfo) => {
-        const key = knownKey(route, mode);
+      test(`${route} has no violations`, async ({ page }, testInfo) => {
         await freshTurnstileTokens(page);
         await page.goto(route);
         await settle(page);
@@ -51,12 +42,7 @@ for (const { mode, colorScheme } of MODES) {
           contentType: "application/json",
         });
 
-        if (RECORDING) {
-          recordPart(testInfo.project.name, "axe", key, found);
-          return;
-        }
-        const known = loadKnown()[key] ?? [];
-        expect(found.filter((id) => !known.includes(id))).toEqual([]);
+        expect(found).toEqual([]);
       });
     }
   });
@@ -141,7 +127,6 @@ test.describe("keyboard focus", () => {
   for (const route of ROUTES) {
     test(`${route}: every focused element shows an indicator`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== "desktop", "keyboard order is checked on desktop");
-      const key = knownKey(route, "day");
       await freshTurnstileTokens(page);
       await page.goto(route);
       await settle(page);
@@ -176,22 +161,14 @@ test.describe("keyboard focus", () => {
         contentType: "application/json",
       });
 
-      // A defect of today's site is listed under the rule id `focus-not-visible`.
+      // Every focused element must show an indicator (`focus-not-visible` otherwise).
       // A walk that used all its presses without focus returning to <body> is `focus-walk-capped`:
-      // elements past the cap are unchecked, so a route that newly outgrows the cap fails the gate.
+      // elements past the cap are unchecked, so a route that outgrows the cap fails the gate.
       const ids = [
         ...(hidden.size > 0 ? ["focus-not-visible"] : []),
         ...(endedOnBody ? [] : ["focus-walk-capped"]),
       ];
-      if (RECORDING) {
-        recordPart(testInfo.project.name, "focus", key, ids);
-        return;
-      }
-      const known = loadKnown()[key] ?? [];
-      expect(
-        ids.filter((id) => !known.includes(id)),
-        [...hidden].join("\n"),
-      ).toEqual([]);
+      expect(ids, [...hidden].join("\n")).toEqual([]);
     });
   }
 });

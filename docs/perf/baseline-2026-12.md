@@ -55,7 +55,7 @@ No limit is widened. Each is the baseline plus the tolerance above.
 
 ## Known accessibility results
 
-Source: `e2e/baseline/axe-known.json` and the axe checks in `e2e/a11y.spec.ts`.
+Source: the axe checks in `e2e/a11y.spec.ts` and the known list they then read (`e2e/baseline/axe-known.json`, since removed: axe is now a hard gate, with no accepted violations).
 
 No axe rule is violated on any route, by day or night. The known list holds only keyboard focus findings.
 
