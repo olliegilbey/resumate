@@ -14,10 +14,15 @@ import { LIFT, sample, type Line } from "./field";
 /** How far past the drawn range a line may sit and still reach into it, in px. */
 const REACH = 140;
 
-/** Scratch shared by every call: the wave (`Y`) and its pressure (`V`) every `SL` px, and one `sample`. */
+/**
+ * Scratch shared by every call: the wave (`Y`) and its pressure (`V`) every
+ * `SL` px; the same joined by straight runs at every brush sample (`P`, `Q`);
+ * and one `sample`.
+ */
 let Y = new Float32Array(0),
   V = Y,
-  SL = 12;
+  P = new Float64Array(0),
+  Q = P;
 const out = new Float64Array(2);
 
 /**
@@ -66,19 +71,24 @@ export interface DrawOptions {
  * drawPly(g, { lines, pool, width, top, height, t: ms / 1000, scrollTop, viewport,
  *   still: false, paper, ink });
  */
-export function drawPly(g: CanvasRenderingContext2D, o: DrawOptions): void {
+export function drawPly(
+  g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  o: DrawOptions,
+): void {
   const { lines, pool, width: W, top, height: h, scrollTop: st, viewport: vh, still } = o;
-  SL = W < 720 ? 6 : 12;
-  const m = still ? 0 : 1,
+  const SL = W < 720 ? 6 : 12,
+    m = still ? 0 : 1,
     t = o.t * m,
     // the wave is worked out every 12px and joined with straight runs (every 6px on a narrow page)
     nb = Math.ceil((W + 24) / SL) + 2,
     NQ = Math.ceil((W + 24) / FS),
     lo = (still ? top : st) - REACH,
     hi = (still ? top + h : st + vh) + REACH;
-  if (Y.length !== nb) {
+  if (Y.length !== nb || P.length !== NQ + 1) {
     Y = new Float32Array(nb);
     V = new Float32Array(nb);
+    P = new Float64Array(NQ + 1);
+    Q = new Float64Array(NQ + 1);
   }
   g.clearRect(0, 0, W, h);
   for (const l of lines) {
@@ -102,33 +112,37 @@ export function drawPly(g: CanvasRenderingContext2D, o: DrawOptions): void {
     g.globalAlpha = 1;
     g.fillStyle = o.paper;
     g.fill();
+    // join the wave by straight runs at every brush sample, once per line rather than per point
+    for (let i = 0; i <= NQ; i++) {
+      const xi = (i * FS) / SL,
+        b = xi | 0,
+        f = xi - b,
+        y0 = Y[b] as number,
+        v0 = V[b] as number;
+      P[i] = y0 + ((Y[b + 1] as number) - y0) * f;
+      Q[i] = v0 + ((V[b + 1] as number) - v0) * f;
+    }
     // bend the strokes to the wave: every outline point rides the wave and is scaled by the pressure there
     const qa = l.q0,
       qb = qa + NQ;
     g.beginPath();
     for (const sb of pool[l.strip] as Stroke[]) {
       const a = Math.max(sb.q0, qa),
-        z = Math.min(sb.q1, qb);
+        z = Math.min(sb.q1, qb),
+        { top: et, bot: eb } = sb,
+        d = sb.q0 - qa;
       if (z - a < 2) continue;
-      g.moveTo((a - qa) * FS - 12, at(a - qa, sb.top[a - sb.q0]));
-      for (let q = a + 1; q <= z; q++) g.lineTo((q - qa) * FS - 12, at(q - qa, sb.top[q - sb.q0]));
-      for (let q = z; q >= a; q--) g.lineTo((q - qa) * FS - 12, at(q - qa, sb.bot[q - sb.q0]));
+      // i counts brush samples from the canvas's left edge; i - d indexes the stroke's own outline
+      let i = a - qa;
+      g.moveTo(i * FS - 12, (P[i] as number) + (Q[i] as number) * (et[i - d] as number));
+      for (i++; i <= z - qa; i++)
+        g.lineTo(i * FS - 12, (P[i] as number) + (Q[i] as number) * (et[i - d] as number));
+      for (i--; i >= a - qa; i--)
+        g.lineTo(i * FS - 12, (P[i] as number) + (Q[i] as number) * (eb[i - d] as number));
       g.closePath();
     }
     g.globalAlpha = l.alpha;
     g.fillStyle = o.ink;
     g.fill();
   }
-}
-
-/** The wave at brush sample `i`, joined by a straight run, plus edge offset `e` scaled by the pressure there. */
-function at(i: number, e: number | undefined): number {
-  const xi = (i * FS) / SL,
-    b = xi | 0,
-    f = xi - b,
-    y0 = Y[b] as number,
-    v0 = V[b] as number;
-  return (
-    y0 + ((Y[b + 1] as number) - y0) * f + (v0 + ((V[b + 1] as number) - v0) * f) * (e as number)
-  );
 }
