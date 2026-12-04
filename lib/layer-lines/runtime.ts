@@ -18,6 +18,12 @@
  * keeps a page's canvases when only its params change, so the worker and
  * its canvases outlive each run.
  *
+ * The page is measured again when the root or any card changes size, when
+ * plies come or go under the root (a search mounts cards without the root
+ * changing size), on a theme change and on a reduced-motion change. Each
+ * measure observes the cards it has not seen and hands over the canvases it
+ * has not handed over; the worker lets go of canvases no longer on the page.
+ *
  * Kept small on purpose: `scripts/check-lines-size.mjs` holds this module and
  * what it imports to 3072 bytes, minified and gzipped.
  */
@@ -76,7 +82,6 @@ export function startLines(root: HTMLElement): () => void {
     return () => {};
   }
   const w = wk,
-    dpr = Math.min(2, window.devicePixelRatio || 1),
     motion = matchMedia("(prefers-reduced-motion: reduce)"),
     off = new AbortController(),
     signal = off.signal;
@@ -94,6 +99,8 @@ export function startLines(root: HTMLElement): () => void {
     force = false,
     waiters: (() => void)[] = [],
     pend = waiters;
+  /** The cards being observed for size. */
+  const seen = new Set<Element>();
 
   const fail = () => {
     stop();
@@ -108,7 +115,10 @@ export function startLines(root: HTMLElement): () => void {
     }
   };
 
-  /** Read the page: colours, motion, every ply and card; send them to the worker. */
+  /**
+   * Read the page: colours, motion, pixel ratio, every ply and card; send them
+   * to the worker. Observes each new card and hands over each new canvas.
+   */
   const measure = () => {
     const cs = getComputedStyle(root),
       found: Ply[] = [],
@@ -119,10 +129,14 @@ export function startLines(root: HTMLElement): () => void {
     still = motion.matches;
     ready = false;
     g = ++gen;
+    // A card gone from the page is no longer observed, so it can be freed.
+    for (const c of seen) if (!c.isConnected) (seen.delete(c), ro.unobserve(c));
     for (const el of root.querySelectorAll<HTMLElement>(".ply")) {
       const cv = el.querySelector("canvas"),
         card = el.querySelector<HTMLElement>(".card");
       if (!cv || !card) continue;
+      // Observing again would report again, so each card is observed once.
+      if (!seen.has(card)) (seen.add(card), ro.observe(card));
       if (!ids.has(cv)) fresh.push(cv);
       keep.push(ids.get(cv) ?? nextId + fresh.length - 1);
       // A sticky ply floats above the lines: it is not in the stack, and its canvas stays empty.
@@ -165,7 +179,8 @@ export function startLines(root: HTMLElement): () => void {
       g,
       W,
       still,
-      dpr,
+      // Read each time: a zoom or a move to another screen changes it.
+      dpr: Math.min(2, devicePixelRatio || 1),
       paper: cs.getPropertyValue("--paper"),
       ink: cs.getPropertyValue("--wave"),
       plies: boxes,
@@ -303,9 +318,11 @@ export function startLines(root: HTMLElement): () => void {
       })
     : () => {};
 
-  // Observing again would report again, so every card is observed once, here; the root catches the rest.
-  for (const el of [root, ...root.querySelectorAll(".card")]) ro.observe(el);
+  // The root here; each card as `measure` first sees it.
+  ro.observe(root);
   mo.observe(document.documentElement, { attributeFilter: ["class"] });
+  // Plies that come or go (a search's results) may not change the root's size.
+  mo.observe(root, { childList: true, subtree: true });
   // Still, a scroll may need a canvas moved; in motion the loop sees to it.
   addEventListener("scroll", () => still && request(), { passive: true, signal });
   motion.addEventListener("change", remeasure, { signal });

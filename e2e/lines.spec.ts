@@ -336,6 +336,35 @@ for (const size of SCREENS) {
   });
 }
 
+test.describe("the explorer's search, at 1280px", () => {
+  const size = { width: 1280, height: 800 };
+
+  test("a card a search mounts is measured, and no stale canvas paints over it", async ({
+    page,
+  }) => {
+    await open(page, size, "/resume/view");
+    // The filter column, sticky, holds the page's height: mounting cards does not resize it.
+    const search = page.getByPlaceholder(/search/i);
+    await search.fill("mergedz");
+    await expect(page.getByText("No results found")).toBeVisible();
+    await settle(page);
+    // Back to "merged": one bullet, at Quillon.
+    await search.press("Backspace");
+    const cards = page.locator("main article.card");
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText("Quillon");
+    // The card's last child holds its lowest ink; crests may cover 5px of it (data-over).
+    const foot = cards.locator(":scope > :last-child");
+    for (const ms of [0, 7_000, 13_000]) {
+      const over = await foot.evaluate(async (el, t) => {
+        await window.__lines!.freeze(t);
+        return window.__lines!.inkOver(el);
+      }, ms);
+      expect(over, `line time ${ms}ms`).toBeLessThanOrEqual(5);
+    }
+  });
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 

@@ -9,6 +9,7 @@ let startLines: typeof import("../runtime").startLines;
 class FakeResizeObserver {
   static all: FakeResizeObserver[] = [];
   observed: Element[] = [];
+  unobserved: Element[] = [];
   disconnect = vi.fn();
   constructor(public callback: ResizeObserverCallback) {
     FakeResizeObserver.all.push(this);
@@ -16,7 +17,9 @@ class FakeResizeObserver {
   observe(el: Element) {
     this.observed.push(el);
   }
-  unobserve() {}
+  unobserve(el: Element) {
+    this.unobserved.push(el);
+  }
   /** Report a size change, as the browser would after layout. */
   fire() {
     this.callback([], this as unknown as ResizeObserver);
@@ -64,6 +67,27 @@ const layout = (el: HTMLElement, n: { top?: number; left?: number; height?: numb
 };
 
 /**
+ * Build one ply as `components/ui/Card.tsx` renders it: a canvas, then a card
+ * of class `cls` with `data` set, at page y `top`, `height` px tall.
+ */
+function ply(cls: string, top: number, height: number, data: Record<string, string>) {
+  const p = document.createElement("div");
+  p.className = "ply";
+  const canvas = document.createElement("canvas");
+  canvas.className = "ply-lines";
+  const card = document.createElement("section");
+  card.className = cls;
+  Object.assign(card.dataset, data);
+  // jsdom computes no defaults; a browser reports "0px"
+  card.style.paddingBottom = "0px";
+  card.style.borderBottomWidth = "0px";
+  p.append(canvas, card);
+  layout(p, { top, height });
+  layout(card, { left: 100, height });
+  return p;
+}
+
+/**
  * Build a page as `components/ui/Page.tsx` renders it: the sky, `cards` cards
  * 300px tall and 60px apart, and the tail. Returns the root.
  */
@@ -71,29 +95,13 @@ function page(cards: number, opts: { sticky?: number } = {}): HTMLElement {
   const root = document.createElement("main");
   root.className = "lines-root";
   Object.defineProperty(root, "clientWidth", { configurable: true, get: () => 1280 });
-  const ply = (cls: string, top: number, height: number, data: Record<string, string>) => {
-    const p = document.createElement("div");
-    p.className = "ply";
-    const canvas = document.createElement("canvas");
-    canvas.className = "ply-lines";
-    const card = document.createElement("section");
-    card.className = cls;
-    Object.assign(card.dataset, data);
-    // jsdom computes no defaults; a browser reports "0px"
-    card.style.paddingBottom = "0px";
-    card.style.borderBottomWidth = "0px";
-    p.append(canvas, card);
-    layout(p, { top, height });
-    layout(card, { left: 100, height });
-    root.append(p);
-    return p;
-  };
-  ply("card card--bare card--sky", 0, 200, { ink: "-2", over: "34", rest: "22" });
+  root.append(ply("card card--bare card--sky", 0, 200, { ink: "-2", over: "34", rest: "22" }));
   for (let i = 0; i < cards; i++) {
     const p = ply("card", 300 + i * 360, 300, { ink: "0", over: "10" });
     if (opts.sticky === i) p.style.position = "sticky";
+    root.append(p);
   }
-  ply("card card--bare card--tail", 300 + cards * 360, 64, {});
+  root.append(ply("card card--bare card--tail", 300 + cards * 360, 64, {}));
   document.body.append(root);
   return root;
 }
@@ -102,6 +110,9 @@ let frames: FrameRequestCallback[] = [];
 /** Run the pending animation frame at `ms`. */
 const tick = (ms: number) => frames.splice(0).forEach((cb) => cb(ms));
 const worker = () => FakeWorker.all[0] as FakeWorker;
+const observer = () => FakeResizeObserver.all[0] as FakeResizeObserver;
+/** Let the MutationObserver deliver what changed in the page. */
+const mutations = () => new Promise<void>((done) => setTimeout(done, 0));
 /** Answer the latest layout with one span per ply, each covering the whole first screens. */
 const spans = (w: FakeWorker) => {
   const l = w.layouts.at(-1)!;
@@ -273,6 +284,46 @@ describe("startLines", () => {
     expect(ro.observed.slice(1)).toEqual([...root.querySelectorAll(".card")]);
   });
 
+  it("measures a card mounted after start, observes it, and hands its canvas over", async () => {
+    const root = page(2);
+    startLines(root);
+    // A search mounts a card above the tail, and nothing changes size (the explorer at 1280px).
+    const added = ply("card", 1020, 300, { ink: "0", over: "5" });
+    root.insertBefore(added, root.lastElementChild);
+    await mutations();
+    expect(worker().layouts).toHaveLength(2);
+    expect(worker().layouts[1]!.plies.map((p) => p.id)).toEqual([0, 1, 2, 4, 3]);
+    expect(worker().layouts[1]!.plies[3]).toMatchObject({ over: 5, inkBottom: 1020 + 300 });
+    expect(worker().handed.map((h) => h.c)).toEqual([[0, 1, 2, 3], [4]]);
+    expect(observer().observed).toContain(added.querySelector(".card"));
+    // Observing again would report again: each card is observed once.
+    expect(new Set(observer().observed).size).toBe(observer().observed.length);
+  });
+
+  it("lets go of a removed card's canvas, and hands no canvas over twice", async () => {
+    const root = page(3);
+    startLines(root);
+    const plies = root.querySelectorAll(".ply");
+    // Card 1 (canvas 2) leaves; card 2 (canvas 3) moves to the top, as a keyed list reorders.
+    const gone = plies[2] as HTMLElement;
+    gone.remove();
+    root.insertBefore(plies[3] as HTMLElement, plies[1] as HTMLElement);
+    await mutations();
+    expect(worker().layouts.at(-1)!.keep).toEqual([0, 3, 1, 4]);
+    expect(observer().unobserved).toEqual([gone.querySelector(".card")]);
+    expect(worker().handed).toHaveLength(1);
+    expect(HTMLCanvasElement.prototype.transferControlToOffscreen).toHaveBeenCalledTimes(5);
+  });
+
+  it("reads the device pixel ratio at every measure, at most 2", () => {
+    vi.stubGlobal("devicePixelRatio", 1);
+    startLines(page(2));
+    // The page is zoomed, or the window moves to a sharper screen.
+    vi.stubGlobal("devicePixelRatio", 3);
+    observer().fire();
+    expect(worker().layouts.map((l) => l.dpr)).toEqual([1, 2]);
+  });
+
   it("stop disconnects the observers, cancels the frame and stops listening", () => {
     const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
     const stop = startLines(page(3));
@@ -336,10 +387,13 @@ describe("startLines", () => {
     expect(frames).toHaveLength(0);
   });
 
-  it("measures nothing after stop", () => {
-    const stop = startLines(page(3));
+  it("measures nothing after stop", async () => {
+    const root = page(3);
+    const stop = startLines(root);
     stop();
-    (FakeResizeObserver.all[0] as FakeResizeObserver).fire();
+    observer().fire();
+    root.insertBefore(ply("card", 1380, 300, {}), root.lastElementChild);
+    await mutations();
     expect(worker().layouts).toHaveLength(1);
   });
 
