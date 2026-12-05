@@ -259,6 +259,19 @@ describe("startLines", () => {
     expect([1, 2, 3, 4].map(pageTop)).toEqual(before);
   });
 
+  it("leaves each canvas where it is when the page width changes", () => {
+    const root = page(3);
+    startLines(root);
+    spans(worker());
+    tick(100);
+    worker().done();
+    const cv = root.querySelectorAll("canvas")[1] as HTMLCanvasElement;
+    const style = cv.style.cssText;
+    Object.defineProperty(root, "clientWidth", { configurable: true, get: () => 1265 });
+    observer().fire();
+    expect(cv.style.cssText).toBe(style);
+  });
+
   it("with reduced motion, draws every placed canvas again once a new layout is in", () => {
     vi.stubGlobal(
       "matchMedia",

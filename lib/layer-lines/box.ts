@@ -43,3 +43,41 @@ export function plyBox(el: HTMLElement, card: HTMLElement, id: number): PlyBox {
     id,
   };
 }
+
+/**
+ * A card's box in page px: left, top, right, bottom.
+ *
+ * @example
+ * const r: Rect = [140, 300, 660, 612];
+ */
+export type Rect = [l: number, t: number, r: number, b: number];
+
+/**
+ * The page box of a ply's card, from its {@link plyBox}.
+ *
+ * @param card The `.card`.
+ * @param box Its ply's box.
+ * @returns The card's box.
+ * @example
+ * const r = cardRect(card, plyBox(ply, card, 3)); // [140, 300, 660, 612]
+ */
+export function cardRect(card: HTMLElement, box: PlyBox): Rect {
+  const t = box.top + card.offsetTop;
+  return [box.left, t, box.left + card.offsetWidth, t + card.offsetHeight];
+}
+
+/**
+ * A `clip-path` for a full-width canvas whose top is at page y `y`, with a
+ * hole where the card `r` is: the canvas shows everywhere but over that card.
+ *
+ * @param r The card's page box.
+ * @param y The canvas's page y.
+ * @returns The `clip-path` value.
+ * @example
+ * hole([140, 300, 660, 612], 250);
+ * // "polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,140px 50px,660px 50px,660px 362px,140px 362px,140px 50px)"
+ */
+export function hole([l, t, r, b]: Rect, y: number): string {
+  const [a, z] = [t - y, b - y];
+  return `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${l}px ${a}px,${r}px ${a}px,${r}px ${z}px,${l}px ${z}px,${l}px ${a}px)`;
+}

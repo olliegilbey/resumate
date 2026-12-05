@@ -424,37 +424,45 @@ test.describe("a card that grows, at 1280px", () => {
     await page.getByRole("radio", { name: "Job description" }).click();
     await page.waitForTimeout(1000);
     await cdp.send("Page.stopScreencast");
-    // In each frame, which rows of a strip in the left margin (no card there) hold ink. Decoded in a
-    // blank page: the site's content security policy refuses to fetch a data URL.
+    // In each frame, which rows of two strips hold ink: one in the left margin (no card there), and
+    // one inside the form card, whose new foot a stale canvas once covered. Decoded in a blank
+    // page: the site's content security policy refuses to fetch a data URL.
     const blank = await page.context().newPage();
-    const rows = await blank.evaluate(async (frames) => {
-      const out: string[] = [];
-      for (const d of frames) {
-        const img = await createImageBitmap(
-          await (await fetch(`data:image/png;base64,${d}`)).blob(),
-        );
-        const g = new OffscreenCanvas(img.width, img.height).getContext("2d")!;
-        g.drawImage(img, 0, 0);
-        const px = g.getImageData(20, 0, 8, img.height).data;
-        let col = "";
-        for (let y = 0; y < img.height; y++) {
-          let ink = 0;
-          for (let x = 0; x < 8; x++)
-            if (px[(y * 8 + x) * 4 + 2]! - px[(y * 8 + x) * 4]! > 40) ink = 1;
-          col += ink;
-        }
-        out.push(col);
-      }
-      return out;
-    }, shots.slice(from));
-    const diff = (a: string, b: string) => [...a].filter((c, i) => c !== b[i]).length;
-    const before = rows[0]!,
-      after = rows.at(-1)!;
-    // A flash: a frame unlike both ends. Lines once rode down with the cards for a frame (105 rows).
-    const worst = Math.max(...rows.map((r) => Math.min(diff(r, before), diff(r, after))));
-    expect(worst).toBeLessThanOrEqual(20);
-    // The lines belong to the page: the card's growth does not move them (a few rows of edge noise).
-    expect(diff(before, after)).toBeLessThanOrEqual(5);
+    for (const sx of [20, 650]) {
+      const rows = await blank.evaluate(
+        async ({ frames, sx }) => {
+          const out: string[] = [];
+          for (const d of frames) {
+            const img = await createImageBitmap(
+              await (await fetch(`data:image/png;base64,${d}`)).blob(),
+            );
+            const g = new OffscreenCanvas(img.width, img.height).getContext("2d")!;
+            g.drawImage(img, 0, 0);
+            const px = g.getImageData(sx, 0, 8, img.height).data;
+            let col = "";
+            for (let y = 0; y < img.height; y++) {
+              let ink = 0;
+              for (let x = 0; x < 8; x++)
+                if (px[(y * 8 + x) * 4 + 2]! - px[(y * 8 + x) * 4]! > 40) ink = 1;
+              col += ink;
+            }
+            out.push(col);
+          }
+          return out;
+        },
+        { frames: shots.slice(from), sx },
+      );
+      const diff = (a: string, b: string) => [...a].filter((c, i) => c !== b[i]).length;
+      const before = rows[0]!,
+        after = rows.at(-1)!;
+      // A flash: a frame unlike both ends. Lines once rode down with the cards for a frame (105
+      // rows in the margin), and once covered the card's new foot.
+      const worst = Math.max(...rows.map((r) => Math.min(diff(r, before), diff(r, after))));
+      // In the card a covered foot shows as a few rows of ink (4 before the cut): allow edge noise only.
+      expect(worst, `strip at x=${sx}`).toBeLessThanOrEqual(sx == 20 ? 20 : 2);
+      // In the margin the lines belong to the page: the card's growth does not move them.
+      if (sx == 20) expect(diff(before, after)).toBeLessThanOrEqual(5);
+    }
   });
 });
 

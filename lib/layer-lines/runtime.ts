@@ -42,7 +42,7 @@
  * what it imports to 3072 bytes, minified and gzipped.
  */
 /* eslint-disable functional/no-let, functional/immutable-data -- a DOM runtime: state lives in closures and mutates by design */
-import { plyBox } from "./box";
+import { cardRect, hole, plyBox, type Rect } from "./box";
 import { installProbe } from "./probe";
 import type { DrawMsg, FromWorker, Job, KeepMsg, LayoutMsg, PlyBox, Span } from "./protocol";
 
@@ -149,10 +149,14 @@ export function startLines(root: HTMLElement): () => void {
    * Set a ply's canvas at its window's page y; no window takes it off. The
    * height is left to the canvas: it follows the bitmap the worker commits,
    * so a window that grows never shows its new drawing squeezed into the old box.
+   * With `cut`, the canvas shows nowhere over that card.
    */
-  const place = (p: Ply) => {
+  const place = (p: Ply, cut?: Rect) => {
     p.cv.style.cssText =
-      p.h > 0 ? `top:${p.y - p.top}px;height:auto;left:${-p.x}px;width:${W}px` : "";
+      p.h > 0
+        ? `top:${p.y - p.top}px;height:auto;left:${-p.x}px;width:${W}px` +
+          (cut ? `;clip-path:${hole(cut, p.y)}` : "")
+        : "";
     return p;
   };
 
@@ -168,6 +172,8 @@ export function startLines(root: HTMLElement): () => void {
       fresh: HTMLCanvasElement[] = [],
       // Each canvas's window before this measure, kept while the page width holds.
       was = new Map(root.clientWidth == W ? plies.map((p) => [p.cv, p]) : []);
+    // The card before the ply being read, in page px.
+    let cut: Rect | undefined;
     W = root.clientWidth;
     still = motion.matches;
     ready = false;
@@ -189,11 +195,14 @@ export function startLines(root: HTMLElement): () => void {
         continue;
       }
       const box = plyBox(el, card, keep[keep.length - 1]!),
-        o = was.get(cv);
+        o = was.get(cv),
+        p: Ply = { cv, top: box.top, x: el.offsetLeft, y: 0, h: -1 };
       boxes.push(box);
-      // The canvas keeps its place on the page, not on its card, until the worker has drawn the
-      // new layout: the lines are fixed to the page, so a card that grows must not drag them down.
-      found.push(place({ cv, top: box.top, x: el.offsetLeft, y: o?.y ?? 0, h: o?.h ?? -1 }));
+      // A placed canvas keeps its place on the page, not on its card, until the worker has drawn
+      // the new layout: the lines belong to the page, so a card that grows must not drag them
+      // down. Its old drawing must not cover the card before it, which may have grown: cut it out.
+      found.push(o ? place({ ...p, y: o.y, h: o.h }, cut) : p);
+      cut = cardRect(card, box);
     }
     if (fresh.length) {
       const o = fresh.map((cv) => (ids.set(cv, nextId++), cv.transferControlToOffscreen()));
@@ -222,7 +231,12 @@ export function startLines(root: HTMLElement): () => void {
       if ("fail" in d) throw (dead = true);
       if ("s" in d) {
         if (d.g == g) {
-          d.s.forEach((s, k) => ((plies[k] as Ply).s = s));
+          d.s.forEach((s, k) => {
+            const p = plies[k] as Ply;
+            p.s = s;
+            // A kept window its new span no longer holds gets a new window.
+            if (s && p.h > 0 && (p.y < s[0] || p.y + p.h > s[1])) p.h = -1;
+          });
           ready = relaid = true;
           request();
         }
@@ -235,10 +249,8 @@ export function startLines(root: HTMLElement): () => void {
       if (d.g == g) {
         for (const [k, y, h] of d.f) {
           const p = plies[k] as Ply;
-          if (p.y == y && p.h == h) continue;
-          p.y = y;
-          p.h = h;
-          place(p);
+          // Drawn for this layout: set at its window, and any cut from a remeasure is gone.
+          if (p.y != y || p.h != h || p.cv.style.clipPath) place(Object.assign(p, { y, h }));
         }
         if (d.f.some((j) => j[2])) root.classList.add("lines-on");
       }
