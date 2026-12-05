@@ -237,6 +237,62 @@ describe("startLines", () => {
     expect(worker().draws).toHaveLength(1);
   });
 
+  it("keeps each canvas where it is on the page when a card above grows, until the new layout is drawn", () => {
+    const root = page(3);
+    startLines(root);
+    spans(worker());
+    tick(100);
+    worker().done();
+    const plies = [...root.querySelectorAll<HTMLElement>(".ply")];
+    const pageTop = (i: number) =>
+      plies[i]!.offsetTop + parseFloat(plies[i]!.querySelector("canvas")!.style.top);
+    const before = [1, 2, 3, 4].map(pageTop);
+    // The first card grows by 100px (a toggle shows a taller field): every ply below it moves down.
+    for (const [i, top] of [
+      [2, 760],
+      [3, 1120],
+      [4, 1480],
+    ] as const)
+      Object.defineProperty(plies[i], "offsetTop", { configurable: true, get: () => top });
+    observer().fire();
+    // Measured again, the worker not yet answered: the lines stay put on the page.
+    expect([1, 2, 3, 4].map(pageTop)).toEqual(before);
+  });
+
+  it("leaves each canvas where it is when the page width changes", () => {
+    const root = page(3);
+    startLines(root);
+    spans(worker());
+    tick(100);
+    worker().done();
+    const cv = root.querySelectorAll("canvas")[1] as HTMLCanvasElement;
+    const style = cv.style.cssText;
+    Object.defineProperty(root, "clientWidth", { configurable: true, get: () => 1265 });
+    observer().fire();
+    expect(cv.style.cssText).toBe(style);
+  });
+
+  it("with reduced motion, draws every placed canvas again once a new layout is in", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    startLines(page(3));
+    spans(worker());
+    tick(100);
+    const placed = worker()
+      .done()
+      .f.filter((j) => j[2]).length;
+    observer().fire();
+    spans(worker());
+    tick(200);
+    expect(
+      worker()
+        .draws.at(-1)!
+        .f.filter((j) => j[2]),
+    ).toHaveLength(placed);
+  });
+
   it("moves a canvas only once the worker has drawn its new window, then fades the lines in", () => {
     const root = page(3);
     startLines(root);
@@ -249,7 +305,9 @@ describe("startLines", () => {
     expect(root.classList.contains("lines-on")).toBe(false);
     worker().done();
     expect(cv.style.top).toBe(`${y - [0, 300, 660, 1020, 1380][k]!}px`);
-    expect(cv.style.height).toBe(`${h}px`);
+    // The height follows the bitmap the worker drew, h device-independent px tall.
+    expect(h).toBeGreaterThan(0);
+    expect(cv.style.height).toBe("auto");
     expect(root.classList.contains("lines-on")).toBe(true);
   });
 
