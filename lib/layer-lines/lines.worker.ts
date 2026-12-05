@@ -39,8 +39,9 @@ const size = (cv: OffscreenCanvas, w: number, h: number) => {
  * Size ply `k`'s canvas to a window of the current layout and draw it, for
  * the screen and time of the last draw request. Height 0 empties it. An id it
  * never got (a handover that failed) is skipped, not fatal to the tab's lines.
+ * With `prev`, the lines of the ply before are drawn too, first.
  */
-const draw = (k: number, y: number, h: number) => {
+const draw = (k: number, y: number, h: number, prev?: boolean) => {
   const L = layout!,
     { dpr, W } = L,
     id = L.plies[k]!.id,
@@ -52,7 +53,7 @@ const draw = (k: number, y: number, h: number) => {
   const g = cv.getContext("2d")!;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawPly(g, {
-    lines: lines[k]!,
+    lines: prev ? lines[k - 1]!.concat(lines[k]!) : lines[k]!,
     pool,
     width: W,
     top: y,
@@ -109,8 +110,8 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
       if (!("plies" in d)) return;
       // A card without data-over comes as 0: it takes the default.
       for (const p of d.plies) p.over ||= OVER;
-      // Where each ply's top was, while the page keeps its width.
-      const was = new Map(layout?.W == d.W ? layout.plies.map((p) => [p.id, p.top]) : []),
+      // A page of a new width is laid out afresh: its windows wait to be asked for.
+      const same = layout?.W == d.W,
         { plies, W, still } = (layout = d),
         n = plies.length - 1,
         all = buildLines({ width: W, title: plies[0]!, yEnd: plies[n]!.bottom + 30, still });
@@ -131,21 +132,24 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
           : null;
       });
       // Draw the new layout now, into each canvas that holds a window: the cards have moved on
-      // screen already. A canvas's box follows its bitmap from one fixed edge (the main thread
-      // sets which, by the same rule), so a window may change height here, at most two screens:
-      // a ply that moved up keeps its window's bottom, any other keeps its top.
+      // screen already. A canvas's box follows its bitmap from one fixed edge, so a window may
+      // change height here, at most two screens. The main thread says which edge (`up`): the
+      // bottom for a ply that moved up, whose lines now start higher, else the top.
       const f: Job[] = [],
         m = 2 * at[1]!;
       s.forEach((sp, k) => {
         const p = plies[k]!,
-          w = wins.get(p.id),
-          o = was.get(p.id);
-        if (!w || !sp || o == null) return;
+          w = wins.get(p.id);
+        if (!w || !sp || !same) return;
         const b = w[0] + w[1],
-          y = p.top < o ? Math.max(sp[0], b - m) : w[0],
-          h = p.top < o ? b - y : Math.min(sp[1] - y, m);
+          y = p.up ? Math.max(sp[0], b - m) : w[0],
+          h = p.up ? b - y : Math.min(sp[1] - y, m);
         // A window its ply's new lines do not reach is left for the main thread to ask again.
-        if (h > 0 && y < sp[1] && y + h > sp[0]) (draw(k, y, h), f.push([k, y, h]));
+        // A window that keeps its top may start above its ply's new lines, where the ply before
+        // now draws. That ply's canvas often must grow to reach there, and a canvas that changes
+        // size reaches the screen a frame after one that does not: so this canvas draws those
+        // lines too, until the next frame asked for. The main thread keeps the card above cut out.
+        if (h > 0 && y < sp[1] && y + h > sp[0]) (draw(k, y, h, !p.up && k > 0), f.push([k, y, h]));
       });
       post({ g: d.g, s, f });
       return;

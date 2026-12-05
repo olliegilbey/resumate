@@ -283,22 +283,61 @@ describe("startLines", () => {
     expect(cv.style.cssText).toBe(style);
   });
 
-  it("sets each canvas at the window the worker drew at once with a new layout", () => {
+  /** Start a page of three cards, draw its first frame, and move every ply from the third by `by` px. */
+  const moved = (by: number) => {
     const root = page(3);
     startLines(root);
     spans(worker());
     tick(100);
-    worker().done();
-    const cv = root.querySelectorAll("canvas")[1] as HTMLCanvasElement;
-    Object.defineProperty(root, "clientWidth", { configurable: true, get: () => 1265 });
+    const first = worker().done();
+    const plies = [...root.querySelectorAll<HTMLElement>(".ply")];
+    for (const i of [2, 3, 4]) {
+      const top = plies[i]!.offsetTop + by;
+      Object.defineProperty(plies[i], "offsetTop", { configurable: true, get: () => top });
+    }
     observer().fire();
-    // The worker drew ply 1's old window again for the new width, with the spans.
-    spans(worker(), [[1, 320, 400]]);
-    expect(cv.style.top).toBe("20px");
-    expect(cv.style.width).toBe("1265px");
+    return { plies, first, canvas: (i: number) => plies[i]!.querySelector("canvas")! };
+  };
+
+  it("hangs the canvas of a ply that moved up from its bottom, and tells the worker", () => {
+    // The first card shrinks by 100px: the plies below it move up.
+    const { canvas, first } = moved(-100);
+    const [, y, h] = first.f.find((j) => j[0] == 2)!;
+    // Ply 2 is now at 560, 300px tall: its bottom is at 860, the window's at y + h.
+    expect(canvas(2).style.top).toBe("auto");
+    expect(canvas(2).style.bottom).toBe(`${860 - y - h}px`);
+    // The card that shrank did not move: its canvas keeps its top.
+    expect(canvas(1).style.bottom).toBe("");
+    expect(
+      worker()
+        .layouts.at(-1)!
+        .plies.map((p) => !!p.up),
+    ).toEqual([false, false, true, true, true]);
   });
 
-  it("with reduced motion, asks for no frame for the windows drawn with a new layout", () => {
+  it("keeps a canvas's edge through a second measure the worker has not answered", () => {
+    const { canvas } = moved(-100);
+    const bottom = canvas(2).style.bottom;
+    // Measured again with nothing moved (two observers report one change): the worker may
+    // already have drawn the taller window, so only the bottom is still known.
+    observer().fire();
+    expect(canvas(2).style.bottom).toBe(bottom);
+    expect(worker().layouts.at(-1)!.plies[2]!.up).toBe(true);
+  });
+
+  it("sets each canvas at the window the worker drew at once with a new layout, from its top again", () => {
+    const { canvas, first } = moved(-100);
+    const [, y, h] = first.f.find((j) => j[0] == 2)!;
+    // The worker kept the bottom and drew 80px further up.
+    spans(worker(), [[2, y - 80, h + 80]]);
+    expect(canvas(2).style.bottom).toBe("");
+    expect(canvas(2).style.top).toBe(`${y - 80 - 560}px`);
+    // The next measure is free to choose the edge again.
+    observer().fire();
+    expect(worker().layouts.at(-1)!.plies[2]!.up).toBe(false);
+  });
+
+  it("with reduced motion, draws each canvas twice more after a new layout, then no more", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
@@ -312,9 +351,35 @@ describe("startLines", () => {
     tick(150);
     const asked = worker().draws.length;
     observer().fire();
+    // The worker drew every window with the layout. The cuts stay through one frame asked for
+    // after it (the screen may not show that drawing yet) and go with the second.
     spans(worker(), placed);
     tick(200);
-    expect(worker().draws).toHaveLength(asked);
+    expect(worker().draws).toHaveLength(asked + 1);
+    expect(worker().draws.at(-1)!.f).toEqual(placed);
+    worker().done();
+    tick(300);
+    expect(worker().draws).toHaveLength(asked + 2);
+    worker().done();
+    tick(400);
+    expect(worker().draws).toHaveLength(asked + 2);
+  });
+
+  it("with reduced motion, asks again for a window the worker did not draw with the layout", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    startLines(page(3));
+    spans(worker());
+    tick(100);
+    const placed = worker()
+      .done()
+      .f.filter((j) => j[2]);
+    observer().fire();
+    spans(worker(), []);
+    tick(200);
+    expect(worker().draws.at(-1)!.f).toEqual(placed);
   });
 
   it("moves a canvas only once the worker has drawn its new window, then fades the lines in", () => {
