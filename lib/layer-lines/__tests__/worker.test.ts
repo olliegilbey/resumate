@@ -91,6 +91,79 @@ describe("paint", () => {
     expect([canvases[2]!.width, canvases[2]!.height]).toEqual([2560, 1200]);
   });
 
+  /** One window per ply that draws lines, each at the top of its span, at most 600px tall. */
+  const fitting = (): DoneMsg["f"] =>
+    (sent[0] as SpansMsg).s.flatMap((sp, k) =>
+      sp ? [[k, sp[0], Math.min(600, sp[1] - sp[0])] as DoneMsg["f"][number]] : [],
+    );
+
+  it("draws a new layout at once into every window that still fits, and names them with the spans", () => {
+    paint(layout, post);
+    const f = fitting();
+    expect(f.length).toBeGreaterThan(1);
+    paint({ g: 3, f, st: 300, vh: 800, t: 1.5 }, post);
+    const [k, , h] = f[0]!;
+    const drawn = vi.fn();
+    Object.assign(canvases[k]!.ctx, { setTransform: drawn });
+    // The same page at a lower density: no card moved, so every window still fits.
+    paint({ ...layout, g: 4, dpr: 1 }, post);
+    const spans = sent[2] as SpansMsg;
+    expect(spans.g).toBe(4);
+    expect(spans.f).toEqual(f);
+    expect(drawn).toHaveBeenCalledTimes(1);
+    expect([canvases[k]!.width, canvases[k]!.height]).toEqual([1280, h]);
+  });
+
+  it("leaves a window its new span no longer holds, and one that was emptied, for the next request", () => {
+    paint(layout, post);
+    const f = fitting();
+    paint({ g: 3, f, st: 300, vh: 800, t: 0 }, post);
+    // The last window is emptied.
+    const [k, y] = f.at(-1)!;
+    paint({ g: 3, f: [[k, y, 0]], st: 300, vh: 800, t: 0 }, post);
+    paint({ ...layout, g: 4 }, post);
+    expect((sent.at(-1) as SpansMsg).f).toEqual(f.slice(0, -1));
+    // Every card 2000px further down the page: each window is above its ply's new span.
+    const moved = plies.map((b) => ({
+      ...b,
+      top: b.top + 2000,
+      bottom: b.bottom + 2000,
+      inkBottom: b.inkBottom + 2000,
+    }));
+    paint({ ...layout, g: 5, plies: moved }, post);
+    expect((sent.at(-1) as SpansMsg).f).toEqual([]);
+  });
+
+  it("keeps the bottom of a window whose ply the main thread hung from its bottom", () => {
+    paint(layout, post);
+    const f = fitting();
+    paint({ g: 3, f, st: 300, vh: 800, t: 0 }, post);
+    // The last card and the tail move up 100px, and are marked: their lines start higher.
+    const up = plies.map((b, i) =>
+      i > 2
+        ? { ...b, top: b.top - 100, bottom: b.bottom - 100, inkBottom: b.inkBottom - 100, up: true }
+        : b,
+    );
+    paint({ ...layout, g: 4, plies: up }, post);
+    const { s, f: drawn } = sent.at(-1) as SpansMsg;
+    const was = new Map(f.map(([k, y, h]) => [k, y + h]));
+    for (const [k, y, h] of drawn) {
+      if (k > 2) {
+        // The bottom stays; the top is the new span's.
+        expect(y + h).toBe(was.get(k));
+        expect(y).toBe(s[k]![0]);
+      } else expect(y).toBe(f.find((j) => j[0] == k)![1]);
+    }
+    expect(drawn.some((j) => j[0] > 2)).toBe(true);
+  });
+
+  it("draws nothing at once for a page of a new width", () => {
+    paint(layout, post);
+    paint({ g: 3, f: fitting(), st: 300, vh: 800, t: 0 }, post);
+    paint({ ...layout, g: 4, W: 1265 }, post);
+    expect((sent.at(-1) as SpansMsg).f).toEqual([]);
+  });
+
   it("empties a canvas asked for height 0", () => {
     paint(layout, post);
     paint({ g: 3, f: [[1, 100, 800]], st: 0, vh: 800, t: 0 }, post);

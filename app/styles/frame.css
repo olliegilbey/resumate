@@ -22,7 +22,8 @@
     }
   }
 
-  /* The runtime sets top, and height auto (the worker's bitmap sizes it); until then the canvas takes no room. */
+  /* The runtime sets top (or bottom, for one step after a card above shrinks), and height auto (the
+     worker's bitmap sizes it); until then the canvas takes no room. */
   .ply-lines {
     position: absolute;
     top: 0;
