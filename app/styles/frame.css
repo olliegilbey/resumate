@@ -22,7 +22,7 @@
     }
   }
 
-  /* The runtime sets top and height; until then the canvas takes no room. */
+  /* The runtime sets top, and height auto (the worker's bitmap sizes it); until then the canvas takes no room. */
   .ply-lines {
     position: absolute;
     top: 0;

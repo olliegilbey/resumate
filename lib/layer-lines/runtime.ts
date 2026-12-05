@@ -13,6 +13,13 @@
  * takes two steps: the worker draws the new window, says so, and only then
  * does the canvas move. Until then the old window stays put; the quarter
  * screen covers the gap. A ply more than a screen away holds no pixels.
+ * Only the top is set: the canvas's height follows the bitmap the worker
+ * commits, so a window that changes height changes in one step.
+ *
+ * When the page is measured again (a card grows, say), each canvas keeps its
+ * place on the page, not on its card, until the worker has drawn the new
+ * layout: the lines belong to the page, so a card that grows must not drag
+ * them down for a frame.
  *
  * Pixel density adapts to the screen. Lines start at the device's ratio, at
  * most 2. A frame that comes back from the worker slowly means the screen
@@ -35,6 +42,7 @@
  * what it imports to 3072 bytes, minified and gzipped.
  */
 /* eslint-disable functional/no-let, functional/immutable-data -- a DOM runtime: state lives in closures and mutates by design */
+import { plyBox } from "./box";
 import { installProbe } from "./probe";
 import type { DrawMsg, FromWorker, Job, KeepMsg, LayoutMsg, PlyBox, Span } from "./protocol";
 
@@ -110,6 +118,8 @@ export function startLines(root: HTMLElement): () => void {
     g = 0,
     ready = false,
     busy = false,
+    // A new layout's spans just came: draw every placed window once, on screen or not.
+    relaid = false,
     /** The density sent with the last layout, when the last frame was asked for, and slow frames in a row. */
     dpr = 1,
     sent = 0,
@@ -135,6 +145,16 @@ export function startLines(root: HTMLElement): () => void {
       fail();
     }
   };
+  /**
+   * Set a ply's canvas at its window's page y; no window takes it off. The
+   * height is left to the canvas: it follows the bitmap the worker commits,
+   * so a window that grows never shows its new drawing squeezed into the old box.
+   */
+  const place = (p: Ply) => {
+    p.cv.style.cssText =
+      p.h > 0 ? `top:${p.y - p.top}px;height:auto;left:${-p.x}px;width:${W}px` : "";
+    return p;
+  };
 
   /**
    * Read the page: colours, motion, pixel ratio, every ply and card; send them
@@ -145,7 +165,9 @@ export function startLines(root: HTMLElement): () => void {
       found: Ply[] = [],
       boxes: PlyBox[] = [],
       keep: number[] = [],
-      fresh: HTMLCanvasElement[] = [];
+      fresh: HTMLCanvasElement[] = [],
+      // Each canvas's window before this measure, kept while the page width holds.
+      was = new Map(root.clientWidth == W ? plies.map((p) => [p.cv, p]) : []);
     W = root.clientWidth;
     still = motion.matches;
     ready = false;
@@ -166,29 +188,12 @@ export function startLines(root: HTMLElement): () => void {
         cv.style.cssText = "";
         continue;
       }
-      // The contract: `root` is the ply's offsetParent and the ply is the card's, as in the reference.
-      const c = getComputedStyle(card),
-        top = el.offsetTop,
-        x = el.offsetLeft,
-        ds = card.dataset;
-      boxes.push({
-        left: x + card.offsetLeft,
-        inkBottom:
-          top +
-          card.offsetTop +
-          card.offsetHeight -
-          parseFloat(c.paddingBottom) -
-          parseFloat(c.borderBottomWidth) -
-          (Number(ds.ink) || 0),
-        // 0 when unset: the worker fills in the default (`OVER`), so this bundle needs no line maths.
-        over: Number(ds.over) || 0,
-        rest: Number(ds.rest),
-        top,
-        bottom: top + el.offsetHeight,
-        id: keep[keep.length - 1]!,
-      });
-      // The canvas keeps its place until the worker has drawn the new layout.
-      found.push({ cv, top, x, y: 0, h: -1 });
+      const box = plyBox(el, card, keep[keep.length - 1]!),
+        o = was.get(cv);
+      boxes.push(box);
+      // The canvas keeps its place on the page, not on its card, until the worker has drawn the
+      // new layout: the lines are fixed to the page, so a card that grows must not drag them down.
+      found.push(place({ cv, top: box.top, x: el.offsetLeft, y: o?.y ?? 0, h: o?.h ?? -1 }));
     }
     if (fresh.length) {
       const o = fresh.map((cv) => (ids.set(cv, nextId++), cv.transferControlToOffscreen()));
@@ -218,7 +223,7 @@ export function startLines(root: HTMLElement): () => void {
       if ("s" in d) {
         if (d.g == g) {
           d.s.forEach((s, k) => ((plies[k] as Ply).s = s));
-          ready = true;
+          ready = relaid = true;
           request();
         }
         return;
@@ -233,9 +238,7 @@ export function startLines(root: HTMLElement): () => void {
           if (p.y == y && p.h == h) continue;
           p.y = y;
           p.h = h;
-          p.cv.style.cssText = h
-            ? `top:${y - p.top}px;height:${h}px;left:${-p.x}px;width:${W}px`
-            : "";
+          place(p);
         }
         if (d.f.some((j) => j[2])) root.classList.add("lines-on");
       }
@@ -277,8 +280,10 @@ export function startLines(root: HTMLElement): () => void {
         const h = Math.min(z - a, 2 * vh);
         f.push([k, Math.round(Math.max(a, Math.min(z - h, st - vh / 2))), h]);
         // Still, a canvas is drawn only when it moves; in motion, only while on screen.
-      } else if (force || !(still || p.y > st + vh + 40 || b < st - 40)) f.push([k, p.y, p.h]);
+      } else if (force || relaid || !(still || p.y > st + vh + 40 || b < st - 40))
+        f.push([k, p.y, p.h]);
     });
+    relaid = false;
     if (process.env.NEXT_PUBLIC_E2E) {
       force = false;
       pend = waiters;
