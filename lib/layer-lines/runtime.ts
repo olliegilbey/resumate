@@ -14,6 +14,13 @@
  * does the canvas move. Until then the old window stays put; the quarter
  * screen covers the gap. A ply more than a screen away holds no pixels.
  *
+ * Pixel density adapts to the screen. Lines start at the device's ratio, at
+ * most 2. A frame that comes back from the worker slowly means the screen
+ * cannot take that many pixels 30 times a second (canvas pixels, not script,
+ * are the cost on a 2x screen). After {@link SLOW_RUN} slow frames in a row
+ * the density drops by half a step, to no less than 1, and the page is
+ * measured again. The tab keeps the lower density.
+ *
  * One worker serves the tab. A canvas can be handed over only once, and React
  * keeps a page's canvases when only its params change, so the worker and
  * its canvases outlive each run.
@@ -44,8 +51,18 @@ interface Ply {
   h: number;
 }
 
+/**
+ * A frame answered later than this, in ms, counts as slow: the lines are below
+ * 20 frames a second.
+ */
+const SLOW_MS = 50;
+/** Slow frames in a row, in motion, before the density drops. */
+const SLOW_RUN = 6;
+
 let wk: Worker | undefined,
   dead = false,
+  /** The tab's density ceiling, lowered while frames come back slowly. */
+  cap = 2,
   gen = 0,
   nextId = 0;
 /** Canvases handed to the worker, and the id each was given. */
@@ -93,6 +110,10 @@ export function startLines(root: HTMLElement): () => void {
     g = 0,
     ready = false,
     busy = false,
+    /** The density sent with the last layout, when the last frame was asked for, and slow frames in a row. */
+    dpr = 1,
+    sent = 0,
+    slow = 0,
     // e2e probe state: the frozen clock, a forced redraw, and who waits on it
     spent = 0,
     frozen: number | null = null,
@@ -128,6 +149,7 @@ export function startLines(root: HTMLElement): () => void {
     W = root.clientWidth;
     still = motion.matches;
     ready = false;
+    slow = 0;
     g = ++gen;
     // A card gone from the page is no longer observed, so it can be freed.
     for (const c of seen) if (!c.isConnected) (seen.delete(c), ro.unobserve(c));
@@ -180,7 +202,7 @@ export function startLines(root: HTMLElement): () => void {
       W,
       still,
       // Read each time: a zoom or a move to another screen changes it.
-      dpr: Math.min(2, devicePixelRatio || 1),
+      dpr: (dpr = Math.min(cap, devicePixelRatio || 1)),
       paper: cs.getPropertyValue("--paper"),
       ink: cs.getPropertyValue("--wave"),
       plies: boxes,
@@ -191,10 +213,8 @@ export function startLines(root: HTMLElement): () => void {
 
   const onmessage = ({ data: d }: MessageEvent<FromWorker>) =>
     guard(() => {
-      if ("fail" in d) {
-        dead = true;
-        throw 0;
-      }
+      // The worker could not draw: stop for good (`guard` takes the lines away).
+      if ("fail" in d) throw (dead = true);
       if ("s" in d) {
         if (d.g == g) {
           d.s.forEach((s, k) => ((plies[k] as Ply).s = s));
@@ -226,6 +246,11 @@ export function startLines(root: HTMLElement): () => void {
       }
       // Still, a scroll during the frame may need another.
       if (still) request();
+      // In motion, timed from when the frame was asked for.
+      else if ((slow = performance.now() - sent > SLOW_MS ? slow + 1 : 0) >= SLOW_RUN && dpr > 1) {
+        cap = Math.max(1, dpr - 0.5);
+        measure();
+      }
     });
   const onerror = () => {
     dead = true;
@@ -271,6 +296,7 @@ export function startLines(root: HTMLElement): () => void {
       t: (process.env.NEXT_PUBLIC_E2E ? (frozen ?? ms) : ms) / 1000,
     };
     w.postMessage(msg);
+    sent = performance.now();
     if (process.env.NEXT_PUBLIC_E2E) spent = performance.now() - t0;
   };
 
@@ -315,6 +341,7 @@ export function startLines(root: HTMLElement): () => void {
           }),
         worker: w,
         id: (cv) => ids.get(cv),
+        dpr: () => dpr,
       })
     : () => {};
 

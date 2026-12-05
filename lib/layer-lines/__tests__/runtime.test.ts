@@ -324,6 +324,67 @@ describe("startLines", () => {
     expect(worker().layouts.map((l) => l.dpr)).toEqual([1, 2]);
   });
 
+  describe("pixel density under load", () => {
+    let clock = 0;
+    /** Ask for a frame and have the worker answer it `rt` ms later. */
+    let at = 0;
+    const frame = (rt: number) => {
+      clock = at += 40;
+      tick(at);
+      clock += rt;
+      worker().done();
+    };
+    beforeEach(() => {
+      clock = 0;
+      at = 0;
+      vi.spyOn(performance, "now").mockImplementation(() => clock);
+    });
+
+    it("steps down from 2 to 1.5 to 1 after six slow frames in a row, then no further", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      for (let i = 0; i < 6; i++) frame(80);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
+      spans(worker());
+      for (let i = 0; i < 6; i++) frame(80);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5, 1]);
+      spans(worker());
+      for (let i = 0; i < 12; i++) frame(80);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5, 1]);
+    });
+
+    it("keeps full density while frames keep up, and a fast frame resets the count", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      for (let i = 0; i < 20; i++) frame(20);
+      for (let i = 0; i < 5; i++) frame(80);
+      frame(20);
+      for (let i = 0; i < 5; i++) frame(80);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
+    });
+
+    it("never measures again on a 1x screen, however slow the frames", () => {
+      vi.stubGlobal("devicePixelRatio", 1);
+      startLines(page(3));
+      spans(worker());
+      for (let i = 0; i < 12; i++) frame(200);
+      expect(worker().layouts).toHaveLength(1);
+    });
+
+    it("keeps the lower density for the next run in the tab", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      const root = page(3);
+      const stop = startLines(root);
+      spans(worker());
+      for (let i = 0; i < 6; i++) frame(80);
+      stop();
+      startLines(root);
+      expect(worker().layouts.at(-1)!.dpr).toBe(1.5);
+    });
+  });
+
   it("stop disconnects the observers, cancels the frame and stops listening", () => {
     const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
     const stop = startLines(page(3));

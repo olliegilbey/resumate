@@ -72,7 +72,7 @@ function pixels(page: Page, band: { top: number; bottom: number }, inkOnly = fal
         const t = Math.max(top, r.top),
           b = Math.min(bottom, r.bottom);
         if (!r.height || b <= t) continue;
-        const sy = Math.min(2, devicePixelRatio || 1),
+        const sy = window.__lines!.dpr(),
           y0 = Math.floor((t - r.top) * sy),
           y1 = Math.ceil((b - r.top) * sy);
         if (y1 <= y0) continue;
@@ -342,6 +342,43 @@ for (const size of SCREENS) {
     });
   });
 }
+
+// The other timing checks run at 1x. On a 2x screen the cost is canvas pixels,
+// not script: the explorer's lines ran at under 10 frames a second at 1920px.
+test.describe("on a 2x screen, at 1920px", () => {
+  test.use({ deviceScaleFactor: 2, viewport: { width: 1920, height: 1080 } });
+
+  test(
+    "the explorer's lines keep at least 15 frames a second while scrolling",
+    { tag: "@perf" },
+    async ({ page }) => {
+      await page.goto("/resume/view");
+      await expect(page.locator("main.lines-on")).toHaveCount(1);
+      // Let the density settle: it steps down after six slow frames in a row.
+      await page.waitForTimeout(3000);
+      await page.evaluate(() => window.__lines!.stats());
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) => {
+            const max = document.documentElement.scrollHeight - innerHeight;
+            const t0 = performance.now();
+            const step = (now: number) => {
+              const p = Math.min(1, (now - t0) / 3000);
+              window.scrollTo(0, p * max);
+              if (p < 1) requestAnimationFrame(step);
+              else done();
+            };
+            requestAnimationFrame(step);
+          }),
+      );
+      const stats = await page.evaluate(() => window.__lines!.stats());
+      process.stdout.write(
+        `lines-perf /resume/view 1920x1080@2 frames=${stats.frames} workerMeanMs=${stats.workerMeanMs.toFixed(2)}\n`,
+      );
+      expect(stats.frames).toBeGreaterThanOrEqual(45);
+    },
+  );
+});
 
 test.describe("every route, at 1280px", () => {
   const size = { width: 1280, height: 800 };
