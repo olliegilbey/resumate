@@ -329,8 +329,9 @@ describe("startLines", () => {
     /** Ask for a frame and have the worker answer it `rt` ms later. */
     let at = 0;
     const frame = (rt: number) => {
-      tick((at += 40));
-      clock = at + rt;
+      clock = at += 40;
+      tick(at);
+      clock += rt;
       worker().done();
     };
     beforeEach(() => {

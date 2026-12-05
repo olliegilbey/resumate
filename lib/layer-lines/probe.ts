@@ -57,6 +57,8 @@ export interface LinesProbe {
   ): Promise<ImageData | null>;
   /** The summed backing-store area of every line canvas, in device px. */
   area(): Promise<number>;
+  /** The pixel density the canvases are drawn at now: the device's, at most 2, lower on a slow screen. */
+  dpr(): number;
 }
 
 declare global {
@@ -70,7 +72,7 @@ declare global {
  * What the probe needs from the runtime.
  *
  * @example
- * const hooks: ProbeHooks = { freeze, worker, id: (cv) => ids.get(cv) };
+ * const hooks: ProbeHooks = { freeze, worker, id: (cv) => ids.get(cv), dpr: () => 2 };
  */
 export interface ProbeHooks {
   /** Pins the runtime's clock, asks for a redraw, and resolves once it is drawn. */
@@ -79,6 +81,8 @@ export interface ProbeHooks {
   worker: Worker;
   /** The id a canvas was handed to the worker under. */
   id(cv: HTMLCanvasElement): number | undefined;
+  /** The pixel density the canvases are drawn at now. */
+  dpr(): number;
 }
 
 let queries = 0;
@@ -91,7 +95,7 @@ let queries = 0;
  * @returns A recorder the runtime calls once a frame is drawn, with the main
  *   thread's and the worker's script time for it, in ms.
  * @example
- * const record = installProbe(root, { freeze, worker, id: (cv) => ids.get(cv) });
+ * const record = installProbe(root, { freeze, worker, id: (cv) => ids.get(cv), dpr: () => 2 });
  * record(0.4, 3.9);
  */
 export function installProbe(
@@ -128,9 +132,10 @@ export function installProbe(
       frames = sum = max = wsum = wmax = 0;
       return s;
     },
-    inkOver: (el) => inkOver(root, el, read),
+    inkOver: (el) => inkOver(root, el, read, hooks.dpr()),
     read,
     area: async () => (await ask(null)).a,
+    dpr: hooks.dpr,
   };
   return (main, worker) => {
     frames++;
@@ -147,7 +152,12 @@ export function installProbe(
  * unless the element's card is lifted (`z-index` above 0, as keyboard focus
  * does), when none is.
  */
-async function inkOver(root: HTMLElement, el: Element, read: LinesProbe["read"]): Promise<number> {
+async function inkOver(
+  root: HTMLElement,
+  el: Element,
+  read: LinesProbe["read"],
+  dpr: number,
+): Promise<number> {
   const card = el.closest(".card"),
     own = el.closest(".ply")?.querySelector("canvas.ply-lines");
   if (!card || !own || Number(getComputedStyle(card).zIndex) > 0) return 0;
@@ -155,7 +165,6 @@ async function inkOver(root: HTMLElement, el: Element, read: LinesProbe["read"])
     r = el.getBoundingClientRect(),
     x = r.left + r.width / 2,
     rows = Math.round(r.height),
-    dpr = Math.min(2, devicePixelRatio || 1),
     covered = new Uint8Array(rows);
   for (const cv of all.slice(all.indexOf(own as HTMLCanvasElement) + 1)) {
     const c = cv.getBoundingClientRect();
