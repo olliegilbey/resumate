@@ -89,14 +89,18 @@ export interface LayoutMsg extends KeepMsg {
 export type Span = [a: number, z: number] | null;
 
 /**
- * Worker to main: the lines for layout `g` are ready; one span per ply.
+ * Worker to main: the lines for layout `g` are ready; one span per ply. `f`
+ * names the windows the worker drew at once with the new layout: each canvas
+ * whose last window still fits its span. The main thread sets those canvases
+ * and asks only for the rest.
  *
  * @example
- * const msg: SpansMsg = { g: 1, s: [null, [380, 1712], [1650, 2300]] };
+ * const msg: SpansMsg = { g: 1, s: [null, [380, 1712], [1650, 2300]], f: [[1, 400, 1200]] };
  */
 export interface SpansMsg {
   g: number;
   s: Span[];
+  f: Job[];
 }
 
 /**

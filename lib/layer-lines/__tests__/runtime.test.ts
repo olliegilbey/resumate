@@ -1,6 +1,14 @@
 /* eslint-disable functional/no-let, functional/immutable-data -- test doubles record and mutate by design */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CanvasMsg, DoneMsg, DrawMsg, FromWorker, LayoutMsg, SpansMsg } from "../protocol";
+import type {
+  CanvasMsg,
+  DoneMsg,
+  DrawMsg,
+  FromWorker,
+  Job,
+  LayoutMsg,
+  SpansMsg,
+} from "../protocol";
 
 // The runtime keeps one worker per tab in module scope: each test loads a fresh module.
 let startLines: typeof import("../runtime").startLines;
@@ -113,10 +121,13 @@ const worker = () => FakeWorker.all[0] as FakeWorker;
 const observer = () => FakeResizeObserver.all[0] as FakeResizeObserver;
 /** Let the MutationObserver deliver what changed in the page. */
 const mutations = () => new Promise<void>((done) => setTimeout(done, 0));
-/** Answer the latest layout with one span per ply, each covering the whole first screens. */
-const spans = (w: FakeWorker) => {
+/**
+ * Answer the latest layout with one span per ply, each covering the whole first screens, and `f`,
+ * the windows the worker drew at once with it.
+ */
+const spans = (w: FakeWorker, f: Job[] = []) => {
   const l = w.layouts.at(-1)!;
-  w.reply({ g: l.g, s: l.plies.map((p) => [p.top - 50, p.bottom + 50]) } satisfies SpansMsg);
+  w.reply({ g: l.g, s: l.plies.map((p) => [p.top - 50, p.bottom + 50]), f } satisfies SpansMsg);
 };
 
 describe("startLines", () => {
@@ -272,7 +283,22 @@ describe("startLines", () => {
     expect(cv.style.cssText).toBe(style);
   });
 
-  it("with reduced motion, draws every placed canvas again once a new layout is in", () => {
+  it("sets each canvas at the window the worker drew at once with a new layout", () => {
+    const root = page(3);
+    startLines(root);
+    spans(worker());
+    tick(100);
+    worker().done();
+    const cv = root.querySelectorAll("canvas")[1] as HTMLCanvasElement;
+    Object.defineProperty(root, "clientWidth", { configurable: true, get: () => 1265 });
+    observer().fire();
+    // The worker drew ply 1's old window again for the new width, with the spans.
+    spans(worker(), [[1, 320, 400]]);
+    expect(cv.style.top).toBe("20px");
+    expect(cv.style.width).toBe("1265px");
+  });
+
+  it("with reduced motion, asks for no frame for the windows drawn with a new layout", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
@@ -282,15 +308,13 @@ describe("startLines", () => {
     tick(100);
     const placed = worker()
       .done()
-      .f.filter((j) => j[2]).length;
+      .f.filter((j) => j[2]);
+    tick(150);
+    const asked = worker().draws.length;
     observer().fire();
-    spans(worker());
+    spans(worker(), placed);
     tick(200);
-    expect(
-      worker()
-        .draws.at(-1)!
-        .f.filter((j) => j[2]),
-    ).toHaveLength(placed);
+    expect(worker().draws).toHaveLength(asked);
   });
 
   it("moves a canvas only once the worker has drawn its new window, then fades the lines in", () => {

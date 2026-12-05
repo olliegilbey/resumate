@@ -91,6 +91,49 @@ describe("paint", () => {
     expect([canvases[2]!.width, canvases[2]!.height]).toEqual([2560, 1200]);
   });
 
+  /** One window per ply that draws lines, each at the top of its span, at most 600px tall. */
+  const fitting = (): DoneMsg["f"] =>
+    (sent[0] as SpansMsg).s.flatMap((sp, k) =>
+      sp ? [[k, sp[0], Math.min(600, sp[1] - sp[0])] as DoneMsg["f"][number]] : [],
+    );
+
+  it("draws a new layout at once into every window that still fits, and names them with the spans", () => {
+    paint(layout, post);
+    const f = fitting();
+    expect(f.length).toBeGreaterThan(1);
+    paint({ g: 3, f, st: 300, vh: 800, t: 1.5 }, post);
+    const [k, , h] = f[0]!;
+    const drawn = vi.fn();
+    Object.assign(canvases[k]!.ctx, { setTransform: drawn });
+    // The same page at a lower density: no card moved, so every window still fits.
+    paint({ ...layout, g: 4, dpr: 1 }, post);
+    const spans = sent[2] as SpansMsg;
+    expect(spans.g).toBe(4);
+    expect(spans.f).toEqual(f);
+    expect(drawn).toHaveBeenCalledTimes(1);
+    expect([canvases[k]!.width, canvases[k]!.height]).toEqual([1280, h]);
+  });
+
+  it("leaves a window its new span no longer holds, and one that was emptied, for the next request", () => {
+    paint(layout, post);
+    const f = fitting();
+    paint({ g: 3, f, st: 300, vh: 800, t: 0 }, post);
+    // The last window is emptied.
+    const [k, y] = f.at(-1)!;
+    paint({ g: 3, f: [[k, y, 0]], st: 300, vh: 800, t: 0 }, post);
+    paint({ ...layout, g: 4 }, post);
+    expect((sent.at(-1) as SpansMsg).f).toEqual(f.slice(0, -1));
+    // Every card 2000px further down the page: each window is above its ply's new span.
+    const moved = plies.map((b) => ({
+      ...b,
+      top: b.top + 2000,
+      bottom: b.bottom + 2000,
+      inkBottom: b.inkBottom + 2000,
+    }));
+    paint({ ...layout, g: 5, plies: moved }, post);
+    expect((sent.at(-1) as SpansMsg).f).toEqual([]);
+  });
+
   it("empties a canvas asked for height 0", () => {
     paint(layout, post);
     paint({ g: 3, f: [[1, 100, 800]], st: 0, vh: 800, t: 0 }, post);

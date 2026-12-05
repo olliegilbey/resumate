@@ -16,14 +16,18 @@
 import { makePool, type Stroke } from "./brush";
 import { drawPly } from "./draw";
 import { LIFT, OVER, assignPlies, buildLines, type Line } from "./field";
-import type { FromWorker, LayoutMsg, Span, ToWorker } from "./protocol";
+import type { FromWorker, Job, LayoutMsg, Span, ToWorker } from "./protocol";
 
 let layout: LayoutMsg | undefined,
   lines: Line[][] = [],
   pool: Stroke[][] = [],
-  poolWidth = -1;
+  poolWidth = -1,
+  /** The last draw request's screen top, screen height and time. */
+  at = [0, 0, 0];
 /** Every canvas handed over, by id. */
 const canvases = new Map<number, OffscreenCanvas>();
+/** The window each canvas holds, by id: its page y and height. */
+const wins = new Map<number, [y: number, h: number]>();
 
 /** Size a canvas's backing store; `0` gives its pixels back. */
 const size = (cv: OffscreenCanvas, w: number, h: number) => {
@@ -32,11 +36,44 @@ const size = (cv: OffscreenCanvas, w: number, h: number) => {
 };
 
 /**
+ * Size ply `k`'s canvas to a window of the current layout and draw it, for
+ * the screen and time of the last draw request. Height 0 empties it. An id it
+ * never got (a handover that failed) is skipped, not fatal to the tab's lines.
+ */
+const draw = (k: number, y: number, h: number) => {
+  const L = layout!,
+    { dpr, W } = L,
+    id = L.plies[k]!.id,
+    cv = canvases.get(id);
+  if (!cv) return;
+  size(cv, h && Math.round(W * dpr), Math.round(h * dpr));
+  if (!h) return void wins.delete(id);
+  wins.set(id, [y, h]);
+  const g = cv.getContext("2d")!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawPly(g, {
+    lines: lines[k]!,
+    pool,
+    width: W,
+    top: y,
+    height: h,
+    t: at[2]!,
+    scrollTop: at[0]!,
+    viewport: at[1]!,
+    still: L.still,
+    paper: L.paper,
+    ink: L.ink,
+  });
+};
+
+/**
  * Handle one message from the main thread. Canvases are kept. A keep list
  * (alone, or in a layout) empties and lets go of canvases. A layout builds
- * the field and answers with each ply's span. A draw request sizes and draws
- * each window and answers with the windows drawn. Any throw answers
- * `{ fail: 1 }`.
+ * the field, draws it at once into every canvas that holds a window, and
+ * answers with the spans and those windows: a card that changes size is on
+ * screen at once, so the lines must not wait for the main thread to ask. A
+ * draw request sizes and draws each window and answers with the windows
+ * drawn. Any throw answers `{ fail: 1 }`.
  *
  * @param d The message.
  * @param post Sends the answer.
@@ -66,13 +103,15 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
       // A canvas no ply draws (a sticky ply's, or any after a release) is emptied;
       // one no longer on the page is let go.
       for (const [id, cv] of canvases) {
-        if (!on.has(id)) size(cv, 0, 0);
+        if (!on.has(id)) (size(cv, 0, 0), wins.delete(id));
         if (d.keep && !d.keep.includes(id)) canvases.delete(id);
       }
       if (!("plies" in d)) return;
       // A card without data-over comes as 0: it takes the default.
       for (const p of d.plies) p.over ||= OVER;
-      const { plies, W, still } = (layout = d),
+      // Where each ply's top was, while the page keeps its width.
+      const was = new Map(layout?.W == d.W ? layout.plies.map((p) => [p.id, p.top]) : []),
+        { plies, W, still } = (layout = d),
         n = plies.length - 1,
         all = buildLines({ width: W, title: plies[0]!, yEnd: plies[n]!.bottom + 30, still });
       lines = plies.map(() => []);
@@ -91,35 +130,30 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
             ]
           : null;
       });
-      post({ g: d.g, s });
+      // Draw the new layout now, into each canvas that holds a window: the cards have moved on
+      // screen already. A canvas's box follows its bitmap from one fixed edge (the main thread
+      // sets which, by the same rule), so a window may change height here, at most two screens:
+      // a ply that moved up keeps its window's bottom, any other keeps its top.
+      const f: Job[] = [],
+        m = 2 * at[1]!;
+      s.forEach((sp, k) => {
+        const p = plies[k]!,
+          w = wins.get(p.id),
+          o = was.get(p.id);
+        if (!w || !sp || o == null) return;
+        const b = w[0] + w[1],
+          y = p.top < o ? Math.max(sp[0], b - m) : w[0],
+          h = p.top < o ? b - y : Math.min(sp[1] - y, m);
+        // A window its ply's new lines do not reach is left for the main thread to ask again.
+        if (h > 0 && y < sp[1] && y + h > sp[0]) (draw(k, y, h), f.push([k, y, h]));
+      });
+      post({ g: d.g, s, f });
       return;
     }
     if (!("f" in d)) return;
-    const t0 = performance.now(),
-      L = layout!,
-      { dpr, W } = L;
-    for (const [k, y, h] of d.f) {
-      const cv = canvases.get(L.plies[k]!.id);
-      // An id it never got (a handover that failed) is skipped, not fatal to the tab's lines.
-      if (!cv) continue;
-      size(cv, h && Math.round(W * dpr), Math.round(h * dpr));
-      if (!h) continue;
-      const g = cv.getContext("2d")!;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawPly(g, {
-        lines: lines[k]!,
-        pool,
-        width: W,
-        top: y,
-        height: h,
-        t: d.t,
-        scrollTop: d.st,
-        viewport: d.vh,
-        still: L.still,
-        paper: L.paper,
-        ink: L.ink,
-      });
-    }
+    const t0 = performance.now();
+    at = [d.st, d.vh, d.t];
+    for (const j of d.f) draw(...j);
     post({ g: d.g, f: d.f, ms: performance.now() - t0 });
   } catch {
     post({ fail: 1 });

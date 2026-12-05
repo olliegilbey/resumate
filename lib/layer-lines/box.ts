@@ -81,3 +81,33 @@ export function hole([l, t, r, b]: Rect, y: number): string {
   const [a, z] = [t - y, b - y];
   return `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${l}px ${a}px,${r}px ${a}px,${r}px ${z}px,${l}px ${z}px,${l}px ${a}px)`;
 }
+
+/**
+ * The inline style that sits a canvas in its ply. Only one edge is set: the
+ * canvas's height follows the bitmap the worker commits. With `foot` the
+ * canvas hangs from its bottom edge, `foot` px above the ply's own, so a
+ * taller bitmap grows upwards; without it the top is set, and it grows down.
+ *
+ * @param top The canvas's top, px below the ply's.
+ * @param left The canvas's left, px from the ply's.
+ * @param width The page's width in px.
+ * @param foot The canvas's bottom, px above the ply's, to hang it from there.
+ * @param clip A `clip-path` value, from {@link hole}.
+ * @returns The style text.
+ * @example
+ * sit(-50, -140, 1280); // "top:-50px;height:auto;left:-140px;width:1280px"
+ * sit(-50, -140, 1280, 12); // "top:auto;bottom:12px;height:auto;left:-140px;width:1280px"
+ */
+export function sit(
+  top: number,
+  left: number,
+  width: number,
+  foot?: number,
+  clip?: string,
+): string {
+  return (
+    (foot == null ? `top:${top}px` : `top:auto;bottom:${foot}px`) +
+    `;height:auto;left:${left}px;width:${width}px` +
+    (clip ? `;clip-path:${clip}` : "")
+  );
+}

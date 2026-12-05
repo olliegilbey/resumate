@@ -19,7 +19,12 @@
  * When the page is measured again (a card grows, say), each canvas keeps its
  * place on the page, not on its card, until the worker has drawn the new
  * layout: the lines belong to the page, so a card that grows must not drag
- * them down for a frame.
+ * them down for a frame. The worker draws the new layout as soon as it has
+ * it, into the windows the canvases hold, without waiting to be asked: the
+ * cards have already moved on screen, and each frame the lines lag shows as a
+ * flicker. A window may change height there. The canvas's box follows from
+ * one fixed edge, set here before the worker draws: the bottom for a ply that
+ * moved up (its lines now start higher), the top for any other.
  *
  * Pixel density adapts to the screen. Lines start at the device's ratio, at
  * most 2. A frame that comes back from the worker slowly means the screen
@@ -42,7 +47,7 @@
  * what it imports to 3072 bytes, minified and gzipped.
  */
 /* eslint-disable functional/no-let, functional/immutable-data -- a DOM runtime: state lives in closures and mutates by design */
-import { cardRect, hole, plyBox, type Rect } from "./box";
+import { cardRect, hole, plyBox, sit, type Rect } from "./box";
 import { installProbe } from "./probe";
 import type { DrawMsg, FromWorker, Job, KeepMsg, LayoutMsg, PlyBox, Span } from "./protocol";
 
@@ -57,6 +62,8 @@ interface Ply {
   /** Where the canvas sits now: top `y`, height `h`. `h` is 0 when it holds no pixels, -1 before it is placed. */
   y: number;
   h: number;
+  /** The card above, cut out of the canvas from a measure until a frame asked for after it is drawn. */
+  c?: Rect;
 }
 
 /**
@@ -118,8 +125,6 @@ export function startLines(root: HTMLElement): () => void {
     g = 0,
     ready = false,
     busy = false,
-    // A new layout's spans just came: draw every placed window once, on screen or not.
-    relaid = false,
     /** The density sent with the last layout, when the last frame was asked for, and slow frames in a row. */
     dpr = 1,
     sent = 0,
@@ -149,14 +154,12 @@ export function startLines(root: HTMLElement): () => void {
    * Set a ply's canvas at its window's page y; no window takes it off. The
    * height is left to the canvas: it follows the bitmap the worker commits,
    * so a window that grows never shows its new drawing squeezed into the old box.
-   * With `cut`, the canvas shows nowhere over that card.
+   * With `cut`, the canvas shows nowhere over that card. With `foot`, the
+   * canvas hangs from its bottom edge, `foot` px above the ply's own: a
+   * taller bitmap then grows upwards.
    */
-  const place = (p: Ply, cut?: Rect) => {
-    p.cv.style.cssText =
-      p.h > 0
-        ? `top:${p.y - p.top}px;height:auto;left:${-p.x}px;width:${W}px` +
-          (cut ? `;clip-path:${hole(cut, p.y)}` : "")
-        : "";
+  const place = (p: Ply, cut?: Rect, foot?: number) => {
+    p.cv.style.cssText = p.h > 0 ? sit(p.y - p.top, -p.x, W, foot, cut && hole(cut, p.y)) : "";
     return p;
   };
 
@@ -196,12 +199,15 @@ export function startLines(root: HTMLElement): () => void {
       }
       const box = plyBox(el, card, keep[keep.length - 1]!),
         o = was.get(cv),
-        p: Ply = { cv, top: box.top, x: el.offsetLeft, y: 0, h: -1 };
+        p: Ply = { cv, top: box.top, x: el.offsetLeft, y: 0, h: -1 },
+        foot = o && box.top < o.top ? box.bottom - o.y - o.h : undefined;
       boxes.push(box);
       // A placed canvas keeps its place on the page, not on its card, until the worker has drawn
       // the new layout: the lines belong to the page, so a card that grows must not drag them
       // down. Its old drawing must not cover the card before it, which may have grown: cut it out.
-      found.push(o ? place({ ...p, y: o.y, h: o.h }, cut) : p);
+      // The worker draws the new layout at once and may change the window's height: a ply that
+      // moved up hangs its canvas from the bottom, so the bitmap grows up to its new lines.
+      found.push(o ? place({ ...p, y: o.y, h: o.h, c: cut }, cut, foot) : p);
       cut = cardRect(card, box);
     }
     if (fresh.length) {
@@ -225,6 +231,19 @@ export function startLines(root: HTMLElement): () => void {
     w.postMessage(msg);
   };
 
+  /**
+   * The worker drew these windows for this layout: set each canvas at its own. With `cut` the
+   * card above stays cut out: the word that a layout was drawn can come before the screen
+   * shows the drawing, and the old one would cover that card.
+   */
+  const put = (f: Job[], cut?: 1) => {
+    for (const [k, y, h] of f) {
+      const p = plies[k] as Ply;
+      if (p.y != y || p.h != h || p.cv.style.clipPath || p.cv.style.bottom)
+        place(Object.assign(p, { y, h }), cut && p.c);
+    }
+  };
+
   const onmessage = ({ data: d }: MessageEvent<FromWorker>) =>
     guard(() => {
       // The worker could not draw: stop for good (`guard` takes the lines away).
@@ -237,7 +256,9 @@ export function startLines(root: HTMLElement): () => void {
             // A kept window its new span no longer holds gets a new window.
             if (s && p.h > 0 && (p.y < s[0] || p.y + p.h > s[1])) p.h = -1;
           });
-          ready = relaid = true;
+          // The worker drew these with the layout, at once.
+          put(d.f, 1);
+          ready = true;
           request();
         }
         return;
@@ -247,11 +268,7 @@ export function startLines(root: HTMLElement): () => void {
       busy = false;
       // The worker has drawn each window: now move the canvas to it. A frame for an older layout is let be.
       if (d.g == g) {
-        for (const [k, y, h] of d.f) {
-          const p = plies[k] as Ply;
-          // Drawn for this layout: set at its window, and any cut from a remeasure is gone.
-          if (p.y != y || p.h != h || p.cv.style.clipPath) place(Object.assign(p, { y, h }));
-        }
+        put(d.f);
         if (d.f.some((j) => j[2])) root.classList.add("lines-on");
       }
       if (process.env.NEXT_PUBLIC_E2E) {
@@ -292,10 +309,8 @@ export function startLines(root: HTMLElement): () => void {
         const h = Math.min(z - a, 2 * vh);
         f.push([k, Math.round(Math.max(a, Math.min(z - h, st - vh / 2))), h]);
         // Still, a canvas is drawn only when it moves; in motion, only while on screen.
-      } else if (force || relaid || !(still || p.y > st + vh + 40 || b < st - 40))
-        f.push([k, p.y, p.h]);
+      } else if (force || !(still || p.y > st + vh + 40 || b < st - 40)) f.push([k, p.y, p.h]);
     });
-    relaid = false;
     if (process.env.NEXT_PUBLIC_E2E) {
       force = false;
       pend = waiters;
