@@ -27,9 +27,10 @@
  * moved up (its lines now start higher), the top for any other.
  *
  * Pixel density adapts to the screen. Lines start at the device's ratio, at
- * most 2. A frame that comes back from the worker slowly means the screen
- * cannot take that many pixels 30 times a second (canvas pixels, not script,
- * are the cost on a 2x screen). After {@link SLOW_RUN} slow frames in a row
+ * most 2. A frame asked for late (the last still with the worker, or no
+ * animation frame from the browser) means the screen cannot take that many
+ * pixels 30 times a second (canvas pixels, not script, are the cost on a 2x
+ * screen). After {@link SLOW_RUN} slow frames in a row
  * the density drops by half a step, to no less than 1, and the page is
  * measured again. The tab keeps the lower density.
  *
@@ -53,10 +54,13 @@ import type { DrawMsg, FromWorker, Job, KeepMsg, LayoutMsg, PlyBox } from "./pro
 import { jobs, type Ply } from "./window";
 
 /**
- * A frame answered later than this, in ms, counts as slow: the lines are below
- * 20 frames a second.
+ * A frame asked for later than this after the one before, in ms, counts as
+ * slow: the lines are below 22 frames a second. Above 40, so that a 50Hz or
+ * 75Hz screen, where every frame comes 40ms after the last, is not slow.
  */
-const SLOW_MS = 50;
+const SLOW_MS = 45;
+/** A gap this long, in ms, is a pause (a hidden tab, nothing on screen), not a slow frame. */
+const PAUSE = 1000;
 /** Slow frames in a row, in motion, before the density drops. */
 const SLOW_RUN = 6;
 
@@ -111,9 +115,8 @@ export function startLines(root: HTMLElement): () => void {
     g = 0,
     ready = false,
     busy = false,
-    /** The density sent with the last layout, when the last frame was asked for, and slow frames in a row. */
+    /** The density sent with the last layout, and slow frames in a row. */
     dpr = 1,
-    sent = 0,
     slow = 0,
     // e2e probe state: the frozen clock, a forced redraw, and who waits on it
     spent = 0,
@@ -280,11 +283,6 @@ export function startLines(root: HTMLElement): () => void {
       }
       // Still, a scroll during the frame may need another.
       if (still) request();
-      // In motion, timed from when the frame was asked for.
-      else if ((slow = performance.now() - sent > SLOW_MS ? slow + 1 : 0) >= SLOW_RUN && dpr > 1) {
-        cap = Math.max(1, dpr - 0.5);
-        measure();
-      }
     });
   const onerror = () => {
     dead = true;
@@ -307,6 +305,7 @@ export function startLines(root: HTMLElement): () => void {
     }
     if (!f.length) return;
     busy = true;
+    const gap = ms - last;
     last = ms;
     const msg: DrawMsg = {
       g,
@@ -316,8 +315,15 @@ export function startLines(root: HTMLElement): () => void {
       t: (process.env.NEXT_PUBLIC_E2E ? (frozen ?? ms) : ms) / 1000,
     };
     w.postMessage(msg);
-    sent = performance.now();
     if (process.env.NEXT_PUBLIC_E2E) spent = performance.now() - t0;
+    // In motion a frame is asked for every 33ms or so, unless the last is still with the worker
+    // or the browser ran no animation frame: either way the screen cannot keep up. Timing the
+    // worker's answer alone missed the second: the worker answers at once and the browser's
+    // graphics process falls behind.
+    if (!still && (slow = gap > SLOW_MS && gap < PAUSE ? slow + 1 : 0) >= SLOW_RUN && dpr > 1) {
+      cap = Math.max(1, dpr - 0.5);
+      measure();
+    }
   };
 
   /** One animation frame: in motion, loop at 30 a second at most; still, once. One frame in flight. */
