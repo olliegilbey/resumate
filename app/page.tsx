@@ -93,7 +93,9 @@ export default function HomePage() {
           <AboutSection summary={data.summary} interests={data.interests} />
         </Card>
       )}
-      <Card width={420} at={0.7} ink={16} over={5}>
+      {/* ink: the last row has no padding under it, so its words end 2px above the card's
+          padding. The lines are held back from there; a larger number lets them rest on the words. */}
+      <Card width={420} at={0.7} ink={2} over={5}>
         <RouteRow href="/resume/view" title="Experience" description="Everything I’ve done" />
         <RouteRow href="/resume" title="Resume" description="A PDF built for the role" />
         <RouteRow
