@@ -6,7 +6,7 @@
  * approved reference prototype
  * (`docs/superpowers/specs/2026-12-04-design-system-overhaul-reference.html`,
  * `envAt`, `layout()` and `draw()`). Every constant and the order of operations
- * are the reference's.
+ * are the reference's, but for `WASH`.
  */
 /* eslint-disable functional/no-let, functional/immutable-data -- verbatim port of the approved reference; the loops mutate by design */
 import { FS, POOL, SPARE, hash } from "./brush";
@@ -29,6 +29,15 @@ export const OVER = 10;
 export const LIFT = 6;
 /** How deep a card sits in the water: 1 keeps every crest off it, 0 leaves the water free. */
 export const DEPTH = 0.3;
+/**
+ * The most of a crest's full height that may wash over a card, past its limit,
+ * in px. `DEPTH` lets seven tenths of a crest over, which is a few px for most
+ * lines and 50px for the tallest: near the title, at the left edge, on a page
+ * about 530px wide. With this the first line in front of a card covers no more
+ * than `over + WASH - LIFT` of it, 28px of a button, on any page. Not in the
+ * reference: its page was measured at three widths, where 27px was the most.
+ */
+export const WASH = 24;
 /** The same dial for the title: how far its first lines are held back. */
 export const HERO = 0.5;
 
@@ -192,11 +201,13 @@ export function rise(line: Line, u: number, t: number): number {
  * For each line, the index of the ply whose canvas draws it: 1 + the number
  * of cards it passes in front of. Ply 0 is the title; ply `k` is `cards[k - 1]`.
  * A line passes in front of a card if a crest of DEPTH (1 when still) times its
- * full height, at the card's left edge, covers no more than the card's limit.
+ * full height, at the card's left edge, covers no more than the card's limit,
+ * and its full height covers no more than WASH past that.
  * The last card is never passed, so the caller passes the page's tail ply as
  * the last card (that is why lines still pass in front of the footer). With no
  * cards every line gets ply 1. Lines are in order down the page.
  *
+ * @param wash The cap on a full crest past the limit; `Infinity` gives the reference's rule.
  * @example
  * const plies = assignPlies(lines, cards, 1280, false); // e.g. [1, 1, 2, 2, 3]
  */
@@ -205,17 +216,18 @@ export function assignPlies(
   cards: readonly Box[],
   width: number,
   still: boolean,
+  wash = WASH,
 ): number[] {
   const depth = still ? 1 : DEPTH;
   let k = 1;
   return lines.map((l) => {
     // plies[k] in the reference is cards[k - 1]; the last card is never tested
-    while (
-      k < cards.length &&
-      l.y - depth * 1.3 * l.amp * envAt(uOf(cards[k - 1] as Box, width)) - LIFT >=
-        (cards[k - 1] as Box).inkBottom - (cards[k - 1] as Box).over
-    )
-      k++;
+    for (; k < cards.length; k++) {
+      const c = cards[k - 1] as Box,
+        // the line's full height at the card's left edge, where the water stands tallest on it
+        crest = 1.3 * l.amp * envAt(uOf(c, width));
+      if (l.y - Math.max(depth * crest, crest - wash) - LIFT < c.inkBottom - c.over) break;
+    }
     return k;
   });
 }
