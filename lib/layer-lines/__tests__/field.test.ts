@@ -1,7 +1,6 @@
 /* eslint-disable functional/no-let -- seeded test loops mutate by design */
 import { describe, expect, it } from "vitest";
-import { DEPTH, HERO, LIFT, REST, WASH, assignPlies, buildLines, envAt, rise } from "../field";
-import type { Line } from "../field";
+import { DEPTH, HERO, LIFT, REST, assignPlies, buildLines, envAt, rise } from "../field";
 import { mulberry32, randomLayout, type Layout } from "./layouts";
 
 const RUNS = 200;
@@ -96,18 +95,14 @@ describe("layer-line field", () => {
     expect(checked).toBeGreaterThan(1000);
   });
 
-  it("with motion on, sits the first front line where DEPTH and WASH say", () => {
+  it("with motion on, sits the first front line where DEPTH says", () => {
     let checked = 0;
     forLayouts((l) => {
       const lines = build(l, false);
       const plies = assignPlies(lines, l.cards, l.width, false);
-      const clear = (i: number, k: number) => {
-        const crest = 1.3 * lines[i]!.amp * envAt(uOf(l.cards[k]!.left, l.width));
-        return (
-          lines[i]!.y - Math.max(DEPTH * crest, crest - WASH) - LIFT >=
-          l.cards[k]!.inkBottom - l.cards[k]!.over
-        );
-      };
+      const clear = (i: number, k: number) =>
+        lines[i]!.y - DEPTH * 1.3 * lines[i]!.amp * envAt(uOf(l.cards[k]!.left, l.width)) - LIFT >=
+        l.cards[k]!.inkBottom - l.cards[k]!.over;
       for (let k = 0; k < l.cards.length - 1; k++) {
         const first = plies.findIndex((p) => p > k + 1);
         if (first < 0) continue;
@@ -120,63 +115,6 @@ describe("layer-line field", () => {
       }
     });
     expect(checked).toBeGreaterThan(100);
-  });
-
-  it("with motion on, the first front line washes no more than WASH past a card's limit", () => {
-    let checked = 0,
-      tall = 0,
-      worst = -Infinity; // the most any crest covers past `over + WASH - LIFT`
-    forLayouts((l) => {
-      const lines = build(l, false);
-      const plies = assignPlies(lines, l.cards, l.width, false);
-      for (let k = 0; k < l.cards.length - 1; k++) {
-        const card = l.cards[k]!,
-          line = lines[plies.findIndex((p) => p > k + 1)],
-          u0 = uOf(card.left, l.width);
-        if (!line) continue;
-        // a crest this tall would wash further under DEPTH alone
-        if ((1 - DEPTH) * 1.3 * line.amp * envAt(u0) > WASH) tall++;
-        // the water is lower to the right, so the card's left edge is its worst place
-        for (let s = 0; s <= 10; s++)
-          for (let t = 0; t < 20; t++) {
-            const u = u0 + ((1 - u0) * s) / 10;
-            const cover = card.inkBottom - (line.y - rise(line, u, t * 7.3));
-            worst = Math.max(worst, cover - (card.over + WASH - LIFT));
-            checked++;
-          }
-      }
-    });
-    expect(worst).toBeLessThanOrEqual(1e-9);
-    expect(checked).toBeGreaterThan(1000);
-    expect(tall).toBeGreaterThan(10);
-  });
-
-  it("holds a tall crest further back than DEPTH alone, and a low one no further", () => {
-    const line = (y: number, amp: number): Line => ({
-      y,
-      amp,
-      alpha: 1,
-      phase: 0,
-      weight: 1,
-      s0: 0.4,
-      tr: 0.78,
-      skew: 0,
-      strip: 0,
-      q0: 0,
-    });
-    // Two cards at the left edge, where the water stands 1.6 high; the last is never passed.
-    const cards = [
-      { left: 0, inkBottom: 1000, over: 10 },
-      { left: 0, inkBottom: 3000, over: 10 },
-    ];
-    // amp 40: a full crest of 83.2px. DEPTH alone would pass it from y 1020.96; WASH holds it to 1055.2.
-    expect(
-      assignPlies([line(1030, 40), line(1055, 40), line(1056, 40)], cards, 1000, false),
-    ).toEqual([1, 1, 2]);
-    // amp 10: a full crest of 20.8px, under WASH, so DEPTH decides as before: from y 1002.24.
-    expect(assignPlies([line(1002, 10), line(1003, 10)], cards, 1000, false)).toEqual([1, 2]);
-    // still, no crest passes the limit, as before: from y 1079.2.
-    expect(assignPlies([line(1079, 40), line(1080, 40)], cards, 1000, true)).toEqual([1, 2]);
   });
 
   it("holds the first lines under the title by HERO, and by 1 when still", () => {

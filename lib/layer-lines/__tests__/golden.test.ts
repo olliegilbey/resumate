@@ -53,8 +53,7 @@ describe("golden: agrees with the reference prototype", () => {
           const refPly = ref.flatMap((p, k) => p.lines.map(() => k));
           expect(lines).toHaveLength(refLines.length);
 
-          // The reference has no WASH: without the cap, the port must agree with it line for line.
-          const plies = assignPlies(lines, c.cards, width, still, Infinity);
+          const plies = assignPlies(lines, c.cards, width, still);
           if (c.name === "two close limits" && !still)
             // one line clears both close cards in one step
             expect(plies.some((p, i) => i > 0 && p - plies[i - 1]! >= 2)).toBe(true);
