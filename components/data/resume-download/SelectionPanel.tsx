@@ -119,7 +119,7 @@ export function SelectionPanel(props: SelectionPanelProps) {
         <Field
           label="role profile"
           htmlFor="role-select"
-          hint={`Picks the most relevant of my ${totalExperiences}+ achievements for the role.`}
+          hint={`Fixed rules, no AI model: picks the most relevant of my ${totalExperiences}+ achievements for the role.`}
         >
           <select
             id="role-select"

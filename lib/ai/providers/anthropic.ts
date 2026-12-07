@@ -1,5 +1,5 @@
 /**
- * Anthropic Provider (Claude Sonnet 4.5 / Haiku 4.5)
+ * Anthropic Provider (Claude Sonnet 5.5 / Haiku 5.5; the ids live in `types.ts`)
  *
  * Uses the official @anthropic-ai/sdk for API calls.
  */

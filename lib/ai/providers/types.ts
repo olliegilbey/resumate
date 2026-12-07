@@ -88,16 +88,16 @@ export const AI_MODELS: Record<AIProvider, ModelConfig> = {
   },
   "claude-sonnet": {
     provider: "anthropic",
-    model: "claude-sonnet-4-20250514", // Claude Sonnet 4
-    label: "Claude Sonnet 4",
+    model: "claude-sonnet-5-5",
+    label: "Claude Sonnet 5.5",
     cost: "paid",
     contextWindow: 200000,
     maxOutputTokens: 8192,
   },
   "claude-haiku": {
     provider: "anthropic",
-    model: "claude-3-5-haiku-20241022", // Claude Haiku 3.5
-    label: "Claude Haiku 3.5",
+    model: "claude-haiku-5-5",
+    label: "Claude Haiku 5.5",
     cost: "paid",
     contextWindow: 200000,
     maxOutputTokens: 8192,
