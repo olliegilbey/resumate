@@ -1,5 +1,7 @@
 /* eslint-disable functional/no-let -- test doubles record and mutate by design */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DrawOptions } from "../draw";
+import { assignPlies, buildLines } from "../field";
 import type { DoneMsg, FromWorker, LayoutMsg, PlyBox, ReadReply, SpansMsg } from "../protocol";
 
 // The worker keeps its canvases in module scope: each test loads a fresh module.
@@ -89,6 +91,26 @@ describe("paint", () => {
     expect(done.ms).toBeGreaterThanOrEqual(0);
     expect([canvases[1]!.width, canvases[1]!.height]).toEqual([2560, 1600]);
     expect([canvases[2]!.width, canvases[2]!.height]).toEqual([2560, 1200]);
+  });
+
+  it("tells each canvas how far down its paper must reach: the foot of all that lies behind it", async () => {
+    const drawPly = vi.fn();
+    vi.resetModules();
+    vi.doMock("../draw", () => ({ drawPly }));
+    ({ paint } = await import("../lines.worker"));
+    vi.doUnmock("../draw");
+    paint({ c: plies.map((p) => p.id), o: canvases as unknown as OffscreenCanvas[] }, post);
+    paint(layout, post);
+    paint({ g: 3, f: [1, 2, 3].map((k) => [k, 0, 1500]), st: 0, vh: 1500, t: 0 }, post);
+    const under = drawPly.mock.calls.map((c) => (c[1] as DrawOptions).under);
+    // Canvas 1 lies over the sky; canvas 2 over card 1 and the troughs of the lines behind it.
+    const all = buildLines({ width: 1280, title: plies[0]!, yEnd: 1474, still: false }),
+      by = assignPlies(all, plies.slice(1), 1280, false),
+      trough = (k: number) =>
+        Math.max(...all.filter((_, i) => by[i]! <= k).map((l) => l.y + l.amp * 1.6 + 8));
+    // 4px past the foot of the ply before, so a card's border never shows under the paper.
+    expect(under).toEqual([204, Math.max(604, trough(1)), Math.max(964, trough(2))]);
+    expect(under[1]).toBeGreaterThan(604);
   });
 
   /** One window per ply that draws lines, each at the top of its span, at most 600px tall. */

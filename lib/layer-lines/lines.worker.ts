@@ -20,6 +20,8 @@ import type { FromWorker, Job, LayoutMsg, Span, ToWorker } from "./protocol";
 
 let layout: LayoutMsg | undefined,
   lines: Line[][] = [],
+  /** For each ply, the page y its sheets of paper must reach: the foot of all behind its canvas. */
+  under: number[] = [],
   pool: Stroke[][] = [],
   poolWidth = -1,
   /** The last draw request's screen top, screen height and time. */
@@ -58,6 +60,7 @@ const draw = (k: number, y: number, h: number, prev?: boolean) => {
     width: W,
     top: y,
     height: h,
+    under: under[k]!,
     t: at[2]!,
     scrollTop: at[0]!,
     viewport: at[1]!,
@@ -119,6 +122,15 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
       // The tail is the last card: assignPlies never passes it, so lines run on past the footer.
       assignPlies(all, plies.slice(1), W, still).forEach((k, i) => lines[k]!.push(all[i]!));
       if (W != poolWidth) pool = makePool((poolWidth = W));
+      // What each ply's sheets of paper must hide: all behind its canvas, so the plies before it
+      // and their lines, down to the lowest of them. 4px past a ply's foot: a canvas whose
+      // bitmap width was rounded is drawn a little small, and a card's border must not show.
+      let u = 0;
+      under = lines.map((ls, k) => {
+        const r = (u = Math.max(u, (plies[k - 1]?.bottom ?? -4) + 4));
+        for (const l of ls) u = Math.max(u, l.y + l.amp * 1.6 + 8);
+        return r;
+      });
       // A canvas holds the lines behind its own card: from the first crest down to the last trough.
       const s = lines.map((ls, k): Span => {
         const f = ls[0],

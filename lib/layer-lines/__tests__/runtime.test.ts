@@ -472,25 +472,27 @@ describe("startLines", () => {
   });
 
   describe("pixel density under load", () => {
-    let clock = 0;
-    /** Ask for a frame and have the worker answer it `rt` ms later. */
+    /**
+     * On a 60Hz screen, ask for a frame `gap` ms after the last one asked for, and answer it.
+     * The animation frame 16ms after the last is too soon to ask at: it shows the screen's rate.
+     */
     let at = 0;
-    const frame = (rt: number) => {
-      clock = at += 40;
-      tick(at);
-      clock += rt;
+    const frame = (gap: number) => {
+      if (at) tick(at + 16);
+      tick((at += gap));
       worker().done();
     };
     beforeEach(() => {
-      clock = 0;
       at = 0;
-      vi.spyOn(performance, "now").mockImplementation(() => clock);
     });
 
     it("steps down from 2 to 1.5 to 1 after six slow frames in a row, then no further", () => {
       vi.stubGlobal("devicePixelRatio", 2);
       startLines(page(3));
       spans(worker());
+      // The first frame has none before it: never slow.
+      frame(80);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
       for (let i = 0; i < 6; i++) frame(80);
       expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
       spans(worker());
@@ -501,13 +503,85 @@ describe("startLines", () => {
       expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5, 1]);
     });
 
+    it("counts a frame slow when asked for more than 45ms after the last, the worker busy or not", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      // 40ms is every frame of a 50Hz or 75Hz screen: not slow.
+      for (let i = 0; i < 12; i++) frame(45);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
+      // The worker answers each frame at once here: the browser ran its animation frames late.
+      for (let i = 0; i < 6; i++) frame(46);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
+    });
+
+    it("counts a frame slow when the worker held the one before for too long", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      tick((at += 33));
+      for (let i = 0; i < 6; i++) {
+        // An animation frame comes every 17ms. The worker answers after two: the next is asked 51ms on.
+        tick((at += 17));
+        tick((at += 17));
+        worker().done();
+        tick((at += 17));
+      }
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
+    });
+
+    it("takes a gap of a second or more for a pause, not a slow frame", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      for (let i = 0; i < 12; i++) frame(1000);
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
+    });
+
+    it("does not take a 40Hz screen for a slow one: its limit is two of its own frames", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      // An animation frame every 25ms: a frame is asked for at every second one, 50ms apart.
+      for (let i = 0; i < 14; i++) {
+        tick((at += 25));
+        worker().done();
+        tick((at += 25));
+      }
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
+      // Now it misses one animation frame in three: 75ms apart.
+      for (let i = 0; i < 6; i++) {
+        tick((at += 50));
+        worker().done();
+        tick((at += 25));
+      }
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
+    });
+
+    it("lowers the density in place of the frame, so no answer comes for a layout gone", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      for (let i = 0; i < 6; i++) frame(80);
+      const asked = worker().draws.length;
+      tick(at + 16);
+      tick((at += 80));
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
+      expect(worker().draws).toHaveLength(asked);
+      // The new layout's spans start the frames again.
+      spans(worker());
+      tick((at += 33));
+      expect(worker().draws).toHaveLength(asked + 1);
+      expect(worker().draws.at(-1)!.g).toBe(worker().layouts.at(-1)!.g);
+    });
+
     it("keeps full density while frames keep up, and a fast frame resets the count", () => {
       vi.stubGlobal("devicePixelRatio", 2);
       startLines(page(3));
       spans(worker());
-      for (let i = 0; i < 20; i++) frame(20);
+      for (let i = 0; i < 20; i++) frame(33);
       for (let i = 0; i < 5; i++) frame(80);
-      frame(20);
+      frame(33);
       for (let i = 0; i < 5; i++) frame(80);
       expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
     });
@@ -525,7 +599,7 @@ describe("startLines", () => {
       const root = page(3);
       const stop = startLines(root);
       spans(worker());
-      for (let i = 0; i < 6; i++) frame(80);
+      for (let i = 0; i < 7; i++) frame(80);
       stop();
       startLines(root);
       expect(worker().layouts.at(-1)!.dpr).toBe(1.5);

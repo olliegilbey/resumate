@@ -13,6 +13,11 @@ import { LIFT, sample, type Line } from "./field";
 
 /** How far past the drawn range a line may sit and still reach into it, in px. */
 const REACH = 140;
+/**
+ * How far below its wave a line's ink may sit, in px, with room to spare: the
+ * pressure is at most 2.24 and a stroke's lower edge at most 3.02 (6.75px).
+ */
+export const FOOT = 8;
 
 /**
  * Scratch shared by every call: the wave (`Y`) and its pressure (`V`) every
@@ -29,7 +34,7 @@ const out = new Float64Array(2);
  * What {@link drawPly} needs to draw one canvas.
  *
  * @example
- * const o: DrawOptions = { lines, pool, width: 1280, top: 900, height: 1600, t: 12.3,
+ * const o: DrawOptions = { lines, pool, width: 1280, top: 900, height: 1600, under: 880, t: 12.3,
  *   scrollTop: 1200, viewport: 800, still: false, paper: "#f4f0e4", ink: "#4d699b" };
  */
 export interface DrawOptions {
@@ -43,6 +48,11 @@ export interface DrawOptions {
   top: number;
   /** Canvas height in CSS px. */
   height: number;
+  /**
+   * Page y of the foot of all that lies behind this canvas: the plies before
+   * its own, and their lines. Every sheet of paper reaches at least this far.
+   */
+  under: number;
   /** Time in seconds. */
   t: number;
   /** Page y of the top of the screen. */
@@ -64,11 +74,17 @@ export interface DrawOptions {
  * In motion only the lines near the screen are drawn, since the loop redraws
  * every frame. Still, the whole canvas is drawn, since it is drawn once.
  *
+ * A line's sheet of paper stops where there is nothing left for it to hide:
+ * below `under` and below the ink of the lines drawn before it. The page
+ * behind is paper already, so the picture is the same as a sheet that runs to
+ * the canvas's foot, and the fill is a narrow band, not most of the canvas.
+ * Filling to the foot cost a screen of pixels for every line, every frame.
+ *
  * @param g The canvas's 2D context, with its transform set.
  * @param o What to draw; see {@link DrawOptions}.
  * @example
  * g.setTransform(dpr, 0, 0, dpr, 0, 0);
- * drawPly(g, { lines, pool, width, top, height, t: ms / 1000, scrollTop, viewport,
+ * drawPly(g, { lines, pool, width, top, height, under, t: ms / 1000, scrollTop, viewport,
  *   still: false, paper, ink });
  */
 export function drawPly(
@@ -91,6 +107,8 @@ export function drawPly(
     Q = new Float64Array(NQ + 1);
   }
   g.clearRect(0, 0, W, h);
+  // the lowest thing a sheet must hide so far, in canvas px: what lies behind, then each line's ink
+  let low = o.under - top;
   for (const l of lines) {
     if (l.y < lo || l.y > hi) continue;
     // settle: a line rides high as it enters the screen and sinks to rest as it travels up
@@ -99,15 +117,18 @@ export function drawPly(
     for (let b = 0; b < nb; b++) {
       const u = (-12 + b * SL) / W;
       sample(l, u, t, out);
-      Y[b] = base - (out[0] as number);
+      const y = base - (out[0] as number);
+      Y[b] = y;
+      if (y + FOOT > low) low = y + FOOT;
       // pressure: heavier on the left and on a crest
       V[b] = l.weight * (0.55 + 0.75 * (1 - u)) * (out[1] as number);
     }
-    // the sheet of paper below this line hides what is behind it
+    // the sheet of paper below this line hides what is behind it, as far down as there is any
     g.beginPath();
     for (let b = 0; b < nb; b++) g.lineTo(-12 + b * SL, Y[b] as number);
-    g.lineTo(W + 12, h);
-    g.lineTo(-12, h);
+    const foot = Math.min(h, low);
+    g.lineTo(W + 12, foot);
+    g.lineTo(-12, foot);
     g.closePath();
     g.globalAlpha = 1;
     g.fillStyle = o.paper;
