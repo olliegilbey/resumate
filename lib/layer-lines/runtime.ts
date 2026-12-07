@@ -56,7 +56,9 @@ import { jobs, type Ply } from "./window";
 /**
  * A frame asked for later than this after the one before, in ms, counts as
  * slow: the lines are below 22 frames a second. Above 40, so that a 50Hz or
- * 75Hz screen, where every frame comes 40ms after the last, is not slow.
+ * 75Hz screen, where every frame comes 40ms after the last, is not slow. A
+ * busy page counts too (six late frames in a row, with no long gap between):
+ * the lines cannot tell it from a slow screen, and fewer pixels help both.
  */
 const SLOW_MS = 45;
 /** A gap this long, in ms, is a pause (a hidden tab, nothing on screen), not a slow frame. */
@@ -118,6 +120,9 @@ export function startLines(root: HTMLElement): () => void {
     /** The density sent with the last layout, and slow frames in a row. */
     dpr = 1,
     slow = 0,
+    /** The last animation frame, and the shortest time between two: the screen's own rate. */
+    prev = -1e9,
+    fast = 1e9,
     // e2e probe state: the frozen clock, a forced redraw, and who waits on it
     spent = 0,
     frozen: number | null = null,
@@ -296,7 +301,26 @@ export function startLines(root: HTMLElement): () => void {
     const t0 = performance.now(),
       st = -root.getBoundingClientRect().top,
       vh = innerHeight,
-      f = jobs(plies, st, vh, still, force);
+      f = jobs(plies, st, vh, still, force),
+      gap = ms - last;
+    if (f.length) last = ms;
+    // In motion a frame is asked for every 33ms or so, unless the last is still with the worker
+    // or the browser ran no animation frame: either way the screen cannot keep up. Timing the
+    // worker's answer alone missed the second: the worker answers at once and the browser's
+    // graphics process falls behind. A screen under 45Hz shows every second frame later than
+    // SLOW_MS, so the limit is two of its own frames, to 65ms at most. The density drops
+    // in place of this frame, not after it: its answer would be for a layout already gone.
+    if (
+      f.length &&
+      !still &&
+      (slow = gap > Math.max(SLOW_MS, Math.min(2 * fast + 5, 65)) && gap < PAUSE ? slow + 1 : 0) >=
+        SLOW_RUN &&
+      dpr > 1
+    ) {
+      cap = Math.max(1, dpr - 0.5);
+      measure();
+      return;
+    }
     if (process.env.NEXT_PUBLIC_E2E) {
       force = false;
       pend = waiters;
@@ -305,8 +329,6 @@ export function startLines(root: HTMLElement): () => void {
     }
     if (!f.length) return;
     busy = true;
-    const gap = ms - last;
-    last = ms;
     const msg: DrawMsg = {
       g,
       f,
@@ -316,19 +338,13 @@ export function startLines(root: HTMLElement): () => void {
     };
     w.postMessage(msg);
     if (process.env.NEXT_PUBLIC_E2E) spent = performance.now() - t0;
-    // In motion a frame is asked for every 33ms or so, unless the last is still with the worker
-    // or the browser ran no animation frame: either way the screen cannot keep up. Timing the
-    // worker's answer alone missed the second: the worker answers at once and the browser's
-    // graphics process falls behind.
-    if (!still && (slow = gap > SLOW_MS && gap < PAUSE ? slow + 1 : 0) >= SLOW_RUN && dpr > 1) {
-      cap = Math.max(1, dpr - 0.5);
-      measure();
-    }
   };
 
   /** One animation frame: in motion, loop at 30 a second at most; still, once. One frame in flight. */
   const tick = (ms: number) => {
     raf = 0;
+    fast = Math.min(fast, ms - prev);
+    prev = ms;
     guard(() => {
       if (!still) request();
       if (ready && !busy && (still || force || ms - last >= 30)) frame(ms);

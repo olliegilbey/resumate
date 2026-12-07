@@ -123,10 +123,11 @@ export function paint(d: ToWorker, post: (m: FromWorker) => void): void {
       assignPlies(all, plies.slice(1), W, still).forEach((k, i) => lines[k]!.push(all[i]!));
       if (W != poolWidth) pool = makePool((poolWidth = W));
       // What each ply's sheets of paper must hide: all behind its canvas, so the plies before it
-      // and their lines, down to the lowest of them.
+      // and their lines, down to the lowest of them. 4px past a ply's foot: a canvas whose
+      // bitmap width was rounded is drawn a little small, and a card's border must not show.
       let u = 0;
       under = lines.map((ls, k) => {
-        const r = (u = Math.max(u, plies[k - 1]?.bottom ?? 0));
+        const r = (u = Math.max(u, (plies[k - 1]?.bottom ?? -4) + 4));
         for (const l of ls) u = Math.max(u, l.y + l.amp * 1.6 + 8);
         return r;
       });

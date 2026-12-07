@@ -472,9 +472,13 @@ describe("startLines", () => {
   });
 
   describe("pixel density under load", () => {
-    /** Run an animation frame `gap` ms after the last, which asks for a frame, and answer it. */
+    /**
+     * On a 60Hz screen, ask for a frame `gap` ms after the last one asked for, and answer it.
+     * The animation frame 16ms after the last is too soon to ask at: it shows the screen's rate.
+     */
     let at = 0;
     const frame = (gap: number) => {
+      if (at) tick(at + 16);
       tick((at += gap));
       worker().done();
     };
@@ -532,6 +536,43 @@ describe("startLines", () => {
       spans(worker());
       for (let i = 0; i < 12; i++) frame(1000);
       expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
+    });
+
+    it("does not take a 40Hz screen for a slow one: its limit is two of its own frames", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      // An animation frame every 25ms: a frame is asked for at every second one, 50ms apart.
+      for (let i = 0; i < 14; i++) {
+        tick((at += 25));
+        worker().done();
+        tick((at += 25));
+      }
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2]);
+      // Now it misses one animation frame in three: 75ms apart.
+      for (let i = 0; i < 6; i++) {
+        tick((at += 50));
+        worker().done();
+        tick((at += 25));
+      }
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
+    });
+
+    it("lowers the density in place of the frame, so no answer comes for a layout gone", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      startLines(page(3));
+      spans(worker());
+      for (let i = 0; i < 6; i++) frame(80);
+      const asked = worker().draws.length;
+      tick(at + 16);
+      tick((at += 80));
+      expect(worker().layouts.map((l) => l.dpr)).toEqual([2, 1.5]);
+      expect(worker().draws).toHaveLength(asked);
+      // The new layout's spans start the frames again.
+      spans(worker());
+      tick((at += 33));
+      expect(worker().draws).toHaveLength(asked + 1);
+      expect(worker().draws.at(-1)!.g).toBe(worker().layouts.at(-1)!.g);
     });
 
     it("keeps full density while frames keep up, and a fast frame resets the count", () => {

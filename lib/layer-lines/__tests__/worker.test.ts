@@ -108,8 +108,9 @@ describe("paint", () => {
       by = assignPlies(all, plies.slice(1), 1280, false),
       trough = (k: number) =>
         Math.max(...all.filter((_, i) => by[i]! <= k).map((l) => l.y + l.amp * 1.6 + 8));
-    expect(under).toEqual([200, Math.max(600, trough(1)), Math.max(960, trough(2))]);
-    expect(under[1]).toBeGreaterThan(600);
+    // 4px past the foot of the ply before, so a card's border never shows under the paper.
+    expect(under).toEqual([204, Math.max(604, trough(1)), Math.max(964, trough(2))]);
+    expect(under[1]).toBeGreaterThan(604);
   });
 
   /** One window per ply that draws lines, each at the top of its span, at most 600px tall. */

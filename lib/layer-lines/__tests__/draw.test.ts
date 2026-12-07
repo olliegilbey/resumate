@@ -88,9 +88,17 @@ describe("drawPly", () => {
   });
 
   it("runs every sheet down to the foot of what lies behind the canvas", () => {
-    const top = 150;
-    for (const s of sheets(drawn({ top, under: top + 700 })))
-      expect(foot(s)).toBeGreaterThanOrEqual(700);
+    const top = 150,
+      feet: number[] = [];
+    let low = 700;
+    for (const s of sheets(drawn({ top, under: top + 700 }))) {
+      low = Math.max(low, lowest(wave(s)) + FOOT);
+      expect(foot(s)).toBeCloseTo(low, 3);
+      feet.push(foot(s));
+    }
+    // The first sheets stop at that foot, 700px down this canvas; later ones below their own ink.
+    expect(feet[0]).toBe(700);
+    expect(feet.at(-1)).toBeGreaterThan(700);
     // Behind a canvas there may be more than it is tall: its sheets stop at its foot, as before.
     for (const s of sheets(drawn({ top, height: 900, under: 5000 }))) expect(foot(s)).toBe(900);
   });
