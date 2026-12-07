@@ -89,13 +89,18 @@ export default function HomePage() {
         </div>
       </Card>
       {hasAbout(data) && (
-        <Card width={560} at={0.12} over={5}>
+        // mb: 8px more than a card's 58px gap. It sets the routes card so a line rests just under
+        // its last row's words. Measured with the real copy at 320px to 1920px; measure again if
+        // the cards above change height by other than a line of text.
+        <Card width={560} at={0.12} over={5} className="mb-[66px]">
           <AboutSection summary={data.summary} interests={data.interests} />
         </Card>
       )}
-      {/* ink: the last row has no padding under it, so its words end 2px above the card's
-          padding. The lines are held back from there; a larger number lets them rest on the words. */}
-      <Card width={420} at={0.7} ink={2} over={5}>
+      {/* ink: the last row has no padding under it, and its words stand on a baseline 5px above the
+          card's padding. over: a crest at rest may cover 7px of them, half a small letter. So the
+          first line in front rests under the words and its crests rise into them. A larger sum of
+          the two lets a line rest on the words and cut them in half. */}
+      <Card width={420} at={0.7} ink={5} over={7}>
         <RouteRow href="/resume/view" title="Experience" description="Everything I’ve done" />
         <RouteRow href="/resume" title="Resume" description="A PDF built for the role" />
         <RouteRow
