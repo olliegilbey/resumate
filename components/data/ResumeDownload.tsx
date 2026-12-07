@@ -69,7 +69,7 @@ export function ResumeDownload({ resumeData }: ResumeDownloadProps) {
   const flowStartRef = useRef<number>(0);
   const { theme } = useTheme();
   const analytics = usePostHogResume();
-  const modelAvailability = useModelAvailability(aiProvider, setAiProvider);
+  const modelAvailability = useModelAvailability(aiProvider, setAiProvider, mode === "job");
 
   const roleProfiles = useMemo(() => resumeData.roleProfiles || [], [resumeData.roleProfiles]);
   const totalExperiences = useMemo(

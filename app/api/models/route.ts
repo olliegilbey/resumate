@@ -32,10 +32,19 @@ interface CerebrasModelsResponse {
   data: CerebrasModelEntry[];
 }
 
+/**
+ * The list is the same for every reader and changes rarely: the CDN keeps it
+ * for five minutes and serves a stale copy for an hour while it refetches, so
+ * most loads of `/resume` never reach this function.
+ */
+const CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+};
+
 export async function GET(): Promise<NextResponse<{ models: ModelAvailability[] }>> {
   // Return cached response if fresh
   if (cache && Date.now() - cache.timestamp < CACHE_TTL_MS) {
-    return NextResponse.json({ models: cache.data });
+    return NextResponse.json({ models: cache.data }, { headers: CACHE_HEADERS });
   }
 
   // Fetch available Cerebras models
@@ -113,5 +122,5 @@ export async function GET(): Promise<NextResponse<{ models: ModelAvailability[] 
   // Cache the result
   cache = { data: models, timestamp: Date.now() };
 
-  return NextResponse.json({ models });
+  return NextResponse.json({ models }, { headers: CACHE_HEADERS });
 }

@@ -39,4 +39,21 @@ describe("IntentLink", () => {
     expect(onTouchStart).toHaveBeenCalledTimes(1);
     expect(onFocus).toHaveBeenCalledTimes(1);
   });
+
+  it("an eager link takes the reader's first act anywhere for intent, and tells its listeners once", async () => {
+    vi.resetModules();
+    const { useEngaged } = await import("../ui/IntentLink");
+    const seen: boolean[] = [];
+    const Probe = () => {
+      seen.push(useEngaged());
+      return null;
+    };
+    render(<Probe />);
+    expect(seen.at(-1)).toBe(false);
+    fireEvent.scroll(window);
+    expect(seen.at(-1)).toBe(true);
+    const renders = seen.length;
+    fireEvent.keyDown(window);
+    expect(seen).toHaveLength(renders);
+  });
 });

@@ -33,6 +33,7 @@ export function NavLinks() {
           <IntentLink
             key={href}
             href={href}
+            eager
             aria-current={current ? "page" : undefined}
             className={cn(
               "py-1.5 text-ink-2 no-underline hover:text-ink",

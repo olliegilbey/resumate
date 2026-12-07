@@ -114,6 +114,10 @@ async function startPostHog(key: string): Promise<void> {
       autocapture: false, // Explicit events only - no input/click noise
       capture_pageview: true,
       capture_pageleave: true,
+      // Extras this site never uses, each a script fetched after init: surveys (51 KB) and
+      // dead-click capture (9 KB). Session replay and web vitals stay on.
+      disable_surveys: true,
+      capture_dead_clicks: false,
       debug: process.env.NODE_ENV === "development",
     });
     markPostHogReady(posthog);

@@ -116,11 +116,17 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // 2. Rate limiting - apply to all requests from same IP
+  // 2. Rate limiting - the APIs that cost money or hand out data: resume selection (an LLM call),
+  // the contact card and the found-item form. Pages, their data fetches, the model list and the
+  // analytics proxy are not counted: browsing three routes quickly made 20 such requests in 33
+  // seconds, and a reader must never meet a 429 for reading.
   // In dev mode, be very permissive to avoid rate limiting during debugging
   const isDevEnv = process.env.NODE_ENV === "development";
   const maxRequests = isDevEnv ? 1000 : /googlebot/i.test(userAgent) ? 100 : 30;
-  if (!checkRateLimit(ipAddress, maxRequests, 60000)) {
+  if (
+    /^\/api\/(resume|contact-card|found)(\/|$)/.test(request.nextUrl.pathname) &&
+    !checkRateLimit(ipAddress, maxRequests, 60000)
+  ) {
     console.warn(`Rate limit exceeded for ${ipAddress}`);
     return new NextResponse("Too Many Requests", {
       status: 429,

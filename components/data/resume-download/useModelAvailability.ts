@@ -11,7 +11,7 @@
  * @module components/data/resume-download/useModelAvailability
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { AIProvider, ModelAvailability } from "@/lib/ai/providers/types";
 
@@ -21,18 +21,25 @@ import type { AIProvider, ModelAvailability } from "@/lib/ai/providers/types";
  *
  * @param aiProvider - Currently selected provider (from the parent component).
  * @param setAiProvider - Setter to swap to an available model when needed.
+ * @param wanted - Whether a model is on show yet. The list is fetched once, the
+ *   first time this is true. Defaults to true.
  * @returns `modelAvailability` map keyed by provider id.
  */
 export function useModelAvailability(
   aiProvider: AIProvider,
   setAiProvider: (next: AIProvider) => void,
+  wanted = true,
 ) {
   const [modelAvailability, setModelAvailability] = useState<Map<AIProvider, ModelAvailability>>(
     new Map(),
   );
 
-  // Fetch available models on mount
+  // Fetch available models once, the first time they are wanted: only the job description
+  // mode shows a model, so a reader who stays on role profiles never asks.
+  const asked = useRef(false);
   useEffect(() => {
+    if (!wanted || asked.current) return;
+    asked.current = true;
     fetch("/api/models")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch models");
@@ -46,7 +53,7 @@ export function useModelAvailability(
       .catch(() => {
         // Silently fail — dropdown falls back to static list
       });
-  }, []);
+  }, [wanted]);
 
   // If current selection is unavailable, switch to first available
   useEffect(() => {

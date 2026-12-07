@@ -45,3 +45,20 @@ test("links fetch a page on hover or focus, not on sight", async ({ page }, test
   await nav.getByRole("link", { name: "resume", exact: true }).focus();
   await expect.poll(() => fetched.has("/resume")).toBe(true);
 });
+
+test("the nav's pages are fetched at the reader's first act, not before", async ({ page }) => {
+  const fetched = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.searchParams.has("_rsc")) fetched.add(url.pathname);
+  });
+
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  expect([...fetched]).toEqual([]);
+
+  // A small scroll: no link is hovered, touched or focused, and the nav stays on screen.
+  await page.evaluate(() => window.scrollBy(0, 40));
+  for (const path of ["/resume/view", "/resume", "/videos"])
+    await expect.poll(() => fetched.has(path)).toBe(true);
+});
