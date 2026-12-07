@@ -296,21 +296,27 @@ for (const size of SCREENS) {
 
     test("clicks pass through the water and focus lifts the card", async ({ page }) => {
       await open(page, size);
-      const button = page.getByRole("button", { name: "Press 1", exact: true });
-      await button.evaluate((b) => b.scrollIntoView({ block: "center" }));
-      await settle(page);
-      // Find a moment when a crest covers the button's foot.
-      let covered = -1;
-      for (let t = 0; t <= 60_000 && covered < 0; t += 1000) {
-        const over = await button.evaluate(async (b, ms) => {
-          await window.__lines!.freeze(ms);
-          return window.__lines!.inkOver(b);
-        }, t);
-        if (over >= 3) covered = t;
+      // Find a button and a moment when a crest covers its foot. Which card that is depends on
+      // where the lines fall: a tall crest is held back from a card (WASH), so not every one is.
+      const buttons = await page.getByRole("button", { name: /^Press \d+$/ }).all();
+      let button = buttons[0]!,
+        covered = -1;
+      for (const b of buttons) {
+        if (covered >= 0) break;
+        button = b;
+        await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await settle(page);
+        for (let t = 0; t <= 60_000 && covered < 0; t += 1000) {
+          const over = await button.evaluate(async (el, ms) => {
+            await window.__lines!.freeze(ms);
+            return window.__lines!.inkOver(el);
+          }, t);
+          if (over >= 3) covered = t;
+        }
       }
       expect(
         covered,
-        "a crest covers at least 3px of the button within 60s",
+        "a crest covers at least 3px of some button within 60s",
       ).toBeGreaterThanOrEqual(0);
 
       const box = (await button.boundingBox())!;
