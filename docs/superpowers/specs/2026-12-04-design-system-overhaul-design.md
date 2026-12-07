@@ -271,17 +271,14 @@ staying flat.
 - **0.3 is the depth dial.** At 1 no crest ever passes the limit, and the
   cards float almost clear of the water. At 0 the water is free and covers
   up to 47px. Ollie set it by eye: 0.45 was a little too shy.
-- **A tall crest is held back (added 7 December 2026).** The numbers above
-  were measured at three widths. On the built site the first card on a page
-  sits near the title, where the lines are tallest, and at widths between a
-  phone and a laptop it sits at the left edge, where the water stands
-  highest. There seven tenths of a crest is 50px: at 533px wide the home
-  page's contact buttons were covered by more than 20px a third of the time.
-  So a line also passes behind a card if its full crest would cover more
-  than 24px past the card's limit (`WASH` in `lib/layer-lines/field.ts`).
-  The first line in front of a card then covers at most 28px of a button and
-  23px of text, close to the 27px measured on the prototype. Crests under
-  34px tall are placed as before. The reference page does not have this rule.
+- **No cap on a tall crest (tried and rejected, 7 December 2026).** For a
+  day a line also passed behind a card when its full crest would cover more
+  than 24px past the limit, to keep the home page's contact buttons clear at
+  widths near 533px, where a crest covers up to 53px of them. Ollie rejected
+  it: the waves that pass and touch the words are the point, and a card held
+  clear of them is boring. The rule is as much wave as reading allows. A
+  reader fills in what a crest covers for a few seconds, so do not hold the
+  lines back to keep a button or a line of text fully in view.
 - **With reduced motion the dial is 1.** Nothing moves, so nothing would
   uncover the card. No content is covered beyond the limit in the still
   frame. This is a hard rule and it is tested.
