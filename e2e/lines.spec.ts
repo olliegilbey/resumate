@@ -495,6 +495,35 @@ test.describe("the explorer's search, at 1280px", () => {
   });
 });
 
+test.describe("the home page's route rows", () => {
+  for (const size of [
+    { width: 390, height: 664 },
+    { width: 1280, height: 800 },
+  ])
+    test(`the card says its ink ends where the last row's text does, at ${size.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.goto("/");
+      // How far the last title's line box runs below the ink bottom the card declares
+      // (`data-ink`), which is where the lines are held back from.
+      const below = await page.getByRole("link", { name: /Nalu/ }).evaluate((row) => {
+        const card = row.closest<HTMLElement>(".card")!,
+          c = getComputedStyle(card),
+          ink =
+            card.getBoundingClientRect().bottom -
+            parseFloat(c.paddingBottom) -
+            parseFloat(c.borderBottomWidth) -
+            Number(card.dataset.ink);
+        return row.firstElementChild!.getBoundingClientRect().bottom - ink;
+      });
+      // An 18px title on a 1.3 line leaves under 6px below its baseline. More than that, and the
+      // card has told the lines they may rest on the words.
+      expect(below).toBeGreaterThanOrEqual(0);
+      expect(below).toBeLessThanOrEqual(6);
+    });
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
