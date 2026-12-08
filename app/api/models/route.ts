@@ -1,11 +1,17 @@
 /**
  * GET /api/models
  *
- * Returns available AI models by querying provider APIs.
- * Proxies requests so API keys stay server-side.
+ * Says which of the AI models named in `AI_MODELS` can be used right now.
+ * The list itself is fixed in code: a provider's catalog only switches an
+ * entry on or off, it never adds one. So a model a provider offers but the
+ * code does not name (a Claude Fable model, say) is never listed.
+ *
+ * Cerebras is asked for its catalog; Anthropic is asked about each Claude
+ * model by id. Requests are proxied so API keys stay server-side.
  * Response is cached for 5 minutes to avoid hammering upstream.
  */
 
+import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { AI_MODELS, type AIProvider, type ModelAvailability } from "@/lib/ai/providers/types";
 
@@ -30,6 +36,40 @@ interface CerebrasModelEntry {
 interface CerebrasModelsResponse {
   object: string;
   data: CerebrasModelEntry[];
+}
+
+/**
+ * What Anthropic says about one model id.
+ *
+ * - `ok`: it knows the model.
+ * - `missing`: it has no such model (404), so a request would fail.
+ * - `rejected`: it refused the key (401 or 403), so every request would fail.
+ * - `unknown`: it could not say (network, timeout, rate limit, server error).
+ */
+type AnthropicStatus = "ok" | "missing" | "rejected" | "unknown";
+
+/**
+ * Ask Anthropic whether it knows `model`. The id may be an alias: the
+ * endpoint resolves it. Never throws.
+ *
+ * @param client An Anthropic client holding the key.
+ * @param model The vendor's model id, from `AI_MODELS`.
+ * @returns What Anthropic said.
+ * @example
+ * const client = new Anthropic({ apiKey, timeout: 5000, maxRetries: 0 });
+ * await anthropicStatus(client, "claude-haiku-5-5"); // "ok"
+ * await anthropicStatus(client, "claude-no-such-model"); // "missing"
+ */
+async function anthropicStatus(client: Anthropic, model: string): Promise<AnthropicStatus> {
+  try {
+    await client.models.retrieve(model);
+    return "ok";
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    if (status === 404) return "missing";
+    if (status === 401 || status === 403) return "rejected";
+    return "unknown";
+  }
 }
 
 /**
@@ -70,10 +110,22 @@ export async function GET(): Promise<NextResponse<{ models: ModelAvailability[] 
     }
   }
 
+  const entries = Object.entries(AI_MODELS) as [AIProvider, (typeof AI_MODELS)[AIProvider]][];
+
+  // Ask Anthropic about each Claude model, all at once. No key: nothing to ask.
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  const claude = new Map<AIProvider, AnthropicStatus>();
+  if (anthropicKey) {
+    const client = new Anthropic({ apiKey: anthropicKey, timeout: 5000, maxRetries: 0 });
+    await Promise.all(
+      entries
+        .filter(([, config]) => config.provider === "anthropic")
+        .map(async ([id, config]) => claude.set(id, await anthropicStatus(client, config.model))),
+    );
+  }
+
   // Build availability for each configured model
-  const models: ModelAvailability[] = (
-    Object.entries(AI_MODELS) as [AIProvider, (typeof AI_MODELS)[AIProvider]][]
-  ).map(([id, config]) => {
+  const models: ModelAvailability[] = entries.map(([id, config]) => {
     if (config.provider === "cerebras") {
       if (!apiKey) {
         return {
@@ -98,15 +150,24 @@ export async function GET(): Promise<NextResponse<{ models: ModelAvailability[] 
       };
     }
 
-    // Anthropic: available if API key is configured
+    // Anthropic: needs a key, and a model Anthropic knows. When Anthropic
+    // cannot say, assume available so the reader can try (as for Cerebras).
     if (config.provider === "anthropic") {
-      const hasKey = !!process.env.ANTHROPIC_API_KEY;
+      const status = claude.get(id);
+      const reason =
+        status === undefined
+          ? "Coming soon"
+          : status === "missing"
+            ? "Model not available on provider"
+            : status === "rejected"
+              ? "API key rejected"
+              : undefined;
       return {
         id,
         label: config.label,
         cost: config.cost,
-        available: hasKey,
-        ...(!hasKey && { reason: "Coming soon" }),
+        available: !reason,
+        ...(reason && { reason }),
       };
     }
 
