@@ -87,6 +87,29 @@ describe("POST /api/found", () => {
     );
   });
 
+  it("lands the event on the finder's own visitor and visit when the browser names them", async () => {
+    mockTurnstileSuccess();
+    const request = new NextRequest("http://localhost:3000/api/found", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-real-ip": "203.0.113.7",
+        "x-ph-distinct-id": "visitor-1234",
+        "x-ph-session-id": "session-5678",
+      },
+      body: JSON.stringify({ token: "good-token", item: "jacket" }),
+    });
+
+    await POST(request);
+
+    expect(captureEvent).toHaveBeenCalledWith(
+      "visitor-1234",
+      "found_contact_revealed",
+      expect.objectContaining({ item: "jacket", $session_id: "session-5678" }),
+      "203.0.113.7",
+    );
+  });
+
   it("returns 400 when the token is missing", async () => {
     const response = await POST(makeRequest({}));
 

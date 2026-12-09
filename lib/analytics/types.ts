@@ -15,6 +15,8 @@ export type { AnalyticsBase, DownloadBase } from "./types-base";
 export type {
   TagFilterChangedProperties,
   SearchPerformedProperties,
+  OutboundLinkClickedProperties,
+  VideoPlayedProperties,
   ContactCardInitiatedProperties,
   ContactCardVerifiedProperties,
   ContactCardDownloadedProperties,
@@ -39,6 +41,8 @@ export type {
 import type {
   TagFilterChangedProperties,
   SearchPerformedProperties,
+  OutboundLinkClickedProperties,
+  VideoPlayedProperties,
   ContactCardInitiatedProperties,
   ContactCardVerifiedProperties,
   ContactCardDownloadedProperties,
@@ -68,6 +72,9 @@ export interface EventPropertiesMap {
   // Explorer
   tag_filter_changed: TagFilterChangedProperties;
   search_performed: SearchPerformedProperties;
+  // Site-wide
+  outbound_link_clicked: OutboundLinkClickedProperties;
+  video_played: VideoPlayedProperties;
   // Contact Card
   contact_card_initiated: ContactCardInitiatedProperties;
   contact_card_verified: ContactCardVerifiedProperties;

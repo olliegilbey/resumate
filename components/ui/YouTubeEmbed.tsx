@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Play } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { useTrackEvent } from "@/lib/posthog-client";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link YouTubeEmbed}. */
@@ -50,6 +51,7 @@ export interface YouTubeEmbedProps {
  */
 export function YouTubeEmbed({ videoId, title, className, preload = false }: YouTubeEmbedProps) {
   const [playing, setPlaying] = useState(false);
+  const track = useTrackEvent();
   // `maxresdefault` (1280x720) is sharp at desktop widths but YouTube does not
   // make one for every video; `hqdefault` (480x360, letterboxed) always exists.
   const [smallPoster, setSmallPoster] = useState(false);
@@ -93,7 +95,10 @@ export function YouTubeEmbed({ videoId, title, className, preload = false }: You
               variant="secondary"
               size="lg"
               aria-label={`Play: ${title}`}
-              onClick={() => setPlaying(true)}
+              onClick={() => {
+                setPlaying(true);
+                track("video_played", { video_id: videoId, video_title: title });
+              }}
               // Centred with `translate`, so the press travel (and its stop under
               // reduced motion) restates the centring instead of replacing it.
               className="absolute left-1/2 top-1/2 [translate:-50%_-50%] active:[translate:-50%_calc(-50%+2px)] motion-reduce:active:[translate:-50%_-50%]"

@@ -14,13 +14,15 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { type TurnstileInstance } from "@marsidev/react-turnstile";
 
 import { useTrackEvent } from "@/lib/posthog-client";
+import { visitorQuery } from "@/lib/posthog-ready";
 
 /**
  * Internal helper: fire a hidden anchor to start the contact-card download.
  */
 function triggerDownload(verifiedToken: string) {
   const link = document.createElement("a");
-  link.href = `/api/contact-card?token=${encodeURIComponent(verifiedToken)}`;
+  // A link cannot set headers, so the visitor ids ride in the query.
+  link.href = `/api/contact-card?token=${encodeURIComponent(verifiedToken)}${visitorQuery()}`;
   link.style.display = "none";
   document.body.appendChild(link);
   link.click();

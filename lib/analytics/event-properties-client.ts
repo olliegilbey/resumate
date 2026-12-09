@@ -35,6 +35,29 @@ export interface SearchPerformedProperties extends AnalyticsBase {
 }
 
 // ============================================================================
+// SITE-WIDE EVENTS (Client)
+// ============================================================================
+
+/** A reader followed a link that leaves the site. See `outbound-links.ts`. */
+export interface OutboundLinkClickedProperties extends AnalyticsBase {
+  is_server: false;
+  link_type: "web" | "email" | "phone" | "sms";
+  /** The site the link goes to. Web links only. */
+  link_host?: string;
+  /** The address without its query. Web links only, and never one holding contact details. */
+  link_url?: string;
+  /** The link's words. Never contact details. */
+  link_text?: string;
+}
+
+/** A reader pressed play on a video. */
+export interface VideoPlayedProperties extends AnalyticsBase {
+  is_server: false;
+  video_id: string;
+  video_title: string;
+}
+
+// ============================================================================
 // CONTACT CARD EVENTS (Client)
 // ============================================================================
 

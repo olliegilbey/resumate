@@ -14,6 +14,10 @@ export const ANALYTICS_EVENTS = {
   TAG_FILTER_CHANGED: "tag_filter_changed",
   SEARCH_PERFORMED: "search_performed",
 
+  // Site-wide (behavioral)
+  OUTBOUND_LINK_CLICKED: "outbound_link_clicked",
+  VIDEO_PLAYED: "video_played",
+
   // Contact Card (vCard)
   CONTACT_CARD_INITIATED: "contact_card_initiated",
   CONTACT_CARD_VERIFIED: "contact_card_verified",

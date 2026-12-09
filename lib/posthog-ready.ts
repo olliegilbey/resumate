@@ -1,5 +1,7 @@
 import type { PostHog } from "posthog-js";
 
+import { VISITOR_HEADERS, VISITOR_PARAMS } from "@/lib/analytics/visitor";
+
 /**
  * Holds analytics sends until PostHog has started, and owns the started client.
  *
@@ -63,4 +65,59 @@ export function markPostHogReady(started: PostHog | null): void {
   pending = null;
   client = started;
   if (started) queued.forEach((send) => send(started));
+}
+
+/**
+ * PostHog's ids for this visitor and this visit, once it has started. Before
+ * the start, after a failed one, or with no key, there are none.
+ */
+function visitorIds(): { distinctId?: string; sessionId?: string } {
+  if (!client) return {};
+  try {
+    return { distinctId: client.get_distinct_id(), sessionId: client.get_session_id() };
+  } catch {
+    // Analytics must never break the request it rides on.
+    return {};
+  }
+}
+
+/**
+ * Headers that tell the server which visitor and visit a `fetch` belongs to,
+ * so its server event joins this reader's browser events. Empty until PostHog
+ * has started.
+ *
+ * @returns Zero, one or two headers to spread into a request.
+ *
+ * @example
+ * fetch("/api/resume/select", {
+ *   method: "POST",
+ *   headers: { "Content-Type": "application/json", ...visitorHeaders() },
+ *   body,
+ * });
+ */
+export function visitorHeaders(): Record<string, string> {
+  const { distinctId, sessionId } = visitorIds();
+  return {
+    ...(distinctId && { [VISITOR_HEADERS.distinctId]: distinctId }),
+    ...(sessionId && { [VISITOR_HEADERS.sessionId]: sessionId }),
+  };
+}
+
+/**
+ * The same ids as query parts, for a request a link makes: a link cannot set
+ * headers. Each part starts with `&`, so it goes after an existing query.
+ *
+ * @returns `""`, or parts such as `&ph_did=...&ph_sid=...`.
+ *
+ * @example
+ * link.href = `/api/contact-card?token=${token}${visitorQuery()}`;
+ */
+export function visitorQuery(): string {
+  const { distinctId, sessionId } = visitorIds();
+  return [
+    distinctId && `&${VISITOR_PARAMS.distinctId}=${encodeURIComponent(distinctId)}`,
+    sessionId && `&${VISITOR_PARAMS.sessionId}=${encodeURIComponent(sessionId)}`,
+  ]
+    .filter(Boolean)
+    .join("");
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import resumeData from "@/data/resume-data.json";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
+import { visitorFrom } from "@/lib/analytics/visitor";
 import { buildFoundLinks, foundEmailAddress, sanitizeItem } from "@/lib/found-links";
 import { captureEvent, flushEvents } from "@/lib/posthog-server";
 import { checkRateLimit, getClientIP } from "@/lib/rate-limit";
@@ -95,11 +96,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const links = buildFoundLinks({ name, phone, email, item });
 
   // A reveal means someone is holding a tagged item — worth knowing even if
-  // they never press send.
+  // they never press send. It lands on the finder's own PostHog visitor and
+  // visit when the browser named them, so their next click shows beside it.
+  const who = visitorFrom(request);
   await captureEvent(
-    "server:found",
+    who.distinctId ?? "server:found",
     ANALYTICS_EVENTS.FOUND_CONTACT_REVEALED,
-    { item, client_ip: clientIP },
+    { ...who.props, item, client_ip: clientIP },
     clientIP,
   );
   await flushEvents();

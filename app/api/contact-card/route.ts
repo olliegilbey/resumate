@@ -3,6 +3,7 @@ import { generateVCard } from "@/lib/vcard";
 import type { ResumeData } from "@/types/resume";
 import { captureEvent, flushEvents } from "@/lib/posthog-server";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
+import { visitorFrom } from "@/lib/analytics/visitor";
 import { getClientIP } from "@/lib/rate-limit";
 
 /**
@@ -142,15 +143,17 @@ async function generateContactCardResponse(
 
   // Capture contact card served event (authoritative delivery confirmation + geoIP)
   // Distinct from client-side contact_card_downloaded which tracks timing/funnel
-  // Uses "server:contact_card" as distinctId since we don't have client session
-  // GeoIP still works via $ip property
+  // Lands on the reader's own PostHog visitor and visit when the browser named them;
+  // else on "server:contact_card". GeoIP still works via $ip property
   const clientIP = getClientIP(request);
   const filename = `${fullName.replace(/\s+/g, "-").toLowerCase()}-contact.vcf`;
 
+  const who = visitorFrom(request);
   await captureEvent(
-    "server:contact_card",
+    who.distinctId ?? "server:contact_card",
     ANALYTICS_EVENTS.CONTACT_CARD_SERVED,
     {
+      ...who.props,
       download_type: "vcard",
       filename,
       full_name: fullName,
