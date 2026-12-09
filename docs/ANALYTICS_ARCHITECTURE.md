@@ -38,7 +38,7 @@ Captured when user clicks "Download PDF" button.
   role_profile_id?: string
   role_profile_name?: string
   // AI mode
-  ai_provider?: 'cerebras-gpt-oss' | 'cerebras-zai' | 'cerebras-qwen' | 'cerebras-llama' | 'claude-sonnet' | 'claude-haiku'
+  ai_provider?: 'cerebras-gpt-oss' | 'cerebras-zai' | 'cerebras-qwen' | 'cerebras-llama' | 'claude-opus' | 'claude-sonnet' | 'claude-haiku'
   job_title?: string
 }
 ```
@@ -301,7 +301,8 @@ When using AI mode (job description analysis):
 
 **Additional properties tracked:**
 
-- `ai_provider`: Which model was used
+- `ai_provider`: Which model was used (for Claude, the family)
+- `ai_model`: The exact model id that answered (`resume_prepared` only)
 - `job_title`: Extracted from job description
 - `extracted_salary_min` / `extracted_salary_max`: If found in JD
 - `salary_currency`: USD, GBP, EUR, etc.
@@ -310,7 +311,8 @@ When using AI mode (job description analysis):
 **Providers:**
 
 - `cerebras-gpt-oss` / `cerebras-zai` / `cerebras-qwen` / `cerebras-llama`: Fast Cerebras free-tier inference
-- `claude-sonnet` / `claude-haiku`: Anthropic models
+- `claude-opus` / `claude-sonnet` / `claude-haiku`: Anthropic model families. Each stands for the
+  newest model Anthropic lists in that family. `resume_prepared` carries the exact model id as `ai_model`.
 
 ---
 

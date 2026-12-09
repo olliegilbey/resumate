@@ -24,10 +24,10 @@ import { AISelectionError, formatRustStyleError, type ParseError } from "../erro
  */
 export function getProvider(name: AIProvider): AIProviderInterface {
   switch (name) {
+    case "claude-opus":
     case "claude-sonnet":
-      return new AnthropicProvider("claude-sonnet");
     case "claude-haiku":
-      return new AnthropicProvider("claude-haiku");
+      return new AnthropicProvider(name);
     case "cerebras-gpt-oss":
       return new CerebrasProvider("cerebras-gpt-oss");
     case "cerebras-zai":

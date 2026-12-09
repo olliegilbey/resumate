@@ -13,6 +13,7 @@ export type AIProvider =
   | "cerebras-zai"
   | "cerebras-qwen"
   | "cerebras-llama"
+  | "claude-opus"
   | "claude-sonnet"
   | "claude-haiku";
 
@@ -22,7 +23,12 @@ export type ProviderBackend = "anthropic" | "cerebras";
 // Model configuration
 export interface ModelConfig {
   provider: ProviderBackend;
+  /**
+   * The vendor's model id. For a Claude family this is only the fallback: the
+   * model used is the newest of the family (see `claude-catalog.ts`).
+   */
   model: string;
+  /** Shown in the model select. For a Claude family, the fallback as above. */
   label: string;
   cost: "free" | "paid";
   contextWindow: number;
@@ -45,8 +51,14 @@ export interface ModelAvailability {
  *
  * Each key is a stable slug; the `model` field holds the vendor's actual
  * API model string. The slug is decoupled from the vendor string on
- * purpose — e.g. Claude model IDs are date-stamped, and we don't want
+ * purpose — e.g. Claude model IDs carry a version, and we don't want
  * those leaking into the API contract or analytics dimensions.
+ *
+ * A Claude key names a family, not a version. At run time it stands for the
+ * newest model Anthropic lists in that family (see `claude-catalog.ts`); the
+ * `model` and `label` here are used only when Anthropic cannot be asked. To
+ * offer another family, add its key here. A family with no key (Fable, say)
+ * is never offered.
  *
  * Note on cerebras-qwen / cerebras-llama: Cerebras has signalled both
  * will be deprecated on the free tier; the /api/models endpoint queries
@@ -86,6 +98,14 @@ export const AI_MODELS: Record<AIProvider, ModelConfig> = {
     contextWindow: 128000,
     maxOutputTokens: 4096,
   },
+  "claude-opus": {
+    provider: "anthropic",
+    model: "claude-opus-5-5",
+    label: "Claude Opus 5.5",
+    cost: "paid",
+    contextWindow: 200000,
+    maxOutputTokens: 8192,
+  },
   "claude-sonnet": {
     provider: "anthropic",
     model: "claude-sonnet-5-5",
@@ -117,7 +137,8 @@ export const AI_MODELS: Record<AIProvider, ModelConfig> = {
  * we don't want a soon-to-vanish model ranked above a stable paid fallback.
  *
  * Intended order: cerebras-gpt-oss, cerebras-zai, claude-haiku, cerebras-qwen,
- * cerebras-llama, claude-sonnet. Don't reorder without honouring that caveat.
+ * cerebras-llama, claude-sonnet, claude-opus. Don't reorder without honouring
+ * that caveat.
  */
 export const FALLBACK_ORDER: AIProvider[] = [
   "cerebras-gpt-oss", // Default - fast & free
@@ -125,7 +146,8 @@ export const FALLBACK_ORDER: AIProvider[] = [
   "claude-haiku", // Budget paid option
   "cerebras-qwen", // Qwen 3 235B (pending deprecation by Cerebras)
   "cerebras-llama", // Llama 3.1 8B (pending deprecation by Cerebras)
-  "claude-sonnet", // Premium paid (last resort)
+  "claude-sonnet", // Premium paid
+  "claude-opus", // Most costly paid (last resort)
 ];
 
 // Salary information extracted from job description
@@ -161,6 +183,8 @@ export interface SelectionResult {
   salary: SalaryInfo | null;
   tokensUsed?: number;
   provider: AIProvider;
+  /** The vendor's id of the model that answered, such as `claude-sonnet-5-5`. */
+  model?: string;
   promptUsed: string; // User prompt sent to AI (for analytics)
   attemptCount: number; // 1 = success first try, >1 = needed retries
 }

@@ -2,25 +2,44 @@
  * API Route Tests: /api/models
  *
  * Tests the model availability endpoint. It asks Cerebras for its catalog and
- * asks Anthropic about each Claude model, to determine which AI models are live.
+ * asks Anthropic for its model list, to determine which AI models are live and
+ * which Claude model each family stands for.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-/** What Anthropic answers per model id: resolve for a model it knows, reject with a status otherwise. */
-const retrieve = vi.fn<(model: string) => Promise<unknown>>();
+/** What Anthropic answers when asked for its model list. */
+const list = vi.fn<(params: unknown) => Promise<unknown>>();
 /** The options each Anthropic client was built with. */
 const clientOptions = vi.fn<(options: unknown) => void>();
 
 vi.mock("@anthropic-ai/sdk", () => ({
   default: vi.fn().mockImplementation((options: unknown) => {
     clientOptions(options);
-    return { models: { retrieve } };
+    return { models: { list } };
   }),
 }));
 
 /** An error as the Anthropic SDK throws it: an `Error` with the HTTP status. */
 const apiError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
+
+/** One active entry of Anthropic's list. */
+const claude = (id: string, display_name: string, line: string) => ({
+  id,
+  display_name,
+  line,
+  lifecycle: "active",
+  type: "model",
+});
+
+/** Anthropic's list, newest first: a Fable model, and a Sonnet newer than the code names. */
+const mockClaudeModels = [
+  claude("claude-fable-5-2", "Claude Fable 5.2", "fable"),
+  claude("claude-sonnet-6", "Claude Sonnet 6", "sonnet"),
+  claude("claude-opus-5-5", "Claude Opus 5.5", "opus"),
+  claude("claude-sonnet-5-5", "Claude Sonnet 5.5", "sonnet"),
+  claude("claude-haiku-5-5", "Claude Haiku 5.5", "haiku"),
+];
 
 // Mock Cerebras API response
 const mockCerebrasModels = {
@@ -49,7 +68,7 @@ describe("GET /api/models", () => {
     originalAnthropicKey = process.env.ANTHROPIC_API_KEY;
     process.env.CEREBRAS_API_KEY = "test-key";
     delete process.env.ANTHROPIC_API_KEY;
-    retrieve.mockReset().mockResolvedValue({ type: "model" });
+    list.mockReset().mockResolvedValue({ data: mockClaudeModels });
     clientOptions.mockReset();
     // Clear module-level cache by re-importing (cache is module-scoped)
     vi.resetModules();
@@ -103,7 +122,7 @@ describe("GET /api/models", () => {
     expect(claudeHaiku.available).toBe(false);
 
     // With no key there is nothing to ask Anthropic.
-    expect(retrieve).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
   });
 
   it("marks Anthropic models available when API key is set", async () => {
@@ -134,18 +153,15 @@ describe("GET /api/models", () => {
     }) as unknown as typeof fetch;
     const { GET: freshGET } = await import("../route");
     const body = (await (await freshGET()).json()) as {
-      models: { id: string; available: boolean; reason?: string }[];
+      models: { id: string; label: string; available: boolean; reason?: string }[];
     };
     return (id: string) => body.models.find((m) => m.id === id)!;
   };
 
-  it("asks Anthropic about each Claude model by its id, with the key and a short timeout", async () => {
+  it("asks Anthropic for its list once, with the key and a short timeout", async () => {
     await withAnthropicKey();
 
-    expect(retrieve.mock.calls.map(([model]) => model).sort()).toEqual([
-      "claude-haiku-5-5",
-      "claude-sonnet-5-5",
-    ]);
+    expect(list).toHaveBeenCalledTimes(1);
     expect(clientOptions).toHaveBeenCalledWith({
       apiKey: "test-anthropic-key",
       timeout: 5000,
@@ -153,13 +169,20 @@ describe("GET /api/models", () => {
     });
   });
 
-  it("marks a Claude model unavailable when Anthropic does not know it", async () => {
-    retrieve.mockImplementation((model) =>
-      model === "claude-haiku-5-5" ? Promise.reject(apiError(404)) : Promise.resolve({}),
-    );
+  it("labels each Claude family with the newest model Anthropic lists", async () => {
+    const model = await withAnthropicKey();
+
+    expect(model("claude-sonnet")).toMatchObject({ label: "Claude Sonnet 6", available: true });
+    expect(model("claude-opus")).toMatchObject({ label: "Claude Opus 5.5", available: true });
+    expect(model("claude-haiku")).toMatchObject({ label: "Claude Haiku 5.5", available: true });
+  });
+
+  it("marks a Claude family unavailable when Anthropic lists no model of it", async () => {
+    list.mockResolvedValue({ data: mockClaudeModels.filter((m) => m.line !== "haiku") });
     const model = await withAnthropicKey();
 
     expect(model("claude-haiku")).toMatchObject({
+      label: "Claude Haiku 5.5",
       available: false,
       reason: "Model not available on provider",
     });
@@ -169,7 +192,7 @@ describe("GET /api/models", () => {
   it.each([401, 403])(
     "marks Claude models unavailable when Anthropic rejects the key (%i)",
     async (status) => {
-      retrieve.mockRejectedValue(apiError(status));
+      list.mockRejectedValue(apiError(status));
       const model = await withAnthropicKey();
 
       expect(model("claude-sonnet")).toMatchObject({
@@ -183,23 +206,24 @@ describe("GET /api/models", () => {
   it.each([429, 500])(
     "assumes Claude models available when Anthropic cannot say (%i)",
     async (status) => {
-      retrieve.mockRejectedValue(apiError(status));
+      list.mockRejectedValue(apiError(status));
       const model = await withAnthropicKey();
 
       expect(model("claude-sonnet").available).toBe(true);
       expect(model("claude-sonnet").reason).toBeUndefined();
+      // No list to read the newest model from: the label named in the code.
+      expect(model("claude-sonnet").label).toBe("Claude Sonnet 5.5");
     },
   );
 
   it("assumes Claude models available when Anthropic cannot be reached", async () => {
-    retrieve.mockRejectedValue(new Error("Network error"));
+    list.mockRejectedValue(new Error("Network error"));
     const model = await withAnthropicKey();
 
     expect(model("claude-haiku").available).toBe(true);
   });
 
-  it("lists only the models named in the code, whatever the providers offer", async () => {
-    retrieve.mockResolvedValue({ type: "model", id: "claude-fable-5-2" });
+  it("lists only the entries named in the code, whatever the providers offer", async () => {
     process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -217,9 +241,11 @@ describe("GET /api/models", () => {
       "cerebras-zai",
       "cerebras-qwen",
       "cerebras-llama",
+      "claude-opus",
       "claude-sonnet",
       "claude-haiku",
     ]);
+    // Anthropic lists a Fable model first. It must never be offered.
     expect(body.models.some((m) => /fable/i.test(m.id + m.label))).toBe(false);
   });
 

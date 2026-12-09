@@ -2,17 +2,18 @@
  * GET /api/models
  *
  * Says which of the AI models named in `AI_MODELS` can be used right now.
- * The list itself is fixed in code: a provider's catalog only switches an
- * entry on or off, it never adds one. So a model a provider offers but the
- * code does not name (a Claude Fable model, say) is never listed.
+ * The entries are fixed in code: a provider's catalog only switches an entry
+ * on or off, it never adds one. So a model family the code does not name
+ * (Claude Fable, say) is never listed.
  *
- * Cerebras is asked for its catalog; Anthropic is asked about each Claude
- * model by id. Requests are proxied so API keys stay server-side.
- * Response is cached for 5 minutes to avoid hammering upstream.
+ * Cerebras is asked for its catalog. A Claude entry is a family: Anthropic's
+ * list says which model is the newest of it, and that model's name is the
+ * label (see `claude-catalog.ts`). Requests are proxied so API keys stay
+ * server-side. Response is cached for 5 minutes to avoid hammering upstream.
  */
 
-import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
+import { claudeCatalog, type ClaudeKey } from "@/lib/ai/providers/claude-catalog";
 import { AI_MODELS, type AIProvider, type ModelAvailability } from "@/lib/ai/providers/types";
 
 const CEREBRAS_MODELS_URL = "https://api.cerebras.ai/v1/models";
@@ -36,40 +37,6 @@ interface CerebrasModelEntry {
 interface CerebrasModelsResponse {
   object: string;
   data: CerebrasModelEntry[];
-}
-
-/**
- * What Anthropic says about one model id.
- *
- * - `ok`: it knows the model.
- * - `missing`: it has no such model (404), so a request would fail.
- * - `rejected`: it refused the key (401 or 403), so every request would fail.
- * - `unknown`: it could not say (network, timeout, rate limit, server error).
- */
-type AnthropicStatus = "ok" | "missing" | "rejected" | "unknown";
-
-/**
- * Ask Anthropic whether it knows `model`. The id may be an alias: the
- * endpoint resolves it. Never throws.
- *
- * @param client An Anthropic client holding the key.
- * @param model The vendor's model id, from `AI_MODELS`.
- * @returns What Anthropic said.
- * @example
- * const client = new Anthropic({ apiKey, timeout: 5000, maxRetries: 0 });
- * await anthropicStatus(client, "claude-haiku-5-5"); // "ok"
- * await anthropicStatus(client, "claude-no-such-model"); // "missing"
- */
-async function anthropicStatus(client: Anthropic, model: string): Promise<AnthropicStatus> {
-  try {
-    await client.models.retrieve(model);
-    return "ok";
-  } catch (error) {
-    const status = (error as { status?: number }).status;
-    if (status === 404) return "missing";
-    if (status === 401 || status === 403) return "rejected";
-    return "unknown";
-  }
 }
 
 /**
@@ -112,17 +79,8 @@ export async function GET(): Promise<NextResponse<{ models: ModelAvailability[] 
 
   const entries = Object.entries(AI_MODELS) as [AIProvider, (typeof AI_MODELS)[AIProvider]][];
 
-  // Ask Anthropic about each Claude model, all at once. No key: nothing to ask.
-  const anthropicKey = process.env.ANTHROPIC_API_KEY;
-  const claude = new Map<AIProvider, AnthropicStatus>();
-  if (anthropicKey) {
-    const client = new Anthropic({ apiKey: anthropicKey, timeout: 5000, maxRetries: 0 });
-    await Promise.all(
-      entries
-        .filter(([, config]) => config.provider === "anthropic")
-        .map(async ([id, config]) => claude.set(id, await anthropicStatus(client, config.model))),
-    );
-  }
+  // Ask Anthropic for the newest model of each Claude family. No key: nothing to ask.
+  const catalog = process.env.ANTHROPIC_API_KEY ? await claudeCatalog() : null;
 
   // Build availability for each configured model
   const models: ModelAvailability[] = entries.map(([id, config]) => {
@@ -150,21 +108,21 @@ export async function GET(): Promise<NextResponse<{ models: ModelAvailability[] 
       };
     }
 
-    // Anthropic: needs a key, and a model Anthropic knows. When Anthropic
-    // cannot say, assume available so the reader can try (as for Cerebras).
+    // Anthropic: needs a key, and a model of the family in Anthropic's list.
+    // When Anthropic cannot say, assume available so the reader can try (as
+    // for Cerebras); the label is then the one named in the code.
     if (config.provider === "anthropic") {
-      const status = claude.get(id);
-      const reason =
-        status === undefined
-          ? "Coming soon"
-          : status === "missing"
+      const listed = catalog?.status === "ok" ? catalog.models.get(id as ClaudeKey) : undefined;
+      const reason = !catalog
+        ? "Coming soon"
+        : catalog.status === "rejected"
+          ? "API key rejected"
+          : catalog.status === "ok" && !listed
             ? "Model not available on provider"
-            : status === "rejected"
-              ? "API key rejected"
-              : undefined;
+            : undefined;
       return {
         id,
-        label: config.label,
+        label: listed?.label ?? config.label,
         cost: config.cost,
         available: !reason,
         ...(reason && { reason }),

@@ -183,6 +183,7 @@ export class CerebrasProvider implements AIProviderInterface {
         salary: parseResult.data!.salary,
         tokensUsed: data.usage?.total_tokens,
         provider: this.name,
+        model: this.config.model,
         promptUsed: userPrompt,
         attemptCount: 1, // Single provider call, orchestrator tracks total attempts
       };

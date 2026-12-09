@@ -1,5 +1,8 @@
 /**
- * Anthropic Provider (Claude Sonnet 5.5 / Haiku 5.5; the ids live in `types.ts`)
+ * Anthropic Provider (Claude Opus, Sonnet and Haiku)
+ *
+ * Each provider stands for a Claude family. The model a request goes to is the
+ * newest of that family, looked up in `claude-catalog.ts`.
  *
  * Uses the official @anthropic-ai/sdk for API calls.
  */
@@ -13,21 +16,22 @@ import type {
   SelectionResult,
 } from "./types";
 import { AI_MODELS } from "./types";
+import { claudeModel, type ClaudeKey } from "./claude-catalog";
 import { buildUserPrompt } from "../prompts/user-prompt";
 import { loadSystemPrompt } from "../prompts/system-prompt";
 import { parseAIOutput } from "../output-parser";
 import { buildBulletHierarchy, extractAllBulletIds } from "../output-parser-hierarchy";
 import { AISelectionError, type ParseError } from "../errors";
 
-type AnthropicProviderKey = "claude-sonnet" | "claude-haiku";
-
 export class AnthropicProvider implements AIProviderInterface {
   readonly name: AIProvider;
   readonly config: ModelConfig;
+  private readonly key: ClaudeKey;
   private client: Anthropic | null = null;
 
-  constructor(modelKey: AnthropicProviderKey) {
+  constructor(modelKey: ClaudeKey) {
     this.name = modelKey;
+    this.key = modelKey;
     this.config = AI_MODELS[modelKey];
   }
 
@@ -77,9 +81,12 @@ export class AnthropicProvider implements AIProviderInterface {
       retryContext: request.retryContext,
     });
 
+    // The newest model of this family, or the one named in the code.
+    const { model } = await claudeModel(this.key);
+
     try {
       const response = await client.messages.create({
-        model: this.config.model,
+        model,
         max_tokens: this.config.maxOutputTokens,
         system: systemPrompt,
         messages: [{ role: "user", content: userPrompt }],
@@ -128,6 +135,7 @@ export class AnthropicProvider implements AIProviderInterface {
         salary: parseResult.data!.salary,
         tokensUsed,
         provider: this.name,
+        model,
         promptUsed: userPrompt,
         attemptCount: 1, // Single provider call, orchestrator tracks total attempts
       };
@@ -203,8 +211,6 @@ export class AnthropicProvider implements AIProviderInterface {
 /**
  * Create Anthropic provider for specific model
  */
-export function createAnthropicProvider(
-  model: "claude-sonnet" | "claude-haiku" = "claude-sonnet",
-): AnthropicProvider {
+export function createAnthropicProvider(model: ClaudeKey = "claude-sonnet"): AnthropicProvider {
   return new AnthropicProvider(model);
 }

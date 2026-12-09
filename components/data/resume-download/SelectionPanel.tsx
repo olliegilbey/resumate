@@ -60,6 +60,14 @@ const MODES = [
 const CONTACT_HINT_ID = "contact-hint";
 
 /**
+ * A model's name in the select. The server's label wins: for a Claude family
+ * it names the newest model. Until the server answers, the label in the code.
+ */
+function labelOf(provider: AIProvider, availability: Map<AIProvider, ModelAvailability>): string {
+  return availability.get(provider)?.label ?? AI_MODELS[provider].label;
+}
+
+/**
  * Models in the select: available first, then by label. With no availability
  * data yet, every model counts as available.
  */
@@ -68,7 +76,7 @@ function sortedProviders(availability: Map<AIProvider, ModelAvailability>): AIPr
     availability.size === 0 || availability.get(p)?.available !== false;
   return [...FALLBACK_ORDER].sort((a, b) => {
     if (isAvailable(a) !== isAvailable(b)) return isAvailable(a) ? -1 : 1;
-    return AI_MODELS[a].label.localeCompare(AI_MODELS[b].label);
+    return labelOf(a, availability).localeCompare(labelOf(b, availability));
   });
 }
 
@@ -177,7 +185,7 @@ export function SelectionPanel(props: SelectionPanelProps) {
                 const unavailable = availability && !availability.available;
                 return (
                   <option key={provider} value={provider} disabled={!!unavailable}>
-                    {AI_MODELS[provider].label}
+                    {labelOf(provider, modelAvailability)}
                     {AI_MODELS[provider].cost === "free" ? " · free" : ""}
                     {unavailable && availability.reason ? ` (${availability.reason})` : ""}
                   </option>

@@ -522,6 +522,7 @@ export type AIProvider =
   | "cerebras-zai"
   | "cerebras-qwen"
   | "cerebras-llama"
+  | "claude-opus"
   | "claude-sonnet"
   | "claude-haiku";
 export type ErrorStage =
@@ -821,6 +822,7 @@ export type CancelStage = "turnstile" | "verified" | "compiling" | "ai_analyzing
   salary_currency?: string | null      // ISO 4217
   salary_period?: 'annual' | 'monthly' | 'hourly' | 'daily' | null
   ai_response_ms: number
+  ai_model?: string                    // Exact model id behind ai_provider, e.g. claude-sonnet-5-5
   tokens_used?: number
   reasoning?: string
   ai_prompt: string                    // Prompt structure with [SYSTEM_PROMPT:hash] and [JOB_DESCRIPTION] placeholders
