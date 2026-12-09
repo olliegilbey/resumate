@@ -126,6 +126,9 @@ export async function GET(): Promise<NextResponse<{ models: ModelAvailability[] 
         cost: config.cost,
         available: !reason,
         ...(reason && { reason }),
+        // Present only when Anthropic's list named the model: it tells a read
+        // list from the fallback, which can carry the same label.
+        ...(listed && { model: listed.model }),
       };
     }
 

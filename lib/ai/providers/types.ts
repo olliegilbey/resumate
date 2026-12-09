@@ -42,6 +42,12 @@ export interface ModelAvailability {
   cost: "free" | "paid";
   available: boolean;
   reason?: string;
+  /**
+   * The vendor's id of the model behind this entry, set only when the
+   * provider's own list named it. Absent for a Claude family when Anthropic's
+   * list could not be read: the label is then the one in the code.
+   */
+  model?: string;
 }
 
 /**
