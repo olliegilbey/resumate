@@ -41,6 +41,8 @@ export interface ResumeAIPreparedProperties {
     max_per_position: number;
   };
   ai_response_ms: number;
+  /** The vendor's id of the model that answered. `ai_provider` names only the family. */
+  ai_model?: string;
   tokens_used?: number;
   reasoning?: string;
   client_ip?: string;

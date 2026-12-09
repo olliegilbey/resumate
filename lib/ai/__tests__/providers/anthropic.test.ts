@@ -437,6 +437,78 @@ describe("AnthropicProvider", () => {
     });
   });
 
+  describe("the model a request goes to", () => {
+    /** A reply the parser accepts for the two-bullet compendium. */
+    const goodReply = {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            bullets: [
+              { id: "bullet-1", score: 0.95 },
+              { id: "bullet-2", score: 0.88 },
+            ],
+            reasoning: "Selected relevant bullets",
+            job_title: null,
+            salary: null,
+          }),
+        },
+      ],
+      usage: { input_tokens: 100, output_tokens: 50 },
+    };
+
+    /**
+     * Run one selection on a fresh copy of the modules, so nothing is
+     * remembered of an earlier answer, with Anthropic's list as given.
+     */
+    const selectWith = async (
+      key: "claude-opus" | "claude-sonnet",
+      list: () => Promise<unknown>,
+    ) => {
+      vi.resetModules();
+      const Anthropic = (await import("@anthropic-ai/sdk")).default;
+      const create = vi.fn().mockResolvedValue(goodReply);
+      (Anthropic as unknown as ReturnType<typeof vi.fn>).mockImplementation(() => ({
+        messages: { create },
+        models: { list },
+      }));
+      const { AnthropicProvider: Fresh } = await import("../../providers/anthropic");
+      const result = await new Fresh(key).select({
+        jobDescription: "We need an engineer",
+        compendium: mockCompendium,
+        maxBullets: 2,
+        minBullets: 2,
+      });
+      return { create, result };
+    };
+
+    it("is the newest model Anthropic lists in the family", async () => {
+      const { create, result } = await selectWith("claude-sonnet", () =>
+        Promise.resolve({
+          data: [
+            { id: "claude-fable-5-2", display_name: "Claude Fable 5.2", line: "fable" },
+            { id: "claude-sonnet-6", display_name: "Claude Sonnet 6", line: "sonnet" },
+            { id: "claude-sonnet-5-5", display_name: "Claude Sonnet 5.5", line: "sonnet" },
+          ],
+        }),
+      );
+
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ model: "claude-sonnet-6" }));
+      // The slug stays the family; the exact model is reported beside it.
+      expect(result.provider).toBe("claude-sonnet");
+      expect(result.model).toBe("claude-sonnet-6");
+    });
+
+    it("is the model named in the code when Anthropic's list cannot be read", async () => {
+      const { create, result } = await selectWith("claude-opus", () =>
+        Promise.reject(new Error("Network error")),
+      );
+
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ model: "claude-opus-5-5" }));
+      expect(result.model).toBe("claude-opus-5-5");
+    });
+  });
+
   describe("createAnthropicProvider", () => {
     it("creates sonnet provider by default", () => {
       const provider = createAnthropicProvider();

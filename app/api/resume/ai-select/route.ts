@@ -211,6 +211,7 @@ export async function POST(request: NextRequest) {
         generation_method: "ai",
         download_type: "resume_ai",
         ai_provider: aiResult.provider,
+        ai_model: aiResult.model, // the version behind the slug, e.g. claude-sonnet-5-5
         job_description: jobDescription, // Full JD for n8n automation
         job_description_length: jobDescription.length,
         job_title: aiResult.jobTitle,

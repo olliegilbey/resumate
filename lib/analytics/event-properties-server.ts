@@ -99,6 +99,8 @@ interface ResumePreparedAI extends ResumePreparedCommon {
   salary_currency?: string | null; // ISO 4217
   salary_period?: SalaryPeriod | null;
   ai_response_ms: number;
+  /** The vendor's id of the model that answered. `ai_provider` names only the family. */
+  ai_model?: string;
   tokens_used?: number;
   reasoning?: string;
 }
