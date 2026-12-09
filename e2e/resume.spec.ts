@@ -92,6 +92,27 @@ test("a role profile compiles a real PDF with the WASM compiler", async ({ page 
   expect(bytes.subarray(0, 4).toString("latin1")).toBe("%PDF");
 });
 
+/** Longer than the 10 s the loader once allowed the compiler before it gave up. */
+const SLOW_COMPILER_MS = 11_000;
+
+test("a compiler download slower than ten seconds still gives a PDF", async ({ page }) => {
+  test.setTimeout(60_000);
+  await freshTurnstileTokens(page);
+  // The compiler is about 6.5 MB over the wire: a 5 Mbps line needs over ten seconds.
+  await page.route("**/wasm/resume_wasm_bg.wasm", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, SLOW_COMPILER_MS));
+    await route.continue();
+  });
+  await page.goto("/resume");
+  await page.getByRole("combobox", { name: /role/i }).selectOption({ label: "GTM Engineer" });
+  const downloadPromise = page.waitForEvent("download", { timeout: 45_000 });
+  await page.getByRole("button", { name: /download pdf/i }).click();
+
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
+  await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
+});
+
 test("a job description shows verify, analyse and compile stages, then downloads", async ({
   page,
 }) => {

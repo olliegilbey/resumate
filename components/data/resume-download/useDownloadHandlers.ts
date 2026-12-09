@@ -17,6 +17,7 @@ import type { AIProvider } from "@/lib/ai/providers/types";
 import type { usePostHogResume } from "@/lib/posthog-client";
 import type { AIProgressStage } from "@/components/ui/Progress";
 import type { DownloadStatus } from "./types";
+import { warmUpWasm } from "./wasmLoader";
 
 type Analytics = ReturnType<typeof usePostHogResume>;
 type CancelStage = "turnstile" | "verified" | "compiling" | "ai_analyzing";
@@ -256,6 +257,8 @@ export function useDownloadHandlers(params: UseDownloadHandlersParams) {
     // rejects as "Token already used" on the retry attempt.
     bumpTurnstileKey();
     turnstileRef.current?.reset();
+    // A failed compiler load starts again now, not after the bullets are chosen.
+    warmUpWasm();
   }, [
     setErrorMessage,
     setStatus,

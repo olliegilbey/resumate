@@ -15,13 +15,13 @@ import type { AIProvider } from "@/lib/ai/providers/types";
 import type { usePostHogResume } from "@/lib/posthog-client";
 import type { AIProgressStage } from "@/components/ui/Progress";
 import {
-  ensureWasmLoaded,
   fetchAIBullets,
   fetchHeuristicBullets,
   generatePdfBytes,
   postLogEvent,
   triggerPdfDownload,
 } from "./pipeline";
+import { ensureWasmLoaded } from "./wasmLoader";
 import type { DownloadErrorStage, DownloadStatus, SelectApiResponse } from "./types";
 
 type Analytics = ReturnType<typeof usePostHogResume>;
@@ -150,6 +150,8 @@ export async function runDownloadPipeline(ctx: PipelineContext): Promise<void> {
   const selectData = await fetchSelection(ctx, sessionId);
 
   ctx.errorStageRef.current = "wasm_load";
+  // The compiler began loading at the click (`warmUpWasm`). This measures the
+  // wait still left now, so `wasm_cached` is true when it had already arrived.
   const wasmLoadStart = Date.now();
   const wasmCached = Boolean(window.__wasmReady);
   ctx.setStatus("generating");
