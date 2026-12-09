@@ -53,6 +53,8 @@ FROM events WHERE properties.\$session_id = '<SESSION_ID>'
 ORDER BY timestamp ASC LIMIT 300" | jq '.results'
 ```
 
+Server events (`resume_prepared`, `contact_card_served`, `found_contact_revealed`, ...) carry the same `$session_id` as the visitor's browser events, so they show up in this query too. The exception is a visitor whose browser blocked PostHog.
+
 **Did they leave contact info?** `email`/`linkedin` are optional props on `resume_downloaded`; the `resume_download_notified` event only fires if they used the notify step. Select `properties.email, properties.linkedin` to check.
 
 ## Filtering self / dev traffic

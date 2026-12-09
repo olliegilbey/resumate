@@ -1,8 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { PostHog } from "posthog-js";
 
+import { markPostHogReady } from "@/lib/posthog-ready";
 import { YouTubeEmbed } from "../ui/YouTubeEmbed";
+
+// A started PostHog client: the play event goes straight to it.
+const capture = vi.fn();
+markPostHogReady({ capture } as unknown as PostHog);
 
 describe("YouTubeEmbed facade", () => {
   it("renders no iframe before play, only a poster and a play button", () => {
@@ -54,6 +60,20 @@ describe("YouTubeEmbed facade", () => {
     expect(frame).toHaveFocus();
     expect(frame).toHaveAttribute("allowfullscreen");
     expect(screen.queryByRole("button", { name: /play/i })).toBeNull();
+  });
+
+  it("records which video was played", async () => {
+    capture.mockClear();
+    render(<YouTubeEmbed videoId="abc123" title="My talk" />);
+    expect(capture).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Play: My talk" }));
+
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith(
+      "video_played",
+      expect.objectContaining({ video_id: "abc123", video_title: "My talk" }),
+    );
   });
 
   it("keeps the sandbox that lets the player work", async () => {

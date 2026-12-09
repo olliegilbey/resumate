@@ -16,6 +16,7 @@
 import { useEffect, useCallback, useMemo } from "react";
 
 import { getClientEnvironmentContext } from "@/lib/analytics/events";
+import { watchOutboundLinks } from "@/lib/analytics/outbound-links";
 import { markPostHogReady, sendWhenPostHogReady } from "@/lib/posthog-ready";
 import type {
   AIProvider,
@@ -98,6 +99,25 @@ function whenIdle(start: () => void): () => void {
 }
 
 /**
+ * Drops the one error that is browser noise, not a fault: Chrome reports
+ * "ResizeObserver loop completed with undelivered notifications" as an
+ * unhandled error whenever a resize callback changes layout, and the page
+ * works on. Every other event passes unchanged.
+ *
+ * @param event - An event about to be sent, or `null` if already dropped.
+ * @returns The event, or `null` to drop it.
+ *
+ * @example
+ * posthog.init(key, { capture_exceptions: true, before_send: dropBrowserNoise });
+ */
+export function dropBrowserNoise<E extends { event: string; properties?: unknown } | null>(
+  event: E,
+): E | null {
+  if (event?.event !== "$exception") return event;
+  return JSON.stringify(event.properties ?? {}).includes("ResizeObserver loop") ? null : event;
+}
+
+/**
  * Imports the PostHog SDK, starts it, and hands it the queued sends. If the
  * import or `init` fails, the queue is dropped.
  *
@@ -112,8 +132,14 @@ async function startPostHog(key: string): Promise<void> {
       person_profiles: "identified_only",
       defaults: "2025-05-24",
       autocapture: false, // Explicit events only - no input/click noise
-      capture_pageview: true,
+      // A page view on load and on every in-site navigation. `true` would count the landing
+      // page only: the site moves between pages without a full load.
+      capture_pageview: "history_change",
       capture_pageleave: true,
+      // Unhandled errors and promise rejections, as `$exception`. Its script (4 KB gzipped) is
+      // fetched after init.
+      capture_exceptions: true,
+      before_send: dropBrowserNoise,
       // Extras this site never uses, each a script fetched after init: surveys (51 KB) and
       // dead-click capture (9 KB). Session replay and web vitals stay on.
       disable_surveys: true,
@@ -149,7 +175,13 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
       console.warn("[PostHog] Key missing, analytics disabled");
       return;
     }
-    return whenIdle(() => void startPostHog(posthogKey));
+    // Clicks are watched from mount: one made before the SDK starts waits in the queue.
+    const stopWatching = watchOutboundLinks();
+    const cancelStart = whenIdle(() => void startPostHog(posthogKey));
+    return () => {
+      stopWatching();
+      cancelStart();
+    };
   }, [posthogKey]);
 
   return <>{children}</>;

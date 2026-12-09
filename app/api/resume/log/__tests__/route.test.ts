@@ -42,6 +42,36 @@ describe("/api/resume/log", () => {
     global.fetch = originalFetch;
   });
 
+  it("lands the event on the reader's own visitor and visit when the browser names them", async () => {
+    const mockCaptureEvent = vi.spyOn(posthogServer, "captureEvent");
+    const validSessionId = "550e8400-e29b-41d4-a716-446655440000";
+
+    const request = new NextRequest("http://localhost:3000/api/resume/log", {
+      method: "POST",
+      body: JSON.stringify({
+        event: "resume_generated",
+        session_id: validSessionId,
+        role_profile_id: "developer-relations-lead",
+        bullet_count: 24,
+        pdf_size: 100000,
+      }),
+      headers: {
+        "Content-Type": "application/json",
+        "x-ph-distinct-id": "visitor-1234",
+        "x-ph-session-id": "session-5678",
+      },
+    });
+
+    expect((await POST(request)).status).toBe(200);
+    expect(mockCaptureEvent).toHaveBeenCalledWith(
+      "visitor-1234",
+      "resume_generated",
+      // The download's own session id stays as a property beside PostHog's.
+      expect.objectContaining({ session_id: validSessionId, $session_id: "session-5678" }),
+      "unknown",
+    );
+  });
+
   it("logs resume_download_notified event with contact info (snake_case)", async () => {
     const mockCaptureEvent = vi.spyOn(posthogServer, "captureEvent");
     const validSessionId = "550e8400-e29b-41d4-a716-446655440000";

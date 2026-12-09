@@ -10,6 +10,7 @@
  */
 
 import type { AIProvider } from "@/lib/ai/providers/types";
+import { visitorHeaders } from "@/lib/posthog-ready";
 import type { SelectApiResponse } from "./types";
 
 /**
@@ -106,7 +107,7 @@ export async function fetchAIBullets(params: {
 }): Promise<SelectApiResponse> {
   const response = await fetch("/api/resume/ai-select", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...visitorHeaders() },
     body: JSON.stringify({
       jobDescription: params.jobDescription,
       provider: params.provider,
@@ -144,7 +145,7 @@ export async function fetchHeuristicBullets(params: {
 }): Promise<SelectApiResponse> {
   const response = await fetch("/api/resume/select", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...visitorHeaders() },
     body: JSON.stringify({
       roleProfileId: params.roleProfileId,
       turnstileToken: params.turnstileToken,
@@ -296,7 +297,7 @@ export function triggerPdfDownload(
 export function postLogEvent(body: Record<string, unknown>): void {
   fetch("/api/resume/log", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...visitorHeaders() },
     body: JSON.stringify(body),
   }).catch((err) => console.error(`Failed to log ${body.event as string}:`, err));
 }

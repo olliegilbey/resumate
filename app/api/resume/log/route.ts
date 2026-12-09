@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { captureEvent, flushEvents } from "@/lib/posthog-server";
 import { getClientIP, checkRateLimit } from "@/lib/rate-limit";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
+import { visitorFrom } from "@/lib/analytics/visitor";
 import { triggerN8nWebhook } from "./n8n-webhook";
 import { normalizeRequestBody, type LogRequestBody, type NormalizedLogBody } from "./request-body";
 
@@ -170,7 +171,15 @@ export async function POST(request: NextRequest) {
     const eventProperties = buildEventProperties(body, clientIP);
     dispatchN8nIfNeeded(body, clientIP);
 
-    await captureEvent(body.session_id, body.event, eventProperties, clientIP);
+    // The reader's own PostHog visitor and visit when the browser named them; else the
+    // download's session id, as before.
+    const who = visitorFrom(request);
+    await captureEvent(
+      who.distinctId ?? body.session_id,
+      body.event,
+      { ...eventProperties, ...who.props },
+      clientIP,
+    );
     await flushEvents();
 
     return NextResponse.json({ success: true });

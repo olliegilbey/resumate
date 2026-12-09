@@ -18,6 +18,9 @@ Full-stack analytics system tracking resume and contact card download funnels wi
 - ✅ Error stage tracking (6 stages: turnstile, bullet_selection, ai_selection, wasm_load, pdf_generation, network)
 - ✅ N8N webhook integration (live, sends ntfy.sh notifications)
 - ✅ AI selection analytics (provider, job title, salary extraction)
+- ✅ Site-wide: a page view on every navigation, `outbound_link_clicked`, `video_played`, and
+  unhandled browser errors as `$exception`
+- ✅ Server events land on the reader's own PostHog visitor and visit (see Session Tracking)
 
 ---
 
@@ -375,6 +378,31 @@ Content-Type: application/json
 
 ---
 
+## Site-Wide Events
+
+These need no code in a page. `PostHogProvider` turns them on for every route.
+
+| Event                   | When                                         | Properties                                        |
+| ----------------------- | -------------------------------------------- | ------------------------------------------------- |
+| `$pageview`             | On load and on every in-site navigation      | PostHog's own (`$pathname`, referrer, UTM, ...)   |
+| `$pageleave`            | When a page is left                          | PostHog's own (time on page, scroll depth)        |
+| `outbound_link_clicked` | A reader follows a link that leaves the site | `link_type`, `link_host`, `link_url`, `link_text` |
+| `video_played`          | A reader presses play on `/videos`           | `video_id`, `video_title`                         |
+| `$exception`            | An unhandled error or promise rejection      | PostHog's own (type, message, stack)              |
+
+`outbound_link_clicked` comes from one listener on the document
+(`lib/analytics/outbound-links.ts`), so a new link is covered with no code. It never records
+contact details:
+
+- `link_type` is `web`, `email`, `phone` or `sms`. Email, phone and text links give only that.
+- `link_url` is the address without its query. It is left out when the path holds an `@` or 7
+  or more digits, which covers the found-page WhatsApp link.
+- `link_text` is the link's words, 80 characters at most, left out by the same rule.
+
+Autocapture stays off: these explicit events replace it without its noise.
+
+---
+
 ## Session Tracking
 
 **Generation:**
@@ -391,6 +419,21 @@ sessionStorage.setItem("resumate_session", sessionId);
 - All events use same `session_id`
 - Server events include `client_ip`
 - PostHog queries can reconstruct full funnel
+
+**Linking server events to the browser's visitor:**
+
+The browser sends PostHog's own two ids with each API call: the visitor (`distinct_id`) and the
+visit (`$session_id`). A `fetch` sends them as the `x-ph-distinct-id` and `x-ph-session-id`
+headers; the contact card link sends them as `ph_did` and `ph_sid` in its query
+(`lib/posthog-ready.ts`). The server reads them with `visitorFrom(request)`
+(`lib/analytics/visitor.ts`) and uses them for the event.
+
+So `resume_prepared`, `resume_generated`, `contact_card_served` and `found_contact_revealed` sit
+on the same visitor and visit as that reader's page views, clicks and session replay. Filter any
+of them by `$session_id` to see the whole visit.
+
+When the browser sends no ids (PostHog blocked, or not started yet), the server falls back to
+what it used before: the download's `session_id`, the client IP, or a fixed `server:` id.
 
 ---
 
@@ -444,13 +487,15 @@ ORDER BY failures DESC
 - Performance metrics
 - Error messages (sanitized)
 - Client IP (server-side only)
+- Page views, outbound link clicks (never the contact details in a link) and video plays
+- Unhandled browser errors, with their stack
 
 ❌ **NOT tracked:**
 
 - Browser fingerprinting
 - User location beyond IP
 - Third-party cookies
-- Error stacks in production
+- Contact details inside a link (email address, phone number)
 
 ### GDPR Compliance
 
@@ -500,12 +545,15 @@ just test-ts  # Run all TypeScript tests
 ### Client-Side
 
 - `lib/posthog-client.tsx` - PostHog client wrapper; starts PostHog once the page is idle
-- `lib/posthog-ready.ts` - queues events tracked before PostHog starts, sends them after
+- `lib/posthog-ready.ts` - queues events tracked before PostHog starts, sends them after; gives
+  the visitor ids for API calls
+- `lib/analytics/outbound-links.ts` - `outbound_link_clicked` for every link that leaves the site
 - `components/data/ResumeDownload.tsx` - Download flow with analytics
 
 ### Server-Side
 
 - `lib/posthog-server.ts` - PostHog server capture
+- `lib/analytics/visitor.ts` - reads the browser's visitor ids from a request
 - `app/api/resume/log/route.ts` - Event logging endpoint
 - `app/api/resume/select/route.ts` - Bullet selection with `resume_prepared`
 

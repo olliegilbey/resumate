@@ -19,6 +19,7 @@ import { Turnstile } from "@marsidev/react-turnstile";
 
 import { useTheme } from "@/contexts/ThemeContext";
 import type { FoundLinks } from "@/lib/found-links";
+import { visitorHeaders } from "@/lib/posthog-ready";
 import { Button } from "@/components/ui/Button";
 import { strokeFor } from "@/components/ui/TextLink";
 import { cn } from "@/lib/utils";
@@ -91,7 +92,7 @@ export function FoundPanel({ item, siteKey, emailDomain }: FoundPanelProps) {
       try {
         const response = await fetch("/api/found", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...visitorHeaders() },
           body: JSON.stringify({ token, item }),
         });
         const body: unknown = response.ok ? await response.json() : null;

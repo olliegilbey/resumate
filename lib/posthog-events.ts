@@ -21,6 +21,7 @@ import type {
   GenerationMethod,
 } from "@/lib/analytics/events";
 import type { DownloadErrorCode } from "@/lib/analytics/errors/types";
+import type { OutboundLinkClickedProperties } from "@/lib/analytics/outbound-links";
 
 /**
  * Union of client-side event names (direct to PostHog via proxy).
@@ -28,6 +29,8 @@ import type { DownloadErrorCode } from "@/lib/analytics/errors/types";
 export type ClientAnalyticsEvent =
   | "tag_filter_changed"
   | "search_performed"
+  | "outbound_link_clicked"
+  | "video_played"
   | "contact_card_initiated"
   | "contact_card_verified"
   | "contact_card_downloaded"
@@ -53,6 +56,19 @@ export interface TagFilterChangedProperties {
 export interface SearchPerformedProperties {
   query: string;
   result_count: number;
+}
+
+// ============================================================================
+// SITE-WIDE EVENTS
+// ============================================================================
+
+export type { OutboundLinkClickedProperties };
+
+/** A reader pressed play on a video. */
+export interface VideoPlayedProperties {
+  /** YouTube's id of the video. */
+  video_id: string;
+  video_title: string;
 }
 
 // ============================================================================
@@ -186,6 +202,8 @@ export interface ResumeCancelledProperties {
 export type EventProperties = {
   tag_filter_changed: TagFilterChangedProperties;
   search_performed: SearchPerformedProperties;
+  outbound_link_clicked: OutboundLinkClickedProperties;
+  video_played: VideoPlayedProperties;
   contact_card_initiated: ContactCardInitiatedProperties;
   contact_card_verified: ContactCardVerifiedProperties;
   contact_card_downloaded: ContactCardDownloadedProperties;

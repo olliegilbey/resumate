@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, getClientIP } from "@/lib/rate-limit";
 import { captureEvent, flushEvents } from "@/lib/posthog-server";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
+import { visitorFrom } from "@/lib/analytics/visitor";
 import { loadResumeData, selectBullets } from "./scoring";
 
 // In-memory store for used tokens (prevents replay attacks within function instance lifetime)
@@ -147,10 +148,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Land the event on the reader's own PostHog visitor and visit when the browser named them.
+    const who = visitorFrom(request);
     await captureEvent(
-      sessionId || clientIP,
+      who.distinctId || sessionId || clientIP,
       ANALYTICS_EVENTS.RESUME_PREPARED,
       {
+        ...who.props,
         session_id: sessionId,
         email,
         linkedin,

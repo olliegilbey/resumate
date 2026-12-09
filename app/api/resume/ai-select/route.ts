@@ -15,6 +15,7 @@ import type { AIProvider } from "@/lib/ai/providers/types";
 import { AISelectionError } from "@/lib/ai/errors";
 import { captureEvent, flushEvents } from "@/lib/posthog-server";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
+import { visitorFrom } from "@/lib/analytics/visitor";
 import { DEFAULT_SELECTION_CONFIG } from "@/lib/selection";
 import { loadResumeData, runAISelectionPipeline } from "./flow";
 
@@ -201,10 +202,13 @@ export async function POST(request: NextRequest) {
     // NOTE: PII (email, linkedin, client_ip, job_description) is intentionally captured.
     // This powers n8n automation to notify the resume owner when recruiters show interest.
     // Privacy policy covers this data collection. Do not remove without owner approval.
+    // Land the event on the reader's own PostHog visitor and visit when the browser named them.
+    const who = visitorFrom(request);
     await captureEvent(
-      sessionId || clientIP,
+      who.distinctId || sessionId || clientIP,
       ANALYTICS_EVENTS.RESUME_PREPARED,
       {
+        ...who.props,
         session_id: sessionId,
         email,
         linkedin,

@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import * as posthogServer from "@/lib/posthog-server";
 import { GET, POST } from "../route";
 import { setMockEnv, restoreMockEnv, clearEnvVar } from "@/lib/__tests__/helpers/mock-env";
 import {
@@ -36,6 +37,43 @@ describe("/api/contact-card", () => {
   }
 
   describe("GET Route", () => {
+    it("lands the served event on the reader's own visitor and visit, named in the query", async () => {
+      mockTurnstileSuccess();
+      const captureEvent = vi.spyOn(posthogServer, "captureEvent").mockResolvedValue(undefined);
+      const url = new URL("http://localhost:3000/api/contact-card");
+      url.searchParams.set("token", getUniqueToken());
+      url.searchParams.set("ph_did", "visitor-1234");
+      url.searchParams.set("ph_sid", "session-5678");
+
+      const response = await GET(new NextRequest(url.toString(), { method: "GET" }));
+
+      expect(response.status).toBe(200);
+      expect(captureEvent).toHaveBeenCalledWith(
+        "visitor-1234",
+        "contact_card_served",
+        expect.objectContaining({ $session_id: "session-5678", download_type: "vcard" }),
+        expect.any(String),
+      );
+      captureEvent.mockRestore();
+    });
+
+    it("keeps its own id for the served event when the browser names no visitor", async () => {
+      mockTurnstileSuccess();
+      const captureEvent = vi.spyOn(posthogServer, "captureEvent").mockResolvedValue(undefined);
+      const url = new URL("http://localhost:3000/api/contact-card");
+      url.searchParams.set("token", getUniqueToken());
+
+      await GET(new NextRequest(url.toString(), { method: "GET" }));
+
+      expect(captureEvent).toHaveBeenCalledWith(
+        "server:contact_card",
+        "contact_card_served",
+        expect.not.objectContaining({ $session_id: expect.anything() }),
+        expect.any(String),
+      );
+      captureEvent.mockRestore();
+    });
+
     it("returns vCard with valid token", async () => {
       mockTurnstileSuccess();
 
