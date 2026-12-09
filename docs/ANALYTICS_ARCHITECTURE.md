@@ -78,6 +78,10 @@ Captured after WASM PDF generation completes (before download).
 }
 ```
 
+The compiler starts loading at the Download click, while the visitor is verified
+and the bullets are chosen. `wasm_load_ms` is the wait still left once the
+bullets are back, and `wasm_cached` is true when the compiler had already arrived.
+
 #### 4. `resume_downloaded`
 
 Captured when PDF download is triggered in browser.
