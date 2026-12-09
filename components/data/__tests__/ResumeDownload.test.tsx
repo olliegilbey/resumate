@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ResumeDownload } from "../ResumeDownload";
+import { warmUpWasm } from "../resume-download/wasmLoader";
 import type { ResumeData } from "@/types/resume";
 
 // Mock analytics
@@ -17,6 +18,12 @@ const mockAnalytics = {
 vi.mock("@/lib/posthog-client", () => ({
   usePostHogResume: () => mockAnalytics,
 }));
+
+// Watch the compiler warm-up, and keep the real loader behind it.
+vi.mock("../resume-download/wasmLoader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../resume-download/wasmLoader")>();
+  return { ...actual, warmUpWasm: vi.fn(actual.warmUpWasm) };
+});
 
 // Mock Turnstile
 const mockTurnstileReset = vi.fn();
@@ -256,6 +263,29 @@ describe("ResumeDownload", () => {
 
     // Verify WASM error message
     expect(screen.getByText(/wasm module not initialized/i)).toBeInTheDocument();
+  });
+
+  it("starts loading the compiler at the click, before verification", async () => {
+    const user = userEvent.setup();
+    render(<ResumeDownload resumeData={mockResumeData} />);
+
+    await user.selectOptions(screen.getByRole("combobox"), "test-role");
+    expect(warmUpWasm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /download pdf/i }));
+
+    // The verify step is still open, and the compiler is already on its way.
+    expect(screen.getByTestId("turnstile-verify")).toBeInTheDocument();
+    expect(warmUpWasm).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not load the compiler for a click with nothing chosen", async () => {
+    const user = userEvent.setup();
+    render(<ResumeDownload resumeData={mockResumeData} />);
+
+    await user.click(screen.getByRole("button", { name: /download pdf/i }));
+
+    expect(warmUpWasm).not.toHaveBeenCalled();
   });
 
   it("should show error when Turnstile verification fails", async () => {

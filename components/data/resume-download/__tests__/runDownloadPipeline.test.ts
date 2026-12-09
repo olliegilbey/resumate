@@ -24,10 +24,13 @@ const mockTriggerPdfDownload = vi.fn();
 vi.mock("../pipeline", () => ({
   fetchAIBullets: (...args: unknown[]) => mockFetchAIBullets(...args),
   fetchHeuristicBullets: (...args: unknown[]) => mockFetchHeuristicBullets(...args),
-  ensureWasmLoaded: (...args: unknown[]) => mockEnsureWasmLoaded(...args),
   generatePdfBytes: (...args: unknown[]) => mockGeneratePdfBytes(...args),
   postLogEvent: (...args: unknown[]) => mockPostLogEvent(...args),
   triggerPdfDownload: (...args: unknown[]) => mockTriggerPdfDownload(...args),
+}));
+
+vi.mock("../wasmLoader", () => ({
+  ensureWasmLoaded: (...args: unknown[]) => mockEnsureWasmLoaded(...args),
 }));
 
 // ---- Fixtures ------------------------------------------------------------

@@ -28,6 +28,7 @@ import { TurnstileModal } from "./resume-download/TurnstileModal";
 import { useDownloadExecution } from "./resume-download/useDownloadExecution";
 import { useDownloadHandlers } from "./resume-download/useDownloadHandlers";
 import { useModelAvailability } from "./resume-download/useModelAvailability";
+import { warmUpWasm } from "./resume-download/wasmLoader";
 import {
   MIN_JOB_DESCRIPTION_LENGTH,
   type DownloadMode,
@@ -124,6 +125,9 @@ export function ResumeDownload({ resumeData }: ResumeDownloadProps) {
         role_profile_name: roleProfile?.name || "Unknown",
       });
     }
+    // The compiler is a large download. Start it now, so it arrives while
+    // the visitor is verified and the bullets are chosen.
+    warmUpWasm();
   };
 
   const {
