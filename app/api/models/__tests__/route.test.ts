@@ -153,7 +153,7 @@ describe("GET /api/models", () => {
     }) as unknown as typeof fetch;
     const { GET: freshGET } = await import("../route");
     const body = (await (await freshGET()).json()) as {
-      models: { id: string; label: string; available: boolean; reason?: string }[];
+      models: { id: string; label: string; available: boolean; reason?: string; model?: string }[];
     };
     return (id: string) => body.models.find((m) => m.id === id)!;
   };
@@ -175,6 +175,13 @@ describe("GET /api/models", () => {
     expect(model("claude-sonnet")).toMatchObject({ label: "Claude Sonnet 6", available: true });
     expect(model("claude-opus")).toMatchObject({ label: "Claude Opus 5.5", available: true });
     expect(model("claude-haiku")).toMatchObject({ label: "Claude Haiku 5.5", available: true });
+  });
+
+  it("gives the id of the model Anthropic listed for each Claude family", async () => {
+    const model = await withAnthropicKey();
+
+    expect(model("claude-sonnet").model).toBe("claude-sonnet-6");
+    expect(model("claude-haiku").model).toBe("claude-haiku-5-5");
   });
 
   it("marks a Claude family unavailable when Anthropic lists no model of it", async () => {
@@ -213,6 +220,8 @@ describe("GET /api/models", () => {
       expect(model("claude-sonnet").reason).toBeUndefined();
       // No list to read the newest model from: the label named in the code.
       expect(model("claude-sonnet").label).toBe("Claude Sonnet 5.5");
+      // And no model id: that is how a caller tells the fallback from a read list.
+      expect(model("claude-sonnet").model).toBeUndefined();
     },
   );
 
