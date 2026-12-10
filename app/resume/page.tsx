@@ -6,7 +6,7 @@ import resumeData from "@/data/resume-data.json";
 
 /**
  * `/resume`: pick a role profile or paste a job description, and download a
- * one-page PDF compiled in the browser.
+ * two-page PDF compiled in the browser (24 bullets by default).
  *
  * A server component. The download form is the client island; progress and
  * Turnstile open in a modal from it.
@@ -20,7 +20,7 @@ export default function ResumePage() {
     <Page
       title="Resume"
       titleSize="h1"
-      lede="Pick a role, or paste a job description, and get a one-page PDF built for it."
+      lede="Pick a role, or paste a job description, and get a two-page PDF built for it."
       sky={<TextLink href="/resume/view">See all experience</TextLink>}
     >
       <Card width={520} at={0.2}>
