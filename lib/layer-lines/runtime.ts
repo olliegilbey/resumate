@@ -115,6 +115,8 @@ export function startLines(root: HTMLElement): () => void {
     raf = 0,
     last = -1e9,
     g = 0,
+    /** The last layout sent to the worker, as text: a measure that reads the same sends nothing. */
+    sent = "",
     ready = false,
     busy = false,
     /** The density sent with the last layout, and slow frames in a row. */
@@ -163,19 +165,23 @@ export function startLines(root: HTMLElement): () => void {
    */
   const measure = () => {
     const cs = getComputedStyle(root),
-      found: Ply[] = [],
+      // Each ply as it will be placed, once this measure is known to be a new layout.
+      found: (() => Ply)[] = [],
       boxes: PlyBox[] = [],
       keep: number[] = [],
+      // What this measure read of each ply: the same reading twice is the same layout.
+      key: unknown[] = [],
       fresh: HTMLCanvasElement[] = [],
       // Each canvas's window before this measure, kept while the page width holds.
-      was = new Map(root.clientWidth == W ? plies.map((p) => [p.cv, p]) : []);
+      was = new Map(root.clientWidth == W ? plies.map((p) => [p.cv, p]) : []),
+      paper = cs.getPropertyValue("--paper"),
+      ink = cs.getPropertyValue("--wave"),
+      // Read each time: a zoom or a move to another screen changes it.
+      d = Math.min(cap, devicePixelRatio || 1);
     // The card before the ply being read, in page px; no card before the first.
     let cut: Rect = [0, 0, 0, 0];
     W = root.clientWidth;
     still = motion.matches;
-    ready = false;
-    slow = 0;
-    g = ++gen;
     // A card gone from the page is no longer observed, so it can be freed.
     for (const c of seen) if (!c.isConnected) (seen.delete(c), ro.unobserve(c));
     for (const el of root.querySelectorAll<HTMLElement>(".ply")) {
@@ -195,43 +201,40 @@ export function startLines(root: HTMLElement): () => void {
         o = was.get(cv),
         p: Ply = { cv, top: box.top, x: el.offsetLeft, y: 0, h: -1 },
         // A measure the worker has not answered keeps its edge: only that edge is still known.
-        up = o && (o.up ?? box.top < o.top);
+        up = o && (o.up ?? box.top < o.top),
+        c = cut;
       boxes.push({ ...box, up });
+      key.push(box, !!up, p.x);
       // A placed canvas keeps its place on the page, not on its card, until the worker has drawn
       // the new layout: the lines belong to the page, so a card that grows must not drag them
       // down. Its old drawing must not cover the card before it, which may have grown: cut it out.
       // The worker draws the new layout at once and may change the window's height: a ply that
       // moved up hangs its canvas from the bottom, so the bitmap grows up to its new lines. The
       // worker is told which edge (`up`), and keeps that one.
-      found.push(
+      found.push(() =>
         o
-          ? place(
-              { ...p, y: o.y, h: o.h, c: cut, n: 1, up },
-              cut,
-              up ? box.bottom - o.y - o.h : undefined,
-            )
+          ? place({ ...p, y: o.y, h: o.h, c, n: 1, up }, c, up ? box.bottom - o.y - o.h : undefined)
           : p,
       );
       cut = cardRect(card, box);
     }
+    // Nothing the lines are drawn from has changed: a modal opened over the page, or a card
+    // rendered again in place. The worker holds this layout already. Sending it again would
+    // redraw every canvas and cut each one out for two frames, to show the same picture.
+    const now = JSON.stringify([W, still, d, paper, ink, keep, key]);
+    if (!fresh.length && now == sent) return;
+    sent = now;
+    ready = false;
+    slow = 0;
+    g = ++gen;
     if (fresh.length) {
       const o = fresh.map((cv) => (ids.set(cv, nextId++), cv.transferControlToOffscreen()));
       w.postMessage({ c: fresh.map((cv) => ids.get(cv)), o }, o);
     }
-    plies = found;
+    plies = found.map((f) => f());
     // Too few plies to draw: still tell the worker which canvases remain, so it frees the rest.
-    if (found.length < 2) return w.postMessage({ keep } satisfies KeepMsg);
-    const msg: LayoutMsg = {
-      g,
-      W,
-      still,
-      // Read each time: a zoom or a move to another screen changes it.
-      dpr: (dpr = Math.min(cap, devicePixelRatio || 1)),
-      paper: cs.getPropertyValue("--paper"),
-      ink: cs.getPropertyValue("--wave"),
-      plies: boxes,
-      keep,
-    };
+    if (plies.length < 2) return w.postMessage({ keep } satisfies KeepMsg);
+    const msg: LayoutMsg = { g, W, still, dpr: (dpr = d), paper, ink, plies: boxes, keep };
     w.postMessage(msg);
   };
 

@@ -130,6 +130,17 @@ const spans = (w: FakeWorker, f: Job[] = []) => {
   w.reply({ g: l.g, s: l.plies.map((p) => [p.top - 50, p.bottom + 50]), f } satisfies SpansMsg);
 };
 
+/**
+ * Make the page's tail 1px taller and report it, as the browser would: a real change, so a new
+ * layout. A report with nothing moved sends none.
+ */
+const grow = (root: HTMLElement) => {
+  const tail = root.lastElementChild as HTMLElement,
+    height = tail.offsetHeight + 1;
+  Object.defineProperty(tail, "offsetHeight", { configurable: true, get: () => height });
+  observer().fire();
+};
+
 describe("startLines", () => {
   beforeEach(async () => {
     FakeResizeObserver.all = [];
@@ -342,7 +353,8 @@ describe("startLines", () => {
       "matchMedia",
       vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
-    startLines(page(3));
+    const root = page(3);
+    startLines(root);
     spans(worker());
     tick(100);
     const placed = worker()
@@ -350,7 +362,7 @@ describe("startLines", () => {
       .f.filter((j) => j[2]);
     tick(150);
     const asked = worker().draws.length;
-    observer().fire();
+    grow(root);
     // The worker drew every window with the layout. The cuts stay through one frame asked for
     // after it (the screen may not show that drawing yet) and go with the second.
     spans(worker(), placed);
@@ -417,7 +429,7 @@ describe("startLines", () => {
     startLines(root);
     spans(worker());
     tick(100);
-    (FakeResizeObserver.all[0] as FakeResizeObserver).fire();
+    grow(root);
     worker().done();
     expect([...root.querySelectorAll("canvas")].map((c) => c.style.top)).toEqual(Array(5).fill(""));
     expect(root.classList.contains("lines-on")).toBe(false);
@@ -429,6 +441,27 @@ describe("startLines", () => {
     const ro = FakeResizeObserver.all[0] as FakeResizeObserver;
     expect(ro.observed[0]).toBe(root);
     expect(ro.observed.slice(1)).toEqual([...root.querySelectorAll(".card")]);
+  });
+
+  it("sends no layout and touches no canvas when a change in the page moves nothing", async () => {
+    const root = page(3);
+    startLines(root);
+    spans(worker());
+    tick(100);
+    worker().done();
+    const styles = () => [...root.querySelectorAll("canvas")].map((cv) => cv.style.cssText);
+    const before = styles();
+    // The download modal opens, then changes step: it sits above the page, so no ply moves.
+    const dialog = root.appendChild(document.createElement("dialog"));
+    await mutations();
+    dialog.append(document.createElement("p"));
+    await mutations();
+    observer().fire();
+    expect(worker().layouts).toHaveLength(1);
+    expect(styles()).toEqual(before);
+    // The lines keep moving: the layout in use is still the one the worker drew.
+    tick(200);
+    expect(worker().draws).toHaveLength(2);
   });
 
   it("measures a card mounted after start, observes it, and hands its canvas over", async () => {
