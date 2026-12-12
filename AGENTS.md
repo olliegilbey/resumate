@@ -1,5 +1,7 @@
 # AGENTS.md — Resumate
 
+NB: This is a public repository
+
 This file is the entry point for any agent (Claude, Gemini, Codex, Copilot)
 working on this repo. It holds the project overview, the mental models, and the
 non-negotiable rules. Directory files (`app/AGENTS.md`, `scripts/AGENTS.md`,
