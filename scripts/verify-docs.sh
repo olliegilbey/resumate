@@ -15,14 +15,14 @@ echo "🔍 Verifying documentation system..."
 echo ""
 
 # =============================================================================
-# CHECK 1: No test counts in .claude/CLAUDE.md
+# CHECK 1: No test counts in AGENTS.md
 # =============================================================================
-echo "📋 Check 1: No test counts in .claude/CLAUDE.md"
+echo "📋 Check 1: No test counts in AGENTS.md"
 
-if grep -qE "[0-9]+ tests" .claude/CLAUDE.md 2>/dev/null; then
-  echo -e "${RED}❌ FAIL${NC}: Found test counts in .claude/CLAUDE.md"
+if grep -qE "[0-9]+ tests" AGENTS.md 2>/dev/null; then
+  echo -e "${RED}❌ FAIL${NC}: Found test counts in AGENTS.md"
   echo "   Test counts should only appear in docs/METRICS.md (auto-generated)"
-  grep -nE "[0-9]+ tests" .claude/CLAUDE.md || true
+  grep -nE "[0-9]+ tests" AGENTS.md || true
   ERRORS=$((ERRORS + 1))
 else
   echo -e "${GREEN}✅ PASS${NC}: No test counts found in router document"
@@ -114,7 +114,7 @@ echo "🔍 Check 4: No duplicate headers across key documentation"
 DUPLICATE_ERRORS=0
 
 # Check for specific duplicated content (test counts, coverage percentages)
-KEY_FILES=(".claude/CLAUDE.md" "docs/CURRENT_PHASE.md" "docs/TESTING_STRATEGY.md")
+KEY_FILES=("AGENTS.md" "docs/CURRENT_PHASE.md" "docs/TESTING_STRATEGY.md")
 
 for file in "${KEY_FILES[@]}"; do
   if [[ ! -f "$file" ]]; then
@@ -222,7 +222,7 @@ else
   echo -e "${RED}❌ Documentation verification failed with $ERRORS error(s)${NC}"
   echo ""
   echo "Fix these issues before committing:"
-  echo "  1. Remove test counts from .claude/CLAUDE.md"
+  echo "  1. Remove test counts from AGENTS.md"
   echo "  2. Regenerate metrics: just test"
   echo "  3. Fix timestamp formats (YYYY-MM-DD or YYYY-MM-DDTHH:MM)"
   echo "  4. Remove duplicate metrics from docs"

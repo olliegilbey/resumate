@@ -220,8 +220,8 @@ coderabbit auth
 **Usage**:
 
 ```bash
-# Review uncommitted changes with context from CLAUDE.md
-coderabbit review --plain --type uncommitted --config CLAUDE.md
+# Review uncommitted changes with context from AGENTS.md
+coderabbit review --plain --type uncommitted --config AGENTS.md
 
 # Review all files
 coderabbit review --plain --type all
@@ -398,7 +398,7 @@ resumate/
 └── justfile                  # Build automation (40+ commands)
 ```
 
-See `.claude/CLAUDE.md` for detailed structure.
+See `AGENTS.md` for detailed structure.
 
 ---
 
@@ -408,7 +408,7 @@ This project uses a hierarchical documentation system designed to prevent drift 
 
 ### Key Documentation Files
 
-- **[.claude/CLAUDE.md](.claude/CLAUDE.md)** - Project router and entry point for AI agents
+- **[AGENTS.md](AGENTS.md)** - Project router and entry point for AI agents (`CLAUDE.md` imports it)
 - **[docs/CURRENT_PHASE.md](docs/CURRENT_PHASE.md)** - Current development phase and status
 - **[docs/METRICS.md](docs/METRICS.md)** - Auto-generated test counts and coverage
 - **[docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md)** - TDD philosophy and patterns
@@ -484,7 +484,7 @@ Contributions welcome! Please:
 3. Run CodeRabbit review before committing
 4. Submit a pull request
 
-See `CLAUDE.md` for development guidelines.
+See `AGENTS.md` for development guidelines.
 
 ---
 
@@ -508,7 +508,7 @@ For questions or issues:
 
 - 📖 Check `data/TEMPLATE_GUIDE.md` for data structure help
 - 🔒 See `SECURITY.md` for security details
-- 💻 See `CLAUDE.md` for development notes
+- 💻 See `AGENTS.md` for development notes
 - 🐛 Open an issue on GitHub
 
 ---
