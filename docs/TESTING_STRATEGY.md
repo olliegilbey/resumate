@@ -563,7 +563,7 @@ pub fn load_resume_data() -> ResumeData
 - Coverage thresholds met
 - Type drift detection
 - Build succeeds
-- `E2E` and `Lighthouse` jobs pass (see `.github/workflows/CLAUDE.md`)
+- `E2E` and `Lighthouse` jobs pass (see `.github/workflows/AGENTS.md`)
 
 ---
 

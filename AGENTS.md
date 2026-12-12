@@ -1,20 +1,41 @@
-# AGENTS.md — Durable Rules for AI Agents Working on Resumate
+# AGENTS.md — Resumate
 
-This file captures the non-negotiable rules for any automated agent (Claude,
-Copilot, Codex, etc.) touching this repo. Read it first. It complements
-`.claude/CLAUDE.md` (mental models) and `docs/*.md` (deep dives) by stating
-what you must never do and what you must always do.
+This file is the entry point for any agent (Claude, Gemini, Codex, Copilot)
+working on this repo. It holds the project overview, the mental models, and the
+non-negotiable rules. Directory files (`app/AGENTS.md`, `scripts/AGENTS.md`,
+`.github/workflows/AGENTS.md`) add local patterns. `docs/*.md` hold the deep
+dives.
 
 If a rule here conflicts with something else, this file wins.
 
 ---
+
+## What Resumate Is
+
+Dynamic resume website for inbound career leads: experience explorer +
+intelligent resume curation and compilation to PDF download via WASM
+client-side.
+
+Data flow: compendium of experience → bullets scored → bullets selected with
+diversity → PDF compiled client-side.
+
+Bullet scoring has two possible paths:
+
+1. Heuristic scoring against a known role-profile from drop-down.
+2. AI scoring with an LLM that assesses bullets against an input job description.
+
+**Public repo** - keep PII private, operate as if everyone is watching.
+
+**Document all code** using TSDoc (TypeScript) and Rustdoc (Rust). Use
+pre-function doc comments for exported functions/types, inline comments for
+non-obvious logic. In-code context is important, with good `@example` blocks.
 
 ## Stack
 
 - **Frontend:** Next.js 16 + React 19 + TypeScript 5 + Tailwind 4
 - **Backend/compute:** Rust workspace (`crates/{shared-types,resume-typst,resume-wasm}`)
 - **PDF engine:** Typst (compiled to WASM, runs in-browser)
-- **Build tool:** `just` (run `just` for the command menu)
+- **Build tool:** `just` (run `just` for the command menu, `just health` for diagnostics)
 - **Package manager:** `bun` (see `bun.lock`)
 
 ## Daily Commands
@@ -33,6 +54,90 @@ If a rule here conflicts with something else, this file wins.
 | End-to-end tests         | `just e2e`                              |
 | Lighthouse vs baseline   | `just lighthouse`                       |
 | Format everything        | `bun run format`                        |
+
+---
+
+## Mental Models
+
+### Type System Flow (One-Way, Never Edit Generated)
+
+```text
+Rust types (crates/shared-types/src/lib.rs)
+  ↓ just types-sync
+JSON Schema (schemas/resume.schema.json)
+  ↓
+TypeScript types (lib/types/generated-resume.ts)
+```
+
+### WASM Pipeline
+
+```text
+TypeScript payload
+  ↓ WASM boundary
+Rust Typst compiler (fonts embedded at compile-time)
+  ↓
+PDF bytes → Browser download
+```
+
+WASM binaries are committed to git (`public/wasm/`). Pre-commit validates
+freshness via hash. Vercel deploys without a Rust build.
+
+### Data Flow
+
+- `data/resume-data.json` - Gitignored (PII), stored as gist
+- Build-time: Vercel pulls from `RESUME_DATA_GIST_URL`
+- Local: `just data-pull` / `just data-push`
+
+### PDF Generation Pipeline
+
+**1. Scoring (Server, TypeScript)**
+
+- Heuristic: `app/api/resume/select/route.ts` scores bullets against role profile
+- AI: `app/api/resume/ai-select/route.ts` uses Claude API for job-description matching
+- Output: `ScoredBullet[]` — identical structure from both paths
+
+**2. Selection (Server, TypeScript)**
+
+- Location: `lib/selection.ts` (single source of truth)
+- Input: `ScoredBullet[]` from either scoring path
+- Applies: diversity constraints (max/min per company/position), chronology ordering
+- Output: `SelectedBullet[]`
+
+**3. Compilation (Client, WASM)**
+
+- API returns: `SelectedBullet[]` + personal info + education + skills + summary
+- Client builds payload, calls `generate_pdf_typst(payload)`
+- WASM compiles Typst → PDF bytes → browser download
+
+### Rust Workspace (crates/)
+
+```text
+shared-types/   # Types + GenerationPayload + schema generation
+resume-typst/   # PDF generation with Typst
+resume-wasm/    # Browser WASM bindings (compilation only)
+```
+
+### Data Structure
+
+- Hierarchical: companies → positions → bullets
+- Each bullet: text, tags, priority (1-10), metrics, links
+- Role profiles define selectable resumes
+- Selection algorithm scores bullets against profile, deterministic
+
+### UI: the Proof design system
+
+Flat paper and ink, hand-drawn marks, and layer lines drawn behind the cards.
+Every route renders through `<Page>` and `<Card>`. Tokens live in
+`app/styles/tokens.css`. Spec: `docs/superpowers/specs/2026-12-04-design-system-overhaul-design.md`.
+Rules and file map: `app/AGENTS.md`.
+
+### Critical Files
+
+- **Types (source of truth):** `crates/shared-types/src/lib.rs`
+- **WASM exports:** `crates/resume-wasm/src/lib.rs`
+- **Committed binaries:** `public/wasm/`
+- **Secrets:** `.env.local` (gitignored)
+- **Type compatibility test:** `crates/shared-types/tests/roundtrip.rs`
 
 ---
 
@@ -70,6 +175,7 @@ If a rule here conflicts with something else, this file wins.
   never the full compendium.
 - Email/phone must be hashed or omitted client-side (bot-scrape protection).
 - Turnstile CAPTCHA guards PDF and vCard downloads.
+- Remaining work: P0-1 in `docs/CODEBASE_REVIEW.md`.
 
 ### 5. Conventional Commits
 
@@ -146,6 +252,18 @@ Subjects are lowercase, imperative, no trailing period. Keep the subject under
 - Coverage is tracked in `docs/TSDOC_GAPS.md`. When you touch a file listed
   there, document the symbols as part of your change — don't leave it for
   later.
+
+---
+
+## Working With This Repo
+
+- **Testing:** TDD, high coverage. Current counts live in
+  [docs/METRICS.md](docs/METRICS.md) (auto-generated); never write counts here.
+- **Type changes:** Edit Rust → `just types-sync` → commit all three files
+- **Data changes:** `just data-pull` → edit → `just data-validate` → `just data-push`
+- **Cleanup:** `just clean` (all), `just clean-wasm`, `just clean-rust`
+- **Deployment:** `just` for local, `bun` on Vercel. Requires env vars from `.env.example`.
+- **Discovery:** Use `just`, `rg`, and current docs from the web (include version numbers).
 
 ---
 
@@ -232,16 +350,19 @@ above.
 - `docs/CODEBASE_REVIEW.md` — known issues, P0/P1 backlog
 - `docs/IMMUTABILITY_GAPS.md` — ratchet tracker for `functional/*` warnings
 - `docs/TSDOC_GAPS.md` — ratchet tracker for undocumented exports
-- `.claude/CLAUDE.md` — mental models and data flow
-- `app/CLAUDE.md` — Next.js patterns
-- `scripts/CLAUDE.md` — tooling reference
-- `.github/workflows/CLAUDE.md` — CI/CD notes
+- `app/AGENTS.md` — Next.js patterns, the Proof design system
+- `scripts/AGENTS.md` — tooling reference
+- `.github/workflows/AGENTS.md` — CI/CD notes
+
+Each directory's `CLAUDE.md` is the one line `@AGENTS.md`, so Claude Code
+loads the same file. Edit the `AGENTS.md`. Single source of truth per fact.
+Don't duplicate.
 
 ---
 
 ## When in Doubt
 
 1. Read the hook output.
-2. Read the relevant `CLAUDE.md` for the directory you're in.
+2. Read the relevant `AGENTS.md` for the directory you're in.
 3. Run `just` to discover the right command.
 4. Ask before bypassing any guardrail.

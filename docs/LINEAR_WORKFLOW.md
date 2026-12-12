@@ -54,7 +54,7 @@ TodoWrite (ephemeral, session-only)
 4. **Agent creates TodoWrite** with issue-specific breakdown
 5. **Agent reads context:**
    - `docs/CURRENT_PHASE.md` - Phase status
-   - Component `CLAUDE.md` - Tech-specific context
+   - Component `AGENTS.md` - Tech-specific context
    - Issue description + comments from Linear
 
 ### During Work
@@ -324,7 +324,7 @@ mcp__linear__create_comment with
 
 ## Related Documentation
 
-- [.claude/CLAUDE.md](../.claude/CLAUDE.md) - Project router
+- [AGENTS.md](../AGENTS.md) - Project router
 - [CURRENT_PHASE.md](./CURRENT_PHASE.md) - Active phase
 - [META_DOCUMENTATION.md](./META_DOCUMENTATION.md) - Doc system
 - Linear project - https://linear.app/olliegg/project/resumate-66ec0bda8b63

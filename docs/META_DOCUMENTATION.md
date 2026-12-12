@@ -25,7 +25,7 @@ Files organized by update frequency:
 | Frequency  | Files                                 | Timestamps?            |
 | ---------- | ------------------------------------- | ---------------------- |
 | Never      | ARCHITECTURE.md, DATA_SCHEMA.md       | ❌ No                  |
-| Quarterly  | TESTING_STRATEGY.md, CLAUDE.md        | ❌ No                  |
+| Quarterly  | TESTING_STRATEGY.md, AGENTS.md        | ❌ No                  |
 | Per Phase  | CURRENT_PHASE.md, DEPLOYMENT_GUIDE.md | ✅ Date only           |
 | Per Commit | METRICS.md                            | ✅ Date+time (minutes) |
 
@@ -53,7 +53,7 @@ When information conflicts:
 
 | File                                 | Purpose    | Update When            | Contains               | Never Contains             |
 | ------------------------------------ | ---------- | ---------------------- | ---------------------- | -------------------------- |
-| **`.claude/CLAUDE.md`**              | Router     | Quarterly              | Links, core paths      | Metrics, current status    |
+| **`AGENTS.md`**                      | Router     | Quarterly              | Links, core paths      | Metrics, current status    |
 | **`docs/METRICS.md`**                | Metrics    | Every commit           | Test counts, coverage  | Manual claims              |
 | **`docs/CURRENT_PHASE.md`**          | Status     | Per phase              | Active phase, blockers | Historical phases, metrics |
 | **`docs/TESTING_STRATEGY.md`**       | Philosophy | Quarterly              | How to test, why       | Test counts, coverage %    |
@@ -107,11 +107,11 @@ just types-sync
 ❌ **Duplicating information "for convenience"**
 
 ```markdown
-# Bad: In CLAUDE.md
+# Bad: In AGENTS.md
 
 Tests: 361 (see METRICS.md)
 
-# Good: In CLAUDE.md
+# Good: In AGENTS.md
 
 For test counts, see docs/METRICS.md
 ```
@@ -190,7 +190,7 @@ last_updated: 2025-10-28
 **Trigger:** Every commit (pre-commit hook)
 **Checks:**
 
-1. No test counts in CLAUDE.md
+1. No test counts in AGENTS.md
 2. METRICS.md <24h old
 3. Timestamps are date-only (or date+time for metrics)
 4. No duplicate information
@@ -203,9 +203,9 @@ last_updated: 2025-10-28
 
 1. Ask: "Which Linear issue?"
 2. Fetch issue details from Linear
-3. Check `.claude/CLAUDE.md` → Find docs
+3. Check `AGENTS.md` → Find docs
 4. Read `docs/CURRENT_PHASE.md` → Current phase
-5. Read component CLAUDE.md if in subdirectory
+5. Read component AGENTS.md if in subdirectory
 
 ### During Work
 
@@ -235,7 +235,7 @@ last_updated: 2025-10-28
 This system works for ANY project:
 
 ```
-.claude/CLAUDE.md              # Router
+AGENTS.md                      # Router
 docs/
   ├── ARCHITECTURE.md          # Immutable design
   ├── CURRENT_PHASE.md         # Active phase
