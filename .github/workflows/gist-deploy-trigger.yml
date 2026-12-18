@@ -14,6 +14,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # The scripts run on Node; without this step they take the runner's cached Node.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
