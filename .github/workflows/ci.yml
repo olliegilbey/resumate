@@ -15,6 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # The scripts run on Node; without this step they take the runner's cached Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -39,6 +43,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      # The scripts run on Node; without this step they take the runner's cached Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -69,6 +77,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      # The scripts run on Node; without this step they take the runner's cached Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
